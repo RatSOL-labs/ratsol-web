@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { ornaments } from "@/lib/images";
+import { GITHUB_ORG } from "@/lib/site";
+import { ExternalLink } from "./ExternalLink";
+import { NavLink } from "./NavLink";
+import { Ornament } from "./Ornament";
+
+const NAV = [
+  { href: "/docs", label: "Docs", soon: true },
+  { href: "/examples", label: "Examples", soon: true },
+  { href: "/#roadmap", label: "Roadmap", soon: false },
+] as const;
+
+/**
+ * N6 · a masthead set like the title page of an old folio: a carved crest over the name, and on
+ * wide screens a pair of pillars standing either side of it. The pillars stay lazy: hidden on small
+ * screens, they are then never downloaded.
+ */
+export function Masthead() {
+  return (
+    <header className="mast wrap">
+      <Ornament src={ornaments.pillar} className="mast-pillar mast-pillar--left" sizes="7rem" />
+      <div className="mast-body">
+        <p className="mast-line">
+          <span>Vol. I · Phase One</span>
+          <span>A folio of machine-checked proofs for Solidity</span>
+          <span>Apache-2.0</span>
+        </p>
+        <Ornament src={ornaments.crest} className="mast-crest" sizes="15rem" eager />
+        <Link href="/" className="mast-name" aria-label="Ratsol, home">
+          Ratsol
+        </Link>
+        <p className="mast-tag">Solidity, verified against its specification in Lean 4</p>
+        <nav className="mast-nav" aria-label="Primary">
+          <ul>
+            {NAV.map((item) => (
+              <li key={item.href}>
+                <NavLink href={item.href}>
+                  {item.label}
+                  {item.soon && <span className="soon">soon</span>}
+                </NavLink>
+              </li>
+            ))}
+            <li>
+              <ExternalLink href={GITHUB_ORG}>GitHub</ExternalLink>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <Ornament src={ornaments.pillar} className="mast-pillar mast-pillar--right" sizes="7rem" />
+      <hr className="double-rule" aria-hidden="true" />
+    </header>
+  );
+}

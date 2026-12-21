@@ -1,0 +1,8 @@
+/** Where the site is served. Set NEXT_PUBLIC_SITE_URL when deploying, so links in metadata are absolute. */
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
+export const GITHUB_ORG = "https://github.com/RatSOL-labs";
+
+export const SITE_TITLE = "Ratsol: Solidity, with a proof attached";
+export const SITE_DESCRIPTION =
+  "Ratsol verifies the Yul that solc produces against a specification you wrote, and reports PROVED only when the Lean 4 kernel accepts the proof.";

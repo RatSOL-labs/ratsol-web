@@ -1,0 +1,20 @@
+{
+  "repo": "RatSOL-labs/ratsol-examples",
+  "commit": "70ad32ecd1b8db6405994eb9eb032004d0a399d7",
+  "committedAt": "2026-12-21T11:18:40Z",
+  "takenAt": "2026-12-21T12:54:50.889Z",
+  "files": {
+    "contract": {
+      "path": "src/Vault.sol",
+      "text": "// SPDX-License-Identifier: Apache-2.0\npragma solidity 0.8.39;\n\n/// A ledger of deposits per address, stored in a mapping.\n/// `withdraw` only debits the ledger: sending ether back needs an external call, which is outside\n/// Ratsol's first supported subset. Ether deposited here therefore stays in the contract.\ncontract Vault {\n    mapping(address => uint256) public balances;\n\n    function deposit() external payable {\n        balances[msg.sender] += msg.value;\n    }\n\n    function withdraw(uint256 amount) external {\n        require(balances[msg.sender] >= amount);\n        unchecked {\n            balances[msg.sender] -= amount;\n        }\n    }\n}\n"
+    },
+    "spec": {
+      "path": "spec/Vault.spec",
+      "text": "// Specification of src/Vault.sol, checked by ratsol-lean against solc's Yul for the contract.\n//\n// Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a\n// call that does not (ensures). Unprefixed state variables in ensures are read after the call,\n// old(...) before it. Arithmetic is on integers: it does not wrap around. Calls are well-encoded:\n// arguments of the declared types, any caller, any msg.value and any storage.\nspec Vault {\n  // A deposit credits msg.value to the caller; it reverts only if the balance would overflow.\n  function deposit() {\n    reverts_if balances[msg.sender] + msg.value > type(uint256).max;\n    ensures balances[msg.sender] == old(balances[msg.sender]) + msg.value;\n    ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);\n  }\n\n  // A withdrawal debits the caller's balance and nobody else's; it needs enough balance and is\n  // not payable.\n  function withdraw(uint256 amount) {\n    reverts_if msg.value != 0;\n    reverts_if balances[msg.sender] < amount;\n    ensures balances[msg.sender] == old(balances[msg.sender]) - amount;\n    ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);\n  }\n\n  // The getter of the public mapping.\n  function balances(address a) returns (uint256) {\n    reverts_if msg.value != 0;\n    ensures result == balances[a];\n    ensures forall (address b) balances[b] == old(balances[b]);\n  }\n}\n"
+    },
+    "mutant": {
+      "path": "src/mutants/VaultBuggy.sol",
+      "text": "// SPDX-License-Identifier: Apache-2.0\npragma solidity 0.8.39;\n\n// Bug: missing balance check. The unchecked subtraction wraps around, so withdrawing more than the\n// balance succeeds and leaves a huge balance.\ncontract VaultBuggy {\n    mapping(address => uint256) public balances;\n\n    function deposit() external payable {\n        balances[msg.sender] += msg.value;\n    }\n\n    function withdraw(uint256 amount) external {\n        unchecked {\n            balances[msg.sender] -= amount;\n        }\n    }\n}\n"
+    }
+  }
+}
