@@ -10,9 +10,9 @@ import pillar from "@/assets/images/ornaments/pillar.webp";
 import urn from "@/assets/images/ornaments/urn.webp";
 import plate1 from "@/assets/images/plates/plate-1-scroll.jpg";
 import plate2 from "@/assets/images/plates/plate-2-fountain.jpg";
-import plate3 from "@/assets/images/plates/plate-3-armillary.jpg";
-import plate4 from "@/assets/images/plates/plate-4-terrace.jpg";
-import plate5 from "@/assets/images/plates/plate-5-errand.jpg";
+import plate3 from "@/assets/images/plates/plate-3-procession.jpg";
+import plate4 from "@/assets/images/plates/plate-4-errand.jpg";
+import plate5 from "@/assets/images/plates/plate-5-terrace.jpg";
 import type { StaticImageData } from "next/image";
 
 export type PlateData = {
@@ -44,29 +44,29 @@ export const plates = {
     latin: "Mus lector",
     gloss: "Reading the specification before the code",
   },
-  astronomer: {
+  procession: {
     src: plate3,
-    alt: "Engraving: a mouse in a dark green cloak unrolls a chart of circles beside an hourglass, a sundial and a tall brass armillary sphere; a lily pond, a bridge and a terraced temple fill the garden behind.",
+    alt: "Engraving: a file of mice in russet cloaks hurries along a vine-hung loggia, carrying stacked books, a bundle of scrolls and bound tomes, one of them in round spectacles; a balustrade and an urn of roses stand to the right, and a terraced temple rises on a hill beyond.",
     number: "No. 3",
     plate: "Plate III",
-    latin: "Mus astronomus",
-    gloss: "Measuring one instrument against the others",
-  },
-  student: {
-    src: plate4,
-    alt: "Engraving: a mouse in a madder cloak studies an open book of diagrams on a mossy stone ledge beside a brass armillary sphere; a garden of lilies and a domed pavilion lead to a temple on a misty hill.",
-    number: "No. 5",
-    plate: "Plate V",
-    latin: "Mus perseverans",
-    gloss: "The long study ahead",
+    latin: "Mures portantes",
+    gloss: "Each bears its own book",
   },
   courier: {
-    src: plate5,
+    src: plate4,
     alt: "Engraving: a mouse in a madder cloak hurries across a sunlit loggia, a bound book clasped to its chest; arches, a statue and a distant temple on a hill behind.",
     number: "No. 4",
     plate: "Plate IV",
     latin: "Mus cursor",
     gloss: "Away on an errand; the chapter follows",
+  },
+  student: {
+    src: plate5,
+    alt: "Engraving: a mouse in a madder cloak studies an open book of diagrams on a mossy stone ledge beside a brass armillary sphere; a garden of lilies and a domed pavilion lead to a temple on a misty hill.",
+    number: "No. 5",
+    plate: "Plate V",
+    latin: "Mus perseverans",
+    gloss: "The long study ahead",
   },
 } satisfies Record<string, PlateData>;
 
