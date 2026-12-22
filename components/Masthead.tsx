@@ -7,8 +7,9 @@ import { Ornament } from "./Ornament";
 
 const NAV = [
   { href: "/docs", label: "Docs", soon: true },
-  { href: "/examples", label: "Examples", soon: true },
-  { href: "/#roadmap", label: "Roadmap", soon: false },
+  { href: "/playground", label: "Playground", soon: true },
+  { href: "/mcp", label: "MCP", soon: true },
+  { href: "/explore", label: "Explore", soon: true },
 ] as const;
 
 /**
@@ -22,13 +23,13 @@ export function Masthead() {
       <Ornament src={ornaments.pillar} className="mast-pillar mast-pillar--left" sizes="7rem" />
       <div className="mast-body">
         <p className="mast-line">
-          <span>Vol. I · Phase One</span>
+          <span>Vol. I</span>
           <span>A folio of machine-checked proofs for Solidity</span>
           <span>Apache-2.0</span>
         </p>
         <Ornament src={ornaments.crest} className="mast-crest" sizes="15rem" eager />
         <Link href="/" className="mast-name" aria-label="Ratsol, home">
-          Ratsol
+          RatSOL
         </Link>
         <p className="mast-tag">Solidity, verified against its specification in Lean 4</p>
         <nav className="mast-nav" aria-label="Primary">

@@ -6,15 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "snapshot": "node scripts/snapshot.mjs",
-    "prebuild": "node scripts/snapshot.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "shiki": "^4.7.0"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
