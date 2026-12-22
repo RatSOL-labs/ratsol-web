@@ -33,12 +33,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: SITE_TITLE,
-    template: "%s · Ratsol",
+    template: "%s · RatSOL",
   },
   description: SITE_DESCRIPTION,
   openGraph: {
     type: "website",
-    siteName: "Ratsol",
+    siteName: "RatSOL",
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     locale: "en",
