@@ -241,7 +241,7 @@ export default function Home() {
 
       {/* ---------- Plate III · 3 · How it compares ---------- */}
       <div className="wrap plate-wrap">
-        <Plate data={plates.astronomer} />
+        <Plate data={plates.procession} />
       </div>
 
       <section id="compare" className="wrap" aria-labelledby="compare-title">
