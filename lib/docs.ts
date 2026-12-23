@@ -146,6 +146,11 @@ export const DOCS: DocSection[] = [
         description: "Let an agent write the code and the proofs while you own the specification.",
       },
       {
+        slug: "guides/mcp",
+        title: "MCP server",
+        description: "Connect an agent to RatSOL over the Model Context Protocol, locally or hosted.",
+      },
+      {
         slug: "guides/incremental-verification",
         title: "Incremental verification",
         description: "Reuse proofs across runs, and know when they are rebuilt.",
@@ -179,6 +184,11 @@ export const DOCS: DocSection[] = [
         slug: "reference/json-output",
         title: "JSON output",
         description: "The result format, version 1, field by field.",
+      },
+      {
+        slug: "reference/mcp-tools",
+        title: "MCP tools",
+        description: "Every tool, prompt and resource of the MCP server, with its inputs and results.",
       },
       {
         slug: "reference/specification-grammar",

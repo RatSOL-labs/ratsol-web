@@ -34,6 +34,8 @@ The terms these pages use, in alphabetical order.
 
 **Kernel.** The small part of Lean that checks proofs. It is the final judge of every `PROVED` result.
 
+**MCP.** The Model Context Protocol, through which an AI agent calls tools. RatSOL's MCP server, local (`ratsol mcp`) or hosted, offers checking and proving as tools. See [MCP server](/docs/guides/mcp).
+
 **Mutant.** A deliberately buggy copy of an example contract. Each example's specification must be `DISPROVED` for each of its mutants, which shows that the specification catches the bug.
 
 **Native evaluation.** Running compiled code to decide a statement, as `native_decide` and `bv_decide` do. It trusts the Lean compiler, so a proof that relies on it is never `PROVED`.

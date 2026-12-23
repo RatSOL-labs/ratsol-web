@@ -10,6 +10,7 @@ ratsol spec approve <spec>... [--by <name>] [--yes]
 ratsol spec status
 ratsol replay <result.json> [--function <signature>] [--forge-test <path>]
 ratsol proof new <Contract> <signature>
+ratsol mcp [--project <dir>] [--rpc-url <chain>=<url>]...
 ratsol cache info
 ratsol cache clean
 ratsol setup [--lean-dir <dir>]
@@ -128,6 +129,20 @@ ratsol proof new Tally "add(uint256)"
 
 Writes `proofs/<Contract>/<function>.lean`, a proof file for a function the automation left `unknown`: RatSOL's statement, the open goals as comments, and `sorry` in place of the missing proof. Quote the signature in the shell. See [When a proof is not found](/docs/guides/unknown-results).
 
+## ratsol mcp
+
+```bash
+ratsol mcp
+ratsol mcp --project /path/to/project --rpc-url mainnet=https://rpc.example.org
+```
+
+Runs RatSOL's MCP server over stdio, for an MCP client to start: an agent then calls `check_contract`, `verify_contract` and the other tools instead of running commands. The server serves one project, reads its files and settings as `ratsol verify` does, and writes only to the proof cache. It prints nothing but MCP messages on standard output, and its log on standard error. See [MCP server](/docs/guides/mcp) and [MCP tools](/docs/reference/mcp-tools).
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--project <dir>` | The working directory | The project to serve |
+| `--rpc-url <chain>=<url>` | `RATSOL_RPC_MAINNET`, `RATSOL_RPC_SEPOLIA` | The RPC endpoint for `mainnet` or `sepolia`, used by `inspect_contract` and `verify_deployment`. Repeat for both. Without one, those tools answer with an error |
+
 ## ratsol cache
 
 ```bash
@@ -176,6 +191,7 @@ With `--json`, the `ok` field of the output is `true` exactly when the exit code
 | `RATSOL_SOLC` | The `solc` binary, used when `--solc` is not given |
 | `RATSOL_CVC5` | The cvc5 binary, instead of the copy `ratsol setup` installed |
 | `RATSOL_CACHE_DIR` | The proof cache directory, instead of `.ratsol/cache` |
+| `RATSOL_RPC_MAINNET`, `RATSOL_RPC_SEPOLIA` | RPC endpoints for `ratsol mcp`'s chain tools, used when `--rpc-url` does not name that chain |
 | `NO_COLOR` | When set, no colour in the output |
 
 A command-line option wins over an environment variable, which wins over `ratsol.toml`, which wins over the default.

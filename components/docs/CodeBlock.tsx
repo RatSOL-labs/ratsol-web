@@ -16,6 +16,7 @@ const LANGUAGES: Record<string, string> = {
   ebnf: "Grammar",
   markdown: "Markdown",
   codeowners: "CODEOWNERS",
+  prompt: "Prompt",
   text: "Output",
   synopsis: "Synopsis",
   tree: "Files",
@@ -39,7 +40,12 @@ type CodeChild = ReactElement<{ className?: string; children?: ReactNode }>;
 export function CodeBlock({ children }: { children?: ReactNode }) {
   const code = children as CodeChild;
   const lang = /language-(\S+)/.exec(code?.props?.className ?? "")?.[1] ?? "text";
-  const text = String(code?.props?.children ?? "").replace(/\n$/, "");
+  return <CodeFigure lang={lang} code={String(code?.props?.children ?? "")} />;
+}
+
+/** A code block from a language and its text, for components that build code rather than MDX. */
+export function CodeFigure({ lang, code }: { lang: string; code: string }) {
+  const text = code.replace(/\n$/, "");
   const label = LANGUAGES[lang] ?? lang;
 
   return (
