@@ -689,8 +689,7 @@ code, pre, kbd { font-family: var(--font-mono); }
 /* ---------- Playground ---------- */
 
 .pg-page { padding-top: var(--space-xl); }
-.pg-page .sec-head { margin-bottom: var(--space-lg); }
-.pg-title { font-size: var(--text-3xl); }
+.pg-title { font-size: var(--text-3xl); margin-bottom: var(--space-lg); }
 
 /* Small caps label, for legends, field names and the verdict's kicker */
 .pg-label {
@@ -732,7 +731,7 @@ code, pre, kbd { font-family: var(--font-mono); }
 .pg-example[aria-pressed="true"] .pg-example-name { color: var(--color-accent-ink); }
 .pg-example-gloss { font-size: var(--text-sm); line-height: 1.45; color: var(--color-muted); }
 
-/* The bench: the source on the left, the verdict on the right */
+/* The bench: the source across the full width, then the verdict and the run side by side */
 .pg-bench {
   margin-top: var(--space-xl);
   display: grid;
@@ -740,10 +739,11 @@ code, pre, kbd { font-family: var(--font-mono); }
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-xl);
 }
-@media (min-width: 1024px) {
-  .pg-bench { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--space-xl); align-items: start; }
+.pg-desk { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); align-content: start; }
+.pg-results { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+@media (min-width: 900px) {
+  .pg-results { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--space-xl); }
 }
-.pg-desk, .pg-side { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); align-content: start; }
 
 .pg-loads {
   display: flex;
@@ -833,22 +833,38 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .pg-gutter span { display: block; }
 .pg-gutter > div { will-change: transform; }
+/* The painted copy and the textarea lie exactly on top of each other: same box, face, size,
+   line height, padding and tab size. The textarea's own text is transparent. */
+.pg-field { position: relative; min-width: 0; overflow: hidden; }
+.pg-paint,
 .pg-editor textarea {
-  font: inherit;
-  line-height: inherit;
-  color: var(--color-ink);
-  background: transparent;
-  border: 0;
+  position: absolute;
+  inset: 0;
   margin: 0;
   padding: var(--space-sm);
-  resize: none;
+  border: 0;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: 0;
   white-space: pre;
-  overflow: auto;
   tab-size: 4;
+}
+.pg-paint { overflow: hidden; pointer-events: none; color: var(--color-ink); }
+.pg-paint > div { will-change: transform; }
+.pg-editor textarea {
+  width: 100%;
+  height: 100%;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background: transparent;
+  resize: none;
+  overflow: auto;
   caret-color: var(--color-accent);
 }
+.pg-editor textarea::selection { background: color-mix(in oklch, var(--color-accent) 22%, transparent); }
+/* No ring around the editor when it takes focus: the blinking caret already shows where typing goes */
+.pg-editor textarea:focus,
 .pg-editor textarea:focus-visible { outline: 0; }
-.pg-editor:focus-within { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 
 .pg-view { overflow: auto; padding-block: var(--space-sm); }
 .pg-view table { border-collapse: collapse; min-width: 100%; }
@@ -868,6 +884,29 @@ code, pre, kbd { font-family: var(--font-mono); }
 .pg-row--del { background: color-mix(in oklch, var(--color-accent) 11%, transparent); }
 .pg-row--del .pg-sign { color: var(--color-accent-ink); }
 .pg-row--del .pg-text { text-decoration: line-through; text-decoration-color: color-mix(in oklch, var(--color-accent) 50%, transparent); }
+
+/* Syntax colours, set on the paper: madder keywords, slate types, ochre function names, verdigris
+   strings, plum numbers, and brackets that cycle by depth. Each is dark enough to read on paper-2. */
+.pg-code {
+  --tok-keyword: var(--color-accent-ink);
+  --tok-type: oklch(42% 0.085 240);
+  --tok-fn: oklch(42% 0.09 65);
+  --tok-string: oklch(42% 0.08 165);
+  --tok-number: oklch(42% 0.11 325);
+  --tok-comment: oklch(47% 0.028 62);
+}
+.tok-keyword { color: var(--tok-keyword); }
+.tok-type { color: var(--tok-type); }
+.tok-fn { color: var(--tok-fn); }
+.tok-builtin { color: var(--tok-type); font-style: italic; }
+.tok-string { color: var(--tok-string); }
+.tok-number { color: var(--tok-number); }
+.tok-comment { color: var(--tok-comment); font-style: italic; }
+.tok-d0 { color: var(--tok-fn); }
+.tok-d1 { color: var(--tok-number); }
+.tok-d2 { color: var(--tok-type); }
+/* An indent guide: a hairline at the start of each step of four spaces, drawn without width */
+.tok-indent { box-shadow: inset 1px 0 0 var(--color-rule-soft); }
 
 .pg-empty {
   display: grid;

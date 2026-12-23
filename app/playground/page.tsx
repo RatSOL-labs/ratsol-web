@@ -15,18 +15,7 @@ export const metadata: Metadata = {
 export default function PlaygroundPage() {
   return (
     <main id="main" className="wrap pg-page">
-      <div className="sec-head sec-head--ornate">
-        <div className="sec-head-text">
-          <h1 className="pg-title">Playground.</h1>
-          <p className="sec-motto">Break a contract on purpose, and read the verdict.</p>
-          <p>
-            Pick an example, change a line, or load a known bug. Each verdict shown here is a theorem
-            in ratsol-lean, checked by the Lean kernel. Compiling and verifying your own edits in the
-            browser opens soon.
-          </p>
-        </div>
-        <Ornament src={ornaments.urn} className="orn-urn" sizes="10rem" />
-      </div>
+      <h1 className="pg-title">Playground.</h1>
 
       <Playground />
 

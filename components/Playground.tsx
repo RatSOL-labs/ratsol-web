@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { highlight, type Token } from "@/lib/highlight";
 import {
   AXIOMS,
   EXAMPLES,
@@ -22,7 +23,7 @@ const TABS: readonly { id: Tab; label: string }[] = [
 /** Trailing spaces and a missing final newline do not count as an edit. */
 const normalize = (s: string) => s.replace(/[ \t]+$/gm, "").replace(/\n*$/, "\n");
 
-type Row = { kind: "same" | "add" | "del"; text: string; old?: number; new?: number };
+type Row = { kind: "same" | "add" | "del"; old?: number; new?: number };
 
 /** A line diff by longest common subsequence: the files are a few dozen lines long. */
 function diffLines(a: string, b: string): Row[] {
@@ -37,11 +38,11 @@ function diffLines(a: string, b: string): Row[] {
   let j = 0;
   while (i < x.length || j < y.length) {
     if (i < x.length && j < y.length && x[i] === y[j]) {
-      rows.push({ kind: "same", text: x[i], old: ++i, new: ++j });
+      rows.push({ kind: "same", old: ++i, new: ++j });
     } else if (i < x.length && (j === y.length || lcs[i + 1][j] >= lcs[i][j + 1])) {
-      rows.push({ kind: "del", text: x[i], old: ++i });
+      rows.push({ kind: "del", old: ++i });
     } else {
-      rows.push({ kind: "add", text: y[j], new: ++j });
+      rows.push({ kind: "add", new: ++j });
     }
   }
   return rows;
@@ -66,6 +67,9 @@ export function Playground() {
   const current = identify(example, text);
   const rows = diffLines(example.contract, text);
   const changed = rows.filter((r) => r.kind !== "same").length;
+  const painted = useMemo(() => highlight(text), [text]);
+  const original = useMemo(() => highlight(example.contract), [example]);
+  const spec = useMemo(() => highlight(example.spec.replace(/\n$/, "")), [example]);
 
   function pickExample(e: Example) {
     setExampleId(e.id);
@@ -162,6 +166,7 @@ export function Playground() {
             <Editor
               key={example.id}
               value={text}
+              lines={painted}
               onChange={setText}
               label={`${example.name}.sol, editable`}
             />
@@ -169,10 +174,9 @@ export function Playground() {
           <div role="tabpanel" id={`${base}-panel-spec`} aria-labelledby={`${base}-tab-spec`} hidden={tab !== "spec"}>
             <CodeView
               label={`${example.name}.spec`}
-              rows={example.spec
-                .replace(/\n$/, "")
-                .split("\n")
-                .map((line, i) => ({ kind: "same" as const, text: line, new: i + 1 }))}
+              rows={spec.map((_, i) => ({ kind: "same" as const, new: i + 1 }))}
+              before={spec}
+              after={spec}
             />
           </div>
           <div
@@ -186,7 +190,7 @@ export function Playground() {
                 No changes yet. Edit the contract, or load a known bug, to compare it with the original.
               </p>
             ) : (
-              <CodeView label={`Changes to ${example.name}.sol`} rows={rows} diff />
+              <CodeView label={`Changes to ${example.name}.sol`} rows={rows} before={original} after={painted} diff />
             )}
           </div>
 
@@ -203,7 +207,7 @@ export function Playground() {
           </div>
         </section>
 
-        <aside className="pg-side" aria-label="Verdict">
+        <aside className="pg-results" aria-label="Verdict">
           <div aria-live="polite">
             {current.source === "contract" && <ProvedCard example={example} verdict={example.verdict} />}
             {current.source === "mutant" && (
@@ -231,40 +235,95 @@ export function Playground() {
   );
 }
 
-/** A plain textarea with a line-number gutter that scrolls with it. */
-function Editor({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+/**
+ * A textarea over a coloured copy of its own text. The textarea takes the typing and draws only the
+ * caret and the selection; the copy beneath it, and the line numbers, move with its scroll.
+ */
+function Editor({
+  value,
+  lines,
+  onChange,
+  label,
+}: {
+  value: string;
+  lines: Token[][];
+  onChange: (v: string) => void;
+  label: string;
+}) {
   const numbers = useRef<HTMLDivElement>(null);
-  const lines = value.split("\n").length;
+  const paint = useRef<HTMLDivElement>(null);
   return (
     <div className="pg-code pg-editor">
       <div className="pg-gutter" aria-hidden="true">
         <div ref={numbers}>
-          {Array.from({ length: lines }, (_, i) => (
+          {lines.map((_, i) => (
             <span key={i}>{i + 1}</span>
           ))}
         </div>
       </div>
-      <textarea
+      <div className="pg-field">
+        <pre className="pg-paint" aria-hidden="true">
+          <div ref={paint}>
+            {lines.map((line, i) => (
+              <div key={i}>
+                <Line tokens={line} />
+              </div>
+            ))}
+          </div>
+        </pre>
+        <textarea
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onScroll={(e) => {
-          // A transform has no scroll limit, so the numbers stay level with the text even where a
-          // horizontal scrollbar makes the textarea shorter than the gutter.
-          if (numbers.current) numbers.current.style.transform = `translateY(${-e.currentTarget.scrollTop}px)`;
+          // A transform has no scroll limit, so the numbers and the colours stay level with the
+          // text even where a horizontal scrollbar makes the textarea shorter than the gutter.
+          const { scrollLeft: x, scrollTop: y } = e.currentTarget;
+          if (numbers.current) numbers.current.style.transform = `translateY(${-y}px)`;
+          if (paint.current) paint.current.style.transform = `translate(${-x}px, ${-y}px)`;
         }}
         wrap="off"
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"
-      />
+        />
+      </div>
     </div>
   );
 }
 
-/** Read-only source with line numbers; with `diff`, removed and added lines are marked. */
-function CodeView({ rows, label, diff = false }: { rows: Row[]; label: string; diff?: boolean }) {
+/** One line of coloured tokens. An empty line keeps a space, so it keeps its height. */
+function Line({ tokens }: { tokens: Token[] }) {
+  if (tokens.length === 0) return " ";
+  return tokens.map((t, i) =>
+    t.kind === "plain" || t.kind === "name" ? (
+      t.text
+    ) : (
+      <span key={i} className={t.kind === "bracket" ? `tok-bracket tok-d${t.depth}` : `tok-${t.kind}`}>
+        {t.text}
+      </span>
+    ),
+  );
+}
+
+/**
+ * Read-only source with line numbers; with `diff`, removed and added lines are marked. A row is
+ * coloured from the old text's lines when it was removed, and from the new text's otherwise.
+ */
+function CodeView({
+  rows,
+  before,
+  after,
+  label,
+  diff = false,
+}: {
+  rows: Row[];
+  before: Token[][];
+  after: Token[][];
+  label: string;
+  diff?: boolean;
+}) {
   return (
     <div className="pg-code pg-view" role="region" aria-label={label} tabIndex={0}>
       <table>
@@ -288,7 +347,9 @@ function CodeView({ rows, label, diff = false }: { rows: Row[]; label: string; d
                   )}
                 </td>
               )}
-              <td className="pg-text">{r.text || " "}</td>
+              <td className="pg-text">
+                <Line tokens={(r.kind === "del" ? before[(r.old ?? 1) - 1] : after[(r.new ?? 1) - 1]) ?? []} />
+              </td>
             </tr>
           ))}
         </tbody>

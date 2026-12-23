@@ -23,6 +23,7 @@ npm run build
 | `lib/site.ts` | Site URL, title, description, GitHub organisation |
 | `lib/playground.ts`, `lib/playground-sources.ts` | The playground's examples and their recorded verdicts (theorems in ratsol-lean), and the sources copied from ratsol-examples |
 | `components/Playground.tsx` | The playground's editor, tabs, changes view and verdict |
+| `lib/highlight.ts` | The playground's syntax colours, for Solidity and the specification language |
 | `assets/images/plates/`, `assets/images/ornaments/` | The engravings, imported statically so Next.js sizes them, blurs them while loading and serves them under hashed, long-cached URLs |
 | `tokens.css` | Design tokens: colours, type, spacing, motion |
 | `app/globals.css` | Page styles, built on the tokens |
