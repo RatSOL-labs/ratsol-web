@@ -1,0 +1,92 @@
+RatSOL has three parts on your machine: the `ratsol` command, the Lean core it runs, and the pinned `solc` and cvc5 binaries the core relies on. You install the command with Cargo, and `ratsol setup` installs the rest.
+
+## Requirements
+
+| Requirement | Why |
+|---|---|
+| macOS (Apple silicon or Intel) or Linux x86-64 | The platforms the official `solc` 0.8.39 binary and the Lean core are built for. On Windows, use WSL 2. |
+| [Rust](https://rustup.rs), stable | To build the `ratsol` command. |
+| [elan](https://github.com/leanprover/elan) | The Lean toolchain manager. `ratsol setup` uses it to install the exact Lean version the core is pinned to. |
+| [Foundry](https://getfoundry.sh) (optional) | Needed only for Foundry projects and for `ratsol replay --forge-test`. |
+| Memory | The Owner example uses up to 2.3 GB. Plan for at least 4 GB for each contract verified in parallel. |
+
+You do not need to install `solc` or cvc5 yourself: `ratsol setup` downloads the exact versions RatSOL is pinned to and checks them.
+
+## Install the command
+
+```bash
+cargo install --locked --git https://github.com/RatSOL-labs/ratsol-cli ratsol
+```
+
+This puts `ratsol` in Cargo's binary directory (usually `~/.cargo/bin`). Check it:
+
+```bash
+ratsol --version
+```
+
+```text
+ratsol 1.0.0
+```
+
+## Install the Lean core and the binaries
+
+```bash
+ratsol setup
+```
+
+`ratsol setup` does four things, all under `~/.ratsol` (or `$RATSOL_HOME`):
+
+1. Fetches [ratsol-lean](https://github.com/RatSOL-labs/ratsol-lean) at the tag that matches your `ratsol` version, into `~/.ratsol/lean/1.0.0`.
+2. Builds `ratsol-core` there with elan and Lake. The first build takes a while; later runs reuse it.
+3. Downloads the official `solc` 0.8.39 binary into `~/.ratsol/solc/0.8.39/` and checks its SHA-256 against the list published at [binaries.soliditylang.org](https://binaries.soliditylang.org).
+4. Downloads the pinned cvc5 release into `~/.ratsol/bin/`.
+
+Running it again is safe: it checks what is there and only does the steps that are missing.
+
+If you already have a checkout of ratsol-lean, for example because you work on the core, point `setup` at it instead of fetching a copy:
+
+```bash
+ratsol setup --lean-dir /path/to/ratsol-lean
+```
+
+<Note>
+
+cvc5 searches for proofs, but RatSOL never takes its word for anything. Each proof it finds is rebuilt in Lean and checked by the kernel. See [How RatSOL works](/docs/concepts/how-it-works).
+
+</Note>
+
+## Check the installation
+
+```bash
+ratsol doctor
+```
+
+`ratsol doctor` prints every dependency with its path, its version and whether its checksum matches, and exits with 1 if any of them is missing or wrong:
+
+```text
+ratsol     1.0.0
+lean core  ~/.ratsol/lean/1.0.0        1.0.0                   built
+lean       ~/.elan/bin/lean            4.37.1
+solc       ~/.ratsol/solc/0.8.39/solc  0.8.39+commit.ce47f2c8  sha256 ok
+cvc5       ~/.ratsol/bin/cvc5          pinned release          sha256 ok
+foundry    forge found on PATH
+```
+
+## Using your own copies
+
+Each dependency can be overridden, by a command-line option or an environment variable:
+
+| Dependency | Option | Environment variable |
+|---|---|---|
+| The ratsol-lean checkout | `--lean-dir <dir>` | `RATSOL_LEAN_DIR` |
+| `solc` | `--solc <path>` | `RATSOL_SOLC` |
+| cvc5 | none | `RATSOL_CVC5` |
+| Everything `setup` installs | none | `RATSOL_HOME` |
+
+A `solc` you supply must still be the official 0.8.39 binary: RatSOL checks its SHA-256 and its `--version` before every run and reports `ERROR` otherwise. See [Configuration](/docs/reference/configuration) for every variable and the order in which they apply.
+
+## Next
+
+- [Quickstart](/docs/getting-started/quickstart): prove your first contract.
+- To set up a project of your own instead, run [`ratsol init`](/docs/reference/cli#ratsol-init) at its root.
+- If `ratsol doctor` reports a problem, see [Troubleshooting](/docs/project/troubleshooting#installation-and-setup).

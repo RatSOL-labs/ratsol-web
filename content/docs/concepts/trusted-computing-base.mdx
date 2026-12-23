@@ -1,0 +1,115 @@
+The trusted computing base (TCB) is what a `PROVED` result relies on without proof. If one of these parts is wrong, a wrong claim could pass. RatSOL keeps the set small, names it in every report, and replaces trust with a proof wherever it can.
+
+Every `PROVED` report ends with the list for that result:
+
+```text
+This result relies on, without proof:
+  - the specification spec/Owner.spec, which a person must review
+  - the EVM semantics in Lean (RatSOL-labs/EVMYulLean, Cancun)
+  - the specification parser and translation in Lean
+  - the ABI encoding and storage layout rules in Lean, except for public variables, which getter lemmas cover
+  - the Lean kernel and the axioms propext, Classical.choice and Quot.sound
+  - the Lean core's report of the theorem it checked and the hashes it prints
+  - the call does not run out of gas: nothing is claimed about calls that do
+  - the EVM follows the Cancun rules: nothing is claimed about later forks
+```
+
+In JSON, the same list is `trusted` (always present) and `assumptions`, each entry with a stable `id`. To read it from a script:
+
+```bash
+ratsol verify src/Owner.sol --json | jq -r '.results[0].trusted[].id'
+```
+
+## When the bytecode is validated
+
+For a `PROVED` contract whose bytecode status is `validated`, the theorem holds of the bytecode `solc` produced, run on the EVM semantics. It relies on:
+
+| Trusted | `id` | Why | What narrows it |
+|---|---|---|---|
+| The specification | `specification` | RatSOL proves the code meets it. Only a person can judge that it says what was meant | [Approval](/docs/specifications/approval): `ratsol spec approve` records who reviewed which text |
+| The EVM semantics in Lean | `evm-semantics` | The model of the EVM, from RatSOL's fork of [EVMYulLean](https://github.com/RatSOL-labs/EVMYulLean), for the Cancun rules | The [differential test](/docs/concepts/how-it-works#testing-the-semantics-against-the-evm) against the EVM |
+| The specification parser and translation | `spec-translation` | They decide which statement is proved | Written in Lean, readable. For the examples, the kernel checks that the translation equals statements written out by hand |
+| ABI encoding and storage layout rules | `abi-layout` | They give slots and selectors their numbers | Cross-checked against `solc` on every compilation. For `public` variables, replaced by [getter lemmas](#getter-lemmas-for-public-variables) |
+| The Lean kernel and three axioms | `lean-kernel` | The kernel checks every proof, with `propext`, `Classical.choice` and `Quot.sound` as its only axioms | Nothing: this is the base |
+| The Lean core's report | `core-report` | That it names the theorem it checked and prints the hashes of the files it checked | |
+| keccak256 assumption | `keccak256-injective`, in `assumptions` | That different mapping keys get different storage slots. See [Assumptions and limits](/docs/concepts/assumptions#keccak256) | Listed only when the contract has a mapping |
+| Gas and Cancun assumptions | `no-out-of-gas` and `cancun`, in `assumptions` | That the call does not run out of gas, and that the EVM follows the Cancun rules. See [Assumptions and limits](/docs/concepts/assumptions#gas) | Always listed |
+
+## When the bytecode is not validated
+
+If bytecode validation did not succeed, or was skipped with `--bytecode skip`, the theorem holds of the verified Yul, not of the bytecode. Three more entries are trusted:
+
+| Also trusted | `id` | Why | What removes it |
+|---|---|---|---|
+| The Yul semantics | `yul-semantics` | The theorem is about Yul run on the Yul semantics, not related to the EVM by proof for this compilation | Bytecode validation |
+| `solc`'s Yul-to-bytecode step | `solc-yul-to-bytecode` | The optimizer and code generator that turned the verified Yul into bytecode, unchecked for this compilation | Bytecode validation |
+| The binding of the Yul to the bytecode | `single-solc-run` | The `ratsol` command takes both from the same `solc` invocation, so the reported bytecode hashes belong to the verified Yul | Bytecode validation |
+
+The report's `Bytecode` line says which case applies. To fail a build that is not covered down to the bytecode:
+
+```bash
+ratsol verify --bytecode require
+```
+
+See [Bytecode validation](/docs/guides/bytecode-validation).
+
+## What is not trusted
+
+These do work that matters, but none of them can make a wrong claim pass:
+
+| Component | Why it needs no trust |
+|---|---|
+| `solc`, once its bytecode is validated | Its output is checked, not believed. Before that, only its Yul-to-bytecode step is trusted. Its lowering from Solidity to Yul never is: the proof is about the Yul it produced |
+| The Yul semantics, once the bytecode is validated | It becomes an intermediate step, related to the EVM semantics by a proof |
+| The SMT solver (cvc5) | Its answers are reconstructed into Lean proofs, which the kernel checks |
+| Verification condition generation and the tactics | They produce proofs. The kernel checks them |
+| Proofs written by people or AI agents | Checked by the same kernel, under the same axiom policy |
+| The `ratsol` command | It passes raw inputs to Lean and prints what Lean returns. It parses no Yul, translates no specification, and computes neither of their hashes |
+| The Lean compiler | `PROVED` never relies on compiled code: no native evaluation is accepted |
+
+Each one *produces* something that is then *checked*: a proof the kernel checks, or an output whose meaning is fixed by Lean definitions in the tables above. A bug in one of them can make a proof fail, or turn a provable contract into `UNKNOWN`. It cannot turn a false statement into a theorem.
+
+## Getter lemmas for public variables
+
+The layout rule is in the TCB because a theorem that names the wrong slot can be true and useless. For every `public` state variable, RatSOL removes that risk for the compilation at hand with a getter lemma: running the variable's getter through the whole dispatcher, with any storage, returns exactly the value at the slot (or packed field) the proofs use. If the rule placed the variable wrongly, the getter would return something else, and the lemma would fail to prove.
+
+```solidity
+contract Owner {
+    address public owner;   // getter owner(): its lemma pins owner to slot 0, offset 0
+    // ...
+}
+```
+
+A specification that mentions only `public` variables therefore does not depend on the layout rule at all. For other variables the rule stays trusted, and is cross-checked against `solc`'s `storageLayout` on every run.
+
+## The three axioms
+
+The kernel accepts a theorem relative to the axioms it depends on. RatSOL accepts exactly Lean's three standard axioms:
+
+| Axiom | Says |
+|---|---|
+| `propext` | Propositions that imply each other are equal |
+| `Classical.choice` | Classical choice |
+| `Quot.sound` | Equality in a quotient type |
+
+Every result lists the axioms its theorem uses, in the report's `Axioms` line and in `theorem.axioms`. Anything else, including `sorryAx` (left by `sorry`) and any axiom a library or proof file declares, means the result is not `PROVED`.
+
+## Why native evaluation never counts
+
+Lean can decide some goals by compiling them to native code and running it (`native_decide`, `bv_decide`). That is fast, but it trusts the Lean compiler and everything it links, and Lean records it as an extra axiom for each use. RatSOL uses native evaluation only where nothing is claimed: to replay counterexamples and run concrete tests. A theorem that depends on it is never `PROVED`.
+
+## Checking the deployed code
+
+Nothing above says that the contract at a given address is the one you verified. That link is one comparison: the keccak256 of the code on chain must equal the runtime bytecode hash in the report.
+
+```bash
+cast keccak $(cast code 0xYourContractAddress --rpc-url $RPC_URL)
+```
+
+Compare the output with the report's `runtime bytecode` line, or with `hashes.runtimeBytecode` in the JSON:
+
+```bash
+ratsol verify src/Owner.sol --json | jq -r '.results[0].hashes.runtimeBytecode'
+```
+
+[`cast`](https://book.getfoundry.sh) is part of Foundry. The hash in the JSON has no `0x` prefix, and `cast` prints one, so compare the hexadecimal digits. The supported subset has no `immutable` variables, so the deployed runtime code is exactly the bytecode `solc` produced. If the hashes differ, the proof says nothing about that address. The MCP tool [`verify_deployment`](/docs/reference/mcp-tools#verify-deployment) makes the same comparison for an agent.

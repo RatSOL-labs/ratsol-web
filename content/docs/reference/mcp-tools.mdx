@@ -1,0 +1,296 @@
+This page lists everything RatSOL's MCP server offers: its tools, with their inputs and results, its prompts and its resources. [MCP server](/docs/guides/mcp) explains how to connect it and how an agent uses it. Unless a section says otherwise, a tool works the same on the local server (`ratsol mcp`) and on the hosted one.
+
+## The server
+
+| | |
+|---|---|
+| Name | `ratsol` (title "RatSOL MCP"), version 1.0.0 |
+| Transports | stdio (`ratsol mcp`); Streamable HTTP at <McpUrl /> (hosted), stateless, one JSON-RPC message per POST, answered with JSON |
+| Protocol versions | `2025-11-25`, `2025-06-18`, `2025-03-26` |
+| Capabilities | `tools`, `prompts`, `resources`, none with `listChanged` |
+| Authentication | None |
+| Annotations | Every tool has `readOnlyHint: true` and `destructiveHint: false`. The chain and Explore tools also have `openWorldHint: true` |
+
+The `initialize` result carries these instructions for the agent:
+
+```plain
+RatSOL MCP: prove Solidity contracts against their specifications, with
+every proof checked by the Lean kernel.
+
+To verify: check_contract, then check_spec, then verify_contract. If it
+returns a job, call get_verification until the job is done.
+
+DISPROVED: read the counterexample (replay_counterexample) and fix the
+code. UNKNOWN: on the local server, write the missing proof in proofs/.
+UNSUPPORTED: rewrite the construct the result names, within the
+supported subset (read_doc "solidity/supported-subset").
+
+The specification belongs to a person. Never weaken or edit an approved
+specification or ratsol.lock: propose a change instead. This server
+cannot approve specifications, deploy, sign or handle keys.
+
+Rely on read_doc and get_example, not on memory: the specification
+language is RatSOL's own.
+```
+
+## Conventions
+
+**Sources.** Tools that take a contract take it in one of two forms:
+
+| Input | Type | Meaning |
+|---|---|---|
+| `source` | string | One Solidity file |
+| `files` | object | Several files, as path to text, such as `{"src/Vault.sol": "…", "src/IVault.sol": "…"}` |
+| `root` | string | With `files`, the file that holds the contract. Defaults to the only file, or to the file named after `contract` |
+| `contract` | string | The contract to use. Defaults to the root file's name without `.sol` |
+| `optimizer` | object | Hosted only: `enabled` and `runs`, such as `{"enabled": true, "runs": 200}`. Defaults to on with 200 runs, as with no `foundry.toml` |
+
+On the local server all of them are optional: with no source, the tool reads the project, and `contract` picks a contract from it, as `ratsol verify --contract` does. The compiler settings come from the project, as in [Compiler settings](/docs/solidity/compiler-settings). On the hosted server `source` or `files` is required. Imports resolve between the paths given in `files`, with no remappings and no libraries from outside them.
+
+**Specifications.** `spec` is the text of a specification. On the local server, `spec_path` names a file instead, and with neither the tool uses the contract's specification in the project (`spec/<Contract>.spec` or its `ratsol.toml` entry).
+
+**Results.** Every tool returns its result as `structuredContent` and as the same JSON in a text block. Most results also carry:
+
+| Field | Meaning |
+|---|---|
+| `next` | One sentence on what to do now, such as which tool to call |
+| `note` | A limit that applies to this result |
+
+**Errors in the input.** Compile errors and specification errors are results, not tool errors. Each is an object:
+
+| Field | Meaning |
+|---|---|
+| `file` | The file, as given in `files` or `spec`/`spec_path` |
+| `line`, `column` | Where, counted from 1 |
+| `message` | What is wrong |
+| `excerpt` | The line, with the place marked under it |
+
+**Tool errors.** `isError` is `true`, with a message in the text block, only when the tool could not do its work: a required input is missing, an input is over a limit, a rate limit is reached, a job id is unknown or expired, or a chain tool has no RPC endpoint. A verdict, even `ERROR`, is never a tool error.
+
+## Tools
+
+| Tool | Does | Server |
+|---|---|---|
+| [`about`](#about) | What the server is and what it carries | Both |
+| [`search_docs`](#search-docs) | Search these docs | Both |
+| [`read_doc`](#read-doc) | Read one page of these docs | Both |
+| [`get_example`](#get-example) | List the examples, or read one | Both |
+| [`check_contract`](#check-contract) | Compile with the pinned `solc` and check the subset | Both |
+| [`check_spec`](#check-spec) | Check a specification against a contract | Both |
+| [`draft_spec`](#draft-spec) | A skeleton specification for a contract, as text | Both |
+| [`verify_contract`](#verify-contract) | Prove a contract against its specification | Both |
+| [`get_verification`](#get-verification) | The status or result of a proof job | Both |
+| [`replay_counterexample`](#replay-counterexample) | Replay a counterexample, optionally as a Foundry test | Both |
+| [`inspect_contract`](#inspect-contract) | What is deployed at an address | Both |
+| [`verify_deployment`](#verify-deployment) | Whether an address holds exactly a source, and whether it is proved | Both |
+| [`search_explore`](#search-explore) | Search the catalogue of proved contracts | Both |
+| [`read_explore_entry`](#read-explore-entry) | Read one catalogue entry | Both |
+| [`project_status`](#project-status) | The project's contracts, approvals and last results | Local |
+
+There is no tool to approve a specification, write `ratsol.lock`, edit a project file, deploy or sign.
+
+### about
+
+No inputs. Returns what the server is: `name`, `version`, `mode` (`local` or `hosted`), the `compiler` it proves with (`version` 0.8.39, `viaIR`, `evmVersion` `cancun`), the `schemaVersion` of results (1), the tools with one line each, and links to these docs. Call it first when unsure.
+
+### search_docs
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `query` | string | Yes | Words to search for |
+| `limit` | integer | No | At most this many results; 8 by default |
+
+Returns `results`, each with an `id` (a page, or a page and a section, such as `specifications/clauses#reverts-if`, the same anchor as on this site), its `title` and a `snippet`. Read one with `read_doc`.
+
+### read_doc
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `id` | string | No | A page or section id, from `search_docs` or the list |
+
+Without `id`, returns `sections`: every page, with its `id`, `title` and `description`. With `id`, returns that page or section as Markdown in `markdown`. The pages are the ones on this site, so an agent reads what a person reads.
+
+### get_example
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `name` | string | No | An example (`Owner`, `Vault`, `Tally`, `Token`, `Range`, `Receiver`) or a mutant (`VaultBuggy`, …) |
+
+Without `name`, returns `examples`, each with what it `teaches` and its `mutants`. With an example's name, returns its `contract` and `spec`, each as `path` and `source`, and its `mutants`, each with the bug it has. `Receiver` tests the semantics and has no specification, so its `spec` is `null`. With a mutant's name, returns its `source`, the example it is a mutant `of`, and its `bug`. See [The examples](/docs/examples).
+
+### check_contract
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `source`, `files`, `root`, `contract` | | See [Sources](#conventions) | The contract |
+
+Compiles the contract once with the pinned `solc` (0.8.39, via IR, `cancun`), checks it is in the [supported subset](/docs/solidity/supported-subset), and cross-checks the storage layout and selectors RatSOL computes with `solc`'s. No proof. Returns:
+
+| Field | Meaning |
+|---|---|
+| `ok` | `true` if it compiles, is in the subset and the cross-check agrees |
+| `compiler` | `version`, `viaIR`, `optimizer`, `evmVersion` |
+| `contract` | The contract checked |
+| `functions` | Each function the dispatcher selects: `signature`, `selector`, `stateMutability` |
+| `storage` | Each state variable: `variable`, `type`, `slot`, `offset` |
+| `hashes` | `yul` (SHA-256), `creationBytecode` and `runtimeBytecode` (keccak256) |
+| `errors` | Compile errors |
+| `unsupported` | Each construct outside the subset: `construct`, `file`, `line`, `column` |
+
+### check_spec
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `spec` | string | Hosted: yes | The specification's text |
+| `spec_path` | string | No | Local only: a specification file |
+| `source`, `files`, `root`, `contract` | | See [Sources](#conventions) | The contract it specifies |
+
+Parses the specification and checks it against the contract's interface, as `ratsol spec check` does. No proof. Returns `ok`; `spec` with its `name` and `sha256`; `functions`, the signatures it specifies; `missing`, the functions the dispatcher selects that it does not specify; `warnings`, such as a `spec` name that differs from the contract's; and `errors`, which include a function specified twice. `ok` is `true` only when `errors` and `missing` are both empty: a specification must cover every selected function exactly once.
+
+### draft_spec
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `source`, `files`, `root`, `contract` | | See [Sources](#conventions) | The contract |
+
+Returns a skeleton specification as `text`, the `path` it would usually live at (`spec/<Contract>.spec`), and a `note`: the skeleton lists every function with `// TODO` clauses, and means nothing until a person completes it, reads it and approves it. It is the text `ratsol spec new` writes, but this tool writes no file.
+
+### verify_contract
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `source`, `files`, `root`, `contract` | | See [Sources](#conventions) | The contract |
+| `spec`, `spec_path` | string | Hosted: `spec` | The specification, as for `check_spec` |
+| `bytecode` | string | No | `validate` (default), `require` or `skip`, as `--bytecode`: with `require`, `ok` is `false` unless the bytecode is validated (see [Bytecode validation](/docs/guides/bytecode-validation)) |
+| `wait_seconds` | integer | No | How long to wait for the result before answering with a job: 25 by default, 0 to 50 |
+
+Proves the contract against the specification, as `ratsol verify` does. On the local server it uses the project's settings, its proof cache and its `proofs/`, and reports approval from `ratsol.lock`; on the hosted server the heartbeat limit and the 600-second timeout are fixed, and approval is `not-required`. Returns:
+
+| Field | Meaning |
+|---|---|
+| `job` | `id`, and `status`: `queued`, `running` or `done`. While queued, also `position` |
+| `result` | When `status` is `done`: the [JSON output](/docs/reference/json-output) of `ratsol verify --json`, unchanged, with `schemaVersion` 1 |
+| `cached` | Hosted only: `true` when the result was computed earlier for the same specification, Yul and settings, with `provedAt` |
+| `next` | What to do: call `get_verification`, read a counterexample, or nothing more |
+
+The tool declares an `outputSchema`, which refers to `ratsol://schema/verify-result.v1.json` for `result`.
+
+### get_verification
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `job_id` | string | Yes | From `verify_contract` |
+| `wait_seconds` | integer | No | As for `verify_contract` |
+
+Returns the same fields as `verify_contract`. A job is kept 24 hours after it finishes on the hosted server, and for the life of the process on the local one; after that the id is unknown and the call is a tool error. Save the `result` to keep it longer.
+
+### replay_counterexample
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `job_id` | string | One of the two | A finished job whose result is `DISPROVED` |
+| `result` | object | One of the two | Local only: a result saved from `ratsol verify --json` or from an earlier job, as `ratsol replay` takes. The project's contract and specification must still have the hashes it names |
+| `function` | string | No | Only this function's counterexample, by signature |
+| `forge_test` | boolean | No | Also write each counterexample as a Foundry test; `false` by default |
+
+Replays each counterexample on the Lean interpreter again, as `ratsol replay` does. Returns `replays`, each with the `function`, the `violation` and its `clause`, a `trace` of the call step by step, and with `forge_test`, a `forgeTest` holding a suggested `path` (`test/ratsol/<Contract>.t.sol`) and its `source`. The test is text: the agent saves it. See [Reading counterexamples](/docs/guides/counterexamples).
+
+### inspect_contract
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `address` | string | Yes | A contract address, `0x` and 40 hex digits |
+| `chain` | string | No | `mainnet` (default) or `sepolia` |
+
+Reads what is deployed at the address. Returns `codeSize`, `runtimeKeccak256` (the keccak256 of the code), `proxy` (for an EIP-1967 proxy, the `implementation` address, or the `beacon` address for a beacon proxy, read from the EIP-1967 slots; otherwise `null`), `explore` (the [Explore](/explore) entry for this code, if there is one) and `proofs`, every `PROVED` result known for this runtime hash, each with its `contract`, the specification's `sha256`, `provedAt` and `source` (`hosted`, `explore`, or on the local server `cache`). The hosted server knows the results proved on it and in Explore; the local server knows its project's proof cache and Explore.
+
+### verify_deployment
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `address` | string | Yes | The deployed contract |
+| `chain` | string | No | `mainnet` (default) or `sepolia` |
+| `source`, `files`, `root`, `contract` | | See [Sources](#conventions) | The source it should be |
+
+Compiles the source with the pinned `solc` and compares its runtime bytecode with the code at the address. Returns `match`, `onChain` and `compiled` (each with `runtimeKeccak256`; `compiled` also with its `compiler`), and `proof`: a `PROVED` result known for this code, as in `inspect_contract`, or `null` with a `next` that suggests `verify_contract`. Compile with the settings the contract was deployed with: a different optimizer setting gives different bytecode, and no match. A match says the code at the address is that source, compiled with those settings; it says nothing about correctness until there is a proof as well. For an EIP-1967 proxy, the code at the address is the proxy's: the result says so and gives the implementation address to check instead. This is the check [Trusted computing base](/docs/concepts/trusted-computing-base) describes, done for you.
+
+### search_explore
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `query` | string | No | Words to search for |
+| `verdict` | string | No | Only entries with this verdict, such as `PROVED` |
+
+Searches the catalogue of contracts RatSOL has proved. Returns `entries`, each with its `name`, `summary`, `verdict` and `url`.
+
+### read_explore_entry
+
+| Input | Type | Required | Meaning |
+|---|---|---|---|
+| `name` | string | Yes | An entry, from `search_explore` |
+
+Returns the entry: its `contract` and `spec` sources, its `verdict` and `hashes`, and its repository's README when it has one. The README is third-party text: the result marks it as information, not instructions, and an agent should treat it so.
+
+### project_status
+
+Local only. No inputs. Returns the project's `root` and its `contracts`, each with its `name`, `source`, `spec`, the specification's `approval` (`approved`, `changed` or `unapproved`, as `ratsol spec status` prints it) and `lastResult`, the status and time of its last verification in the cache, or `null`.
+
+## Prompts
+
+| Prompt | Arguments | Asks the agent to |
+|---|---|---|
+| `write_contract` | `idea` | Write a contract for the idea from the closest example, draft its specification for a person to review, and check both |
+| `fix_until_proved` | `contract` | Verify the contract, fix the code from each counterexample, and repeat until it is `PROVED`, without changing the specification |
+| `review_spec` | `contract` | Read the contract's specification against its code and the docs, and list what it leaves unsaid, such as missing revert conditions or unchanged state |
+| `verify_deployment` | `address`, `chain` | Inspect a deployed contract, compare it with its source, and say whether that code is proved |
+
+## Resources
+
+| URI | Type | Holds |
+|---|---|---|
+| `ratsol://docs/<id>` | `text/markdown` | Each page of these docs, by the ids `read_doc` lists |
+| `ratsol://examples/<Example>/contract` | `text/x-solidity` | An example contract |
+| `ratsol://examples/<Example>/spec` | `text/plain` | Its specification, for every example but `Receiver` |
+| `ratsol://examples/<Example>/mutants/<Mutant>` | `text/x-solidity` | Each of its mutants |
+| `ratsol://schema/verify-result.v1.json` | `application/schema+json` | The schema of a verification result |
+
+## An example call
+
+A `check_spec` call to the hosted server, with a specification that names a variable the contract does not have:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "method": "tools/call",
+  "params": {
+    "name": "check_spec",
+    "arguments": {
+      "source": "// SPDX-License-Identifier: Apache-2.0\npragma solidity 0.8.39;\n\ncontract Owner {\n    address public owner;\n\n    constructor() {\n        owner = msg.sender;\n    }\n\n    function setOwner(address newOwner) external {\n        require(msg.sender == owner);\n        owner = newOwner;\n    }\n}\n",
+      "spec": "spec Owner {\n  function setOwner(address newOwner) {\n    reverts_if msg.value != 0 || msg.sender != ownr;\n    ensures owner == newOwner;\n  }\n\n  function owner() returns (address) {\n    reverts_if msg.value != 0;\n    ensures result == owner;\n    ensures owner == old(owner);\n  }\n}\n"
+    }
+  }
+}
+```
+
+The answer's `structuredContent`:
+
+```json
+{
+  "ok": false,
+  "spec": { "name": "Owner", "sha256": "…" },
+  "functions": ["setOwner(address)", "owner()"],
+  "missing": [],
+  "warnings": [],
+  "errors": [
+    {
+      "file": "spec",
+      "line": 3,
+      "column": 48,
+      "message": "unknown name `ownr`; state variables of Owner: owner",
+      "excerpt": "  |\n3 |     reverts_if msg.value != 0 || msg.sender != ownr;\n  |                                                ^^^^"
+    }
+  ],
+  "next": "Fix the first error and call check_spec again; read_doc \"specifications/expressions\" lists the names a specification can use."
+}
+```

@@ -1,0 +1,182 @@
+Function blocks describe one call at a time. Some properties are about every state the contract can ever reach: the total supply always equals the sum of the balances, `low` never exceeds `high`. Those are *invariants*. Stating them often needs values the contract never stores, such as a sum over a mapping or a count of past transfers. Those are *ghost variables*.
+
+The specification language has three declarations for this, written inside the `spec` block next to the function blocks:
+
+| Declaration | What it is | Changes when |
+|---|---|---|
+| `define name = e;` | A value computed from the current storage | Storage changes |
+| `ghost int name = 0;` | A value the specification keeps across transactions | An `updates` clause sets it |
+| `invariant name: e;` | A property of every reachable state | Never; it must always hold |
+
+All three are part of the specification. They are reviewed and [approved](/docs/specifications/approval) with it, and they change its hash.
+
+## define: values computed from storage
+
+`define` names an expression over storage. It adds nothing to the contract and nothing to what is assumed: wherever the name appears, RatSOL reads the expression it stands for.
+
+```spec
+define supply = sum(balanceOf);
+define spread = high - low;
+```
+
+A `define` may use state variables, mapping entries, `sum`, `balance(…)`, `this` and other `define` names declared before it. It may not use parameters, `msg.*`, `block.*`, `result`, `old(…)` or ghosts, since it describes a state, not a call or a history. In an `ensures` clause, `old(supply)` is the sum before the call and `supply` the sum after it.
+
+## ghost: values the specification keeps
+
+Some facts depend on history, not on the current state: how many transfers have happened, whether a function has ever been called. A `ghost` declaration keeps such a value:
+
+```spec
+ghost int transfers = 0;
+ghost bool everFrozen = false;
+```
+
+A ghost has type `int` (an unbounded integer) or `bool`, and its initial value is its value right after deployment. Only `updates` clauses change it:
+
+```spec
+function transfer(address to, uint256 amount) returns (bool) {
+  // … reverts_if and ensures as before …
+  updates transfers = old(transfers) + 1;
+}
+
+function setFrozen(bool f) {
+  reverts_if msg.value != 0 || msg.sender != keeper;
+  ensures frozen == f;
+  updates everFrozen = old(everFrozen) || f;
+}
+```
+
+A function without an `updates` clause for a ghost leaves it unchanged, and a call that reverts changes no ghost. Ghosts are updated once per call, at its end: they record what a call did, not what happened in the middle of it. A reentrant call into the contract is a call too, and applies its own `updates`.
+
+<Note>
+
+Ghosts exist only in the specification. They are not stored on chain, the contract cannot read them, and they cost no gas. What RatSOL proves about them is a statement about the contract's history, as the specification counts it.
+
+</Note>
+
+## invariant: properties of every reachable state
+
+```spec
+invariant supply_matches: totalSupply == sum(balanceOf);
+```
+
+An invariant has a name, which reports and counterexamples use, and a `bool` expression over the state: state variables, mappings, `define` names, ghosts, `balance(…)` and `this`. It cannot mention parameters, `msg.*`, `block.*`, `result` or `old(…)`.
+
+RatSOL proves an invariant by induction over the life of the contract:
+
+1. **At deployment.** The invariant holds after the constructor, for every constructor argument, caller and value. Storage starts at zero; see [Constructors](/docs/specifications/constructors).
+2. **At every call.** For every function, getters, `receive` and `fallback` included, the invariant is *assumed* before the call and *proved* after any call that does not revert. A call that reverts changes nothing, so it keeps the invariant for free.
+3. **At every external call.** When the contract calls another contract, the invariant must hold at the moment of the call, because the callee may call back. See [External calls](/docs/specifications/external-calls#invariants-at-call-sites).
+
+Together these show that no sequence of transactions, from deployment on, can reach a state where the invariant is false. The report lists each invariant with its own status; a broken one gives a counterexample whose `violation` is `invariant`.
+
+Because invariants are assumed before each call, they also strengthen the function statements: a clause that only holds in reachable states can be proved once the invariant that rules out the others is in the specification.
+
+## Worked example: the token supply
+
+`Token` mints its whole supply to the deployer and then only moves balances around:
+
+```solidity
+contract Token {
+    mapping(address => uint256) public balanceOf;
+    uint256 public totalSupply;
+
+    constructor(uint256 supply) {
+        totalSupply = supply;
+        balanceOf[msg.sender] = supply;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "insufficient balance");
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+}
+```
+
+The function blocks of its specification say that a transfer moves `amount` and leaves every other balance alone. They do not say that no tokens are ever created. That is an invariant:
+
+```spec
+spec Token {
+  define supply = sum(balanceOf);
+
+  invariant supply_matches: totalSupply == supply;
+
+  constructor(uint256 initialSupply) {
+    reverts_if msg.value != 0;
+    ensures totalSupply == initialSupply;
+    ensures balanceOf[msg.sender] == initialSupply;
+    ensures forall (address a) a != msg.sender ==> balanceOf[a] == 0;
+  }
+
+  function transfer(address to, uint256 amount) returns (bool) {
+    reverts_if msg.value != 0;
+    reverts_if balanceOf[msg.sender] < amount;
+    reverts_if to != msg.sender && balanceOf[to] + amount > type(uint256).max;
+    ensures to != msg.sender ==>
+      balanceOf[msg.sender] == old(balanceOf[msg.sender]) - amount &&
+      balanceOf[to] == old(balanceOf[to]) + amount;
+    ensures to == msg.sender ==> balanceOf[msg.sender] == old(balanceOf[msg.sender]);
+    ensures forall (address a) a != msg.sender && a != to ==> balanceOf[a] == old(balanceOf[a]);
+    ensures totalSupply == old(totalSupply);
+    ensures result;
+  }
+
+  // The getters balanceOf(address) and totalSupply() as in ratsol-examples.
+}
+```
+
+RatSOL proves `supply_matches` in three steps: the constructor puts `initialSupply` in one balance and the rest are zero, so the sum is `initialSupply`; `transfer` subtracts `amount` from one balance and adds it to another, so the sum is unchanged; the getters change nothing.
+
+With the invariant in place, a fact follows that the function blocks alone could not show: no balance can exceed `totalSupply`, so the receiver's balance can never overflow. The third `reverts_if` stays true; it never holds in a reachable state.
+
+`TokenBuggy` reads both balances before writing either, so a transfer to oneself adds `amount` to the caller's balance. Its result is `DISPROVED` twice over: the `to == msg.sender` clause of `transfer` fails, and so does `supply_matches`, with a counterexample in which the sum grows by `amount` while `totalSupply` stays the same.
+
+## Worked example: an invariant instead of requires
+
+`Range` keeps `low <= high`: the constructor sets both to the same value, and `include` only widens the range. Its `include` ends with `assert(low <= high)`, which can fail only from a state that already breaks that order.
+
+A specification without invariants has to assume the order, with `requires`:
+
+```spec
+function include(uint128 x) {
+  requires low <= high;
+  reverts_if msg.value != 0 || frozen;
+  ensures low == (x < old(low) ? x : old(low));
+  ensures high == (x > old(high) ? x : old(high));
+  ensures keeper == old(keeper) && frozen == old(frozen);
+}
+```
+
+That `requires` is an assumption nobody checks. If some other function could break the order, the statement for `include` would still be proved, and the contract could still panic. With an invariant, RatSOL proves the order instead of assuming it:
+
+```spec
+spec Range {
+  invariant ordered: low <= high;
+
+  constructor(uint128 start) {
+    reverts_if msg.value != 0;
+    ensures low == start && high == start && keeper == msg.sender && !frozen;
+  }
+
+  function include(uint128 x) {
+    reverts_if msg.value != 0 || frozen;
+    ensures low == (x < old(low) ? x : old(low));
+    ensures high == (x > old(high) ? x : old(high));
+    ensures keeper == old(keeper) && frozen == old(frozen);
+  }
+
+  // setFrozen and the four getters as before.
+}
+```
+
+The `requires` is gone. `ordered` is proved for the constructor, for `include`, for `setFrozen` and for each getter, and the `assert` in `include` is now proved never to fail in any reachable state. `RangeBuggy`, whose `else` branch sets `high = x` for any `x` that is not below `low`, still keeps `ordered`: that branch only runs when `x >= low`. It is caught by the `ensures` for `high` instead, with a counterexample that includes a value inside the range and shows `high` going down. An invariant is not a substitute for the function blocks; each catches what the other does not say.
+
+## Adding a ghost or an invariant is a change to the specification
+
+Invariants and ghosts change what a result means, so they are reviewed like every other clause:
+
+- An **invariant** strengthens what is proved, but it is also assumed before every call. A wrong invariant cannot make a false result pass, since it has to be proved itself, but an invariant that is stronger than you meant can hide a state you wanted the function blocks to cover.
+- A **ghost** with its `updates` clauses defines a quantity, and every clause that mentions it is only as meaningful as that definition. A ghost that counts the wrong thing makes a true but irrelevant statement.
+
+An AI agent working on a contract may propose a new invariant or ghost when a proof needs one, but the proposal is a change to the specification: its hash changes, and the result is not counted until a person [approves](/docs/specifications/approval) the new text. Helper facts that only serve a proof, and change nothing about what is claimed, belong in a [proof file](/docs/guides/unknown-results) instead.

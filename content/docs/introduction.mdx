@@ -1,0 +1,88 @@
+RatSOL proves Solidity code correct with mathematics. You state what a contract must do; RatSOL turns that into a theorem about the code `solc` produced, finds a proof, and reports `PROVED` only when the Lean 4 kernel has checked it. Not a test that passed on the inputs someone tried: a proof that holds for every caller, every input and every state.
+
+## The problem
+
+Code can look right and still be wrong. That was always true, and it matters more now that AI writes a growing share of it, quickly and with confidence. A smart contract makes the cost of a wrong line concrete: a bug can mean lost funds, and deployed code is hard to change.
+
+The usual defences each leave a gap:
+
+- **Tests** check the inputs someone thought of. A contract takes any caller, any value, any arguments and any prior state, and no test suite covers all of them.
+- **Fuzzing and audits** find many bugs, but neither can tell you that none are left.
+- **The compiler** is trusted by everything above it. A bug in `solc`'s optimizer affects the bytecode you deploy even when the source is right.
+
+A mathematical proof closes these gaps for the properties you write down. It covers every input and every state the model covers, not a sample of them, and it is about the code `solc` actually produced, down to the bytecode.
+
+## What RatSOL does
+
+RatSOL is inspired by Anthropic's [Rattle](https://github.com/anthropics/rattle): code should come with a mathematical proof that it meets its specification. RatSOL brings that proof to Solidity smart contracts.
+
+- **A proof for every case.** Each function's specification, when it reverts and what holds after it returns, becomes a theorem quantified over every caller, every `msg.value`, every argument and every storage. A contract that falls short gets a concrete counterexample instead.
+- **A proof about the code that runs.** RatSOL proves the optimized Yul that `solc` produced, then proves that the bytecode `solc` produced from that Yul behaves the same way. The proof reaches the bytecode you deploy.
+- **Checked proofs.** Whatever finds a proof, an SMT solver, a Lean tactic or an AI, does not need to be trusted. A mistake there makes the proof fail; it cannot make a wrong claim pass.
+- **Built for AI loops.** Results come as a human-readable report and as JSON. A counterexample says which clause failed, with which caller, arguments and storage, so an agent can fix the code and try again.
+- **From one file to a whole project.** One command proves a single contract, or every specified contract in a Foundry project, locally or in CI.
+
+A specification looks like this:
+
+```spec
+spec Owner {
+  function setOwner(address newOwner) {
+    reverts_if msg.value != 0 || msg.sender != owner;
+    ensures owner == newOwner;
+  }
+
+  function owner() returns (address) {
+    reverts_if msg.value != 0;
+    ensures result == owner;
+    ensures owner == old(owner);
+  }
+}
+```
+
+It says exactly when each call reverts, and what holds after a call that does not. `ratsol verify` checks it against the contract:
+
+```text
+Owner (src/Owner.sol) against spec/Owner.spec: PROVED
+
+Functions
+  proved    setOwner(address)
+  proved    owner()
+…
+```
+
+## What PROVED means
+
+`PROVED` is a strong claim, so RatSOL makes it only when all of these hold:
+
+- the Lean kernel accepted a theorem stating that the contract meets its specification, for every caller, `msg.value`, well-encoded argument and storage;
+- the theorem depends on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`) and nothing else: no `sorry`, and no native evaluation;
+- every function, the constructor (if it is specified) and every invariant was proved.
+
+Every report also says what the result relies on without proof: the specification itself, the EVM semantics in Lean, the assumption that keccak256 gives different keys different slots, and a few more. When the bytecode is validated, `solc` is not on that list. See [Trusted computing base](/docs/concepts/trusted-computing-base) for the complete list, and [Verdicts](/docs/concepts/verdicts) for the other results: `DISPROVED`, `UNKNOWN`, `UNSUPPORTED` and `ERROR`.
+
+<Note kind="caution">
+
+RatSOL proves that code meets its specification. It cannot prove that the specification says what you meant. A person must read and approve every specification: that review is where the guarantee starts.
+
+</Note>
+
+## Who does what
+
+RatSOL divides the work so that the one thing no tool can check stays with a person.
+
+| Who | Does | Trusted? |
+|---|---|---|
+| You | Write or review the specification, and approve it | Yes: the specification defines what "correct" means |
+| An AI agent | Writes and fixes contract code, writes Lean proofs, proposes specification changes | No: everything it produces is checked |
+| RatSOL | Compiles with `solc`, states the theorem, finds and checks the proof, reports | Only the parts of its Lean core that decide what is proved, which are small and documented |
+
+An agent may propose a change to a specification, but it cannot approve one. RatSOL records the hash of every approved specification in `ratsol.lock` and reports any specification whose text no longer matches. See [Approving a specification](/docs/specifications/approval) and [Working with AI agents](/docs/guides/ai-agents).
+
+## Where to go next
+
+- [Installation](/docs/getting-started/installation): install `ratsol`, the Lean core and the pinned compiler.
+- [Quickstart](/docs/getting-started/quickstart): prove the Owner example, then watch a buggy variant fail.
+- [Your first specification](/docs/getting-started/first-specification): specify a contract of your own from scratch.
+- [How RatSOL works](/docs/concepts/how-it-works): the path from Solidity source to a checked theorem.
+- [Specifications](/docs/specifications/overview): the language, clause by clause.
+- [Supported subset](/docs/solidity/supported-subset): the Solidity RatSOL verifies today.

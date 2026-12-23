@@ -1,0 +1,81 @@
+The [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples) repository holds five small contracts, each with a specification that RatSOL proves, and one or more mutants: copies of the contract with a deliberate bug that the same specification must reject. A sixth contract, Receiver, has no specification. It is there to test the semantics.
+
+Each example is small on purpose. Each adds one thing that the ones before it did not have, so together they show what a proof covers and how a specification catches a bug.
+
+## What each example exercises
+
+| Example | What it adds | Mutants |
+|---|---|---|
+| [Owner](/docs/examples/owner) | Access control over one `address`, the whole runtime dispatcher, a public getter | `OwnerBuggy`: no access check |
+| [Vault](/docs/examples/vault) | A `mapping(address => uint256)`, slots computed with keccak256, checked addition, a payable function | `VaultBuggy`: no balance check; `VaultUncheckedDeposit`: the deposit can overflow |
+| [Tally](/docs/examples/tally) | Internal functions that stay Yul functions, an early return (`leave`), a cap written as `x < cap ? x : cap` | `TallyBuggy`: `_min` returns the larger value |
+| [Token](/docs/examples/token) | `require` with a message, checked subtraction, a transfer to oneself, an invariant over the sum of a mapping, a constructor | `TokenBuggy`: a transfer to oneself mints |
+| [Range](/docs/examples/range) | Packed storage (two `uint128` in one slot, an `address` and a `bool` in another), `if/else`, `assert`, an invariant | `RangeBuggy`: including a value inside the range shrinks it |
+| Receiver | `receive` and a non-payable `fallback` | `ReceiverBuggy`: the `fallback` is payable |
+
+Receiver tests the semantics rather than a proof. `solc` places `receive` and `fallback` after the selector `switch`, and that `switch` has no `default`. Code at that point is easy to get wrong. The Foundry tests and ratsol-lean run the same eight scenarios on it, one on the EVM and one on the Lean semantics, and their results must match.
+
+## Specifications and the contracts they reject
+
+Every specification is `PROVED` for its contract and `DISPROVED` for each of its mutants.
+
+| Specification | Met by | Not met by |
+|---|---|---|
+| `spec/Owner.spec` | `Owner` | `OwnerBuggy` |
+| `spec/Vault.spec` | `Vault` | `VaultBuggy`, `VaultUncheckedDeposit` |
+| `spec/Tally.spec` | `Tally` | `TallyBuggy` |
+| `spec/Token.spec` | `Token` | `TokenBuggy` |
+| `spec/Range.spec` | `Range` | `RangeBuggy` |
+
+The mutants are the reason the table has a third column. A specification that every contract met would say nothing. Each mutant shows that its specification is strong enough to catch the bug it was written for.
+
+## The layout of the repository
+
+| Path | What it holds |
+|---|---|
+| `src/` | The correct contracts |
+| `src/mutants/` | The buggy variants |
+| `spec/` | One specification per contract, named after it |
+| `test/` | Foundry tests, one file per example |
+| `foundry.toml` | The pinned compiler: `solc` 0.8.39, via IR, optimizer on with 200 runs, EVM version `cancun` |
+
+## Running the examples
+
+You need RatSOL installed (see [Installation](/docs/getting-started/installation)) and [Foundry](https://getfoundry.sh) for the tests.
+
+```bash
+git clone https://github.com/RatSOL-labs/ratsol-examples
+cd ratsol-examples
+forge test
+```
+
+The Foundry tests run each example on the EVM. They test chosen scenarios, so they catch some bugs. The proofs cover every input.
+
+To verify every example, run `ratsol verify` with no arguments from the root of the repository. RatSOL finds `foundry.toml` and verifies, by convention, every contract `C` that has a `spec/C.spec`:
+
+```bash
+ratsol verify
+```
+
+```text
+Owner (src/Owner.sol) against spec/Owner.spec: PROVED
+…
+Vault (src/Vault.sol) against spec/Vault.spec: PROVED
+…
+
+5 contracts: 5 PROVED
+```
+
+A mutant has no specification of its own, so project mode skips it. Verify a mutant on its own and name the specification it should fail:
+
+```bash
+ratsol verify src/mutants/VaultBuggy.sol --spec spec/Vault.spec
+```
+
+The contract name defaults to the file name, `VaultBuggy`. A specification you name with `--spec` is checked against that contract's interface, and a mutant has the same interface as its original. This run ends with `DISPROVED` and exit code 1. Each example's page shows the counterexample it reports.
+
+<Note>
+
+For Vault, Tally and Token, whose storage has a mapping, every result assumes that keccak256 gives different keys different storage slots. The report lists this assumption. See [Assumptions and limits](/docs/concepts/assumptions).
+
+</Note>

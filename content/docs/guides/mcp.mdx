@@ -1,0 +1,174 @@
+RatSOL's MCP server lets an AI agent prove Solidity contracts through the [Model Context Protocol](https://modelcontextprotocol.io). The agent sends a contract and its specification; RatSOL proves the contract meets it, or returns a counterexample, the same result `ratsol verify` gives. The agent can also read these docs, start from the examples, check a specification before proving anything, and compare a deployed contract with a source.
+
+The server is a service that computes, not a door into an account. It needs no login and no key, it never signs or sends a transaction, and it cannot approve a specification. Every tool reads; none changes anything of yours.
+
+## Two servers, one set of tools
+
+RatSOL's MCP server comes in two forms with the same tools. Pick by where your code may go.
+
+| | Local: `ratsol mcp` | Hosted |
+|---|---|---|
+| Runs | On your machine, started by your MCP client | On RatSOL's servers, at <McpUrl /> |
+| Transport | stdio | Streamable HTTP |
+| Reads | Your project: `ratsol.toml`, `foundry.toml`, `spec/`, `proofs/`, `ratsol.lock` | Only the sources and specification sent in each call |
+| Your code | Never leaves the machine | Sent to the server. Checks keep nothing; a proof job's sources are deleted 24 hours after it finishes |
+| Lean proof files | Used, from `proofs/` | Not accepted |
+| Approval | Reported from `ratsol.lock` | `not-required`: the hosted server has no lock file |
+| Limits | Your machine's | Fixed, see [Hosted limits](#hosted-limits) |
+| Needs | `ratsol` installed and set up | Nothing |
+| Available | In `ratsol` 1.0 | Opens with the [MCP page](/mcp), marked *soon* until then |
+
+Use the local server for real projects, and for any code you cannot share. Use the hosted one to learn RatSOL, to try the examples, and to prove small contracts from an agent that has no shell.
+
+## Connect the local server
+
+The local server is the `ratsol` command itself. Install it first ([Installation](/docs/getting-started/installation)) and check it with `ratsol doctor`. Then add it to your client, from the root of the project you want the agent to work on.
+
+Claude Code:
+
+```bash
+claude mcp add ratsol -- ratsol mcp
+```
+
+Codex CLI:
+
+```bash
+codex mcp add ratsol -- ratsol mcp
+```
+
+Any client that reads an `mcpServers` configuration in JSON:
+
+```json
+{
+  "mcpServers": {
+    "ratsol": {
+      "command": "ratsol",
+      "args": ["mcp", "--project", "/path/to/your/project"]
+    }
+  }
+}
+```
+
+`ratsol mcp` serves the project in its working directory, or the one `--project` names. It uses the same Lean core, `solc` and cache as `ratsol verify`, and the same settings from `ratsol.toml`. The chain tools need an RPC endpoint; see [`ratsol mcp`](/docs/reference/cli#ratsol-mcp) for `--rpc-url`.
+
+## Connect the hosted server
+
+The hosted server is at <McpUrl />. Add it as a remote server named `ratsol` with Streamable HTTP, and leave authentication empty.
+
+Claude Code:
+
+<McpConnect client="claude" />
+
+Codex CLI:
+
+<McpConnect client="codex" />
+
+Any client that reads an `mcpServers` configuration in JSON:
+
+<McpConnect client="json" />
+
+To see that it answers, list its tools with `curl`:
+
+<McpConnect client="curl" />
+
+<Note>
+
+The hosted server opens when the [MCP page](/mcp) does; until then it is marked *soon* there. The local server works today.
+
+</Note>
+
+## What an agent can do
+
+| Group | Tools | For |
+|---|---|---|
+| Learn | `about`, `search_docs`, `read_doc`, `get_example` | Read these docs and the examples, so the agent writes specifications from the reference, not from memory |
+| Check | `check_contract`, `check_spec`, `draft_spec` | Fast checks before a proof: does the contract compile with the pinned `solc` and stay in the subset, does the specification parse and cover every function |
+| Prove | `verify_contract`, `get_verification`, `replay_counterexample` | The proof itself, and the counterexample when there is one |
+| Check a deployment | `inspect_contract`, `verify_deployment` | What is at an address, and whether it is exactly a given source, and proved |
+| Discover | `search_explore`, `read_explore_entry` | Contracts RatSOL has already proved, from [Explore](/explore) |
+| Local only | `project_status` | The project's contracts, their specifications' approval and their last results |
+
+Every tool, input and result is in [MCP tools](/docs/reference/mcp-tools). Clients that support MCP prompts also get `write_contract`, `fix_until_proved`, `review_spec` and `verify_deployment`, and every docs page and example is a resource.
+
+## The loop over MCP
+
+The loop is the one in [Working with AI agents](/docs/guides/ai-agents), with tools in place of commands:
+
+1. **Learn.** `read_doc("specifications/overview")` and `get_example` for the closest example.
+2. **Specify.** A person writes the specification. The agent may start one with `draft_spec`, which returns a skeleton as text and writes nothing; a person completes it, reads it and approves it with `ratsol spec approve`.
+3. **Check.** `check_contract` until the contract compiles and stays in the subset, then `check_spec` until the specification checks against it. Both answer in seconds, with each error at its line and column.
+4. **Prove.** `verify_contract`. A proof can take minutes, so the tool answers with a job when it is not done in time (see [Long proofs](#long-proofs)); call `get_verification` until it is.
+5. **Read the verdict.**
+   - `DISPROVED`: `replay_counterexample` shows the failing call step by step, and can write a Foundry test for it. Fix the code and go back to step 3.
+   - `UNKNOWN`: read the open goals. On the local server, write the missing proof in `proofs/` (see [When a proof is not found](/docs/guides/unknown-results)) and verify again. The hosted server does not accept proof files.
+   - `UNSUPPORTED`: rewrite the construct the result names, within the [supported subset](/docs/solidity/supported-subset).
+   - `PROVED`: done. A person reviews the change, starting with the specification.
+
+What the agent must never do does not change over MCP: it does not weaken a specification to get `PROVED`, and it does not edit `spec/` or `ratsol.lock`. The server gives it no tool to do either.
+
+## Long proofs
+
+A tool call should not hang for minutes, so proving is a job. `verify_contract` waits up to `wait_seconds` (25 by default, 50 at most) for the result:
+
+- If the proof is done in time, the answer holds the result.
+- If not, the answer holds a job id and its status, `queued` or `running`, and `next` says to call `get_verification` with that id.
+- `wait_seconds: 0` answers at once, with the job, so an agent can start several proofs and collect them after.
+
+```json
+{
+  "job": { "id": "vj_01HZX4K9Q2T7", "status": "running" },
+  "next": "The proof is still running. Call get_verification with job_id \"vj_01HZX4K9Q2T7\"."
+}
+```
+
+`get_verification` takes the same `wait_seconds` and answers in the same shape. On the hosted server a job id works for 24 hours after the job finishes. On the local server it lasts as long as the server process; save the result to replay it later with `replay_counterexample`. A local server also sends progress notifications while a job runs, to clients that ask for them.
+
+## What comes back
+
+Each tool returns its result twice: as `structuredContent`, for the agent to read as data, and as the same JSON in a text block, for clients that only show text.
+
+- A finished verification's `result` is exactly the output of `ratsol verify --json`: the envelope with `schemaVersion` 1, `ok`, `summary` and `results`, field by field as in [JSON output](/docs/reference/json-output). An agent that already reads the command's JSON reads this the same way.
+- Most results carry `next`, one sentence on what to do now, and some carry `note`, a limit worth knowing, such as that a hosted result does not cover a proof file it could not accept.
+- A verdict is a result, not an error. `DISPROVED` or `UNSUPPORTED` comes back as a normal answer. `isError` is set only when the tool itself failed: an argument is missing, a limit is reached, a job id has expired.
+
+## What it will not do
+
+- **Approve or change a specification.** There is no tool for it. `draft_spec` returns text; approval is `ratsol spec approve`, run by a person.
+- **Write to your project.** The local server reads your files and writes only to the proof cache. Drafts, proof skeletons and Foundry tests come back as text for the agent to save, so every change to your files is one your agent made, in the open.
+- **Deploy, sign or touch keys.** Nothing here sends a transaction. Never put a private key or a seed phrase in a request.
+- **Claim more than a proof.** A `PROVED` result means what it means from the command line, no more: see [Verdicts](/docs/concepts/verdicts) and [Trusted computing base](/docs/concepts/trusted-computing-base).
+
+## Hosted limits
+
+| Limit | Value |
+|---|---|
+| A request | One JSON-RPC message per POST, up to 512 KiB |
+| Sources | Up to 32 files and 256 KiB in all; a specification up to 64 KiB |
+| Checks (`check_contract`, `check_spec`, `draft_spec`) | 30 a minute per client; each stops after 30 seconds |
+| Proofs (`verify_contract`) | 2 jobs queued or running per client, and 20 an hour. Each job may run 600 seconds, with the default heartbeat limit; neither can be raised |
+| Waiting | `wait_seconds` up to 50 |
+| Retention | Checks keep nothing. A proof job's sources, and the job itself, are deleted 24 hours after it finishes |
+
+A client is counted by its address, since there are no accounts. Each job runs in its own container with no network and fixed CPU and memory. The hosted server compiles with the optimizer on and 200 runs unless the call's `optimizer` says otherwise.
+
+The result of a job holds names, signatures, hashes and verdicts, but no source, and the server keeps it after the sources are gone. That is how a request already proved, for the same specification, Yul and compiler settings, comes back at once, marked `"cached": true` with the time it was proved, and how `inspect_contract` and `verify_deployment` find a proof for code at an address. Anyone with the same runtime bytecode can therefore learn that it was proved on the hosted server, and against which specification hash. If that is more than you want known before you deploy, prove on the local server.
+
+Proofs that need more time or memory than this, or Lean proof files, belong on the local server, where the limits are your own.
+
+## Asking your agent
+
+Once the server is connected, ask in plain words. For example:
+
+```prompt
+Use RatSOL to write a Solidity vault where each address can deposit ether and withdraw only its own balance. Start from the closest RatSOL example, draft the specification for me to review, and do not verify until I have approved it.
+```
+
+```prompt
+Verify src/Token.sol against spec/Token.spec with RatSOL. If the result is DISPROVED, replay the counterexample, fix the contract and verify again, until it is PROVED. Do not change the specification.
+```
+
+```prompt
+Is the mainnet contract at 0x… exactly src/Vault.sol, and has that code been proved? Use RatSOL's verify_deployment.
+```
+
+If a tool answers with an error, [Troubleshooting](/docs/project/troubleshooting#mcp-server) lists the common ones. For an agent that works on your repository every day, give it standing instructions as well; [Working with AI agents](/docs/guides/ai-agents#instructions-for-the-agent) has a block to paste into `AGENTS.md` or `CLAUDE.md`.

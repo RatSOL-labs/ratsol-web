@@ -1,0 +1,185 @@
+Token is a minimal ERC-20-style token: a balance per address, a total supply, and `transfer`. It brings in a `require` with a message, checked subtraction, and the case a test suite most often forgets, a transfer to oneself. Its specification also states an invariant over the whole mapping and specifies the constructor.
+
+## The contract
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+/// A minimal ERC-20-style token: balances, total supply and `transfer`.
+contract Token {
+    mapping(address => uint256) public balanceOf;
+    uint256 public totalSupply;
+
+    constructor(uint256 supply) {
+        totalSupply = supply;
+        balanceOf[msg.sender] = supply;
+    }
+
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "insufficient balance");
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+}
+```
+
+`balanceOf` is a mapping at slot 0 and `totalSupply` is slot 1. The `require` reverts with the encoding of `Error("insufficient balance")`. The subtraction and the addition are both checked, so an overflow reverts with `Panic(0x11)`. The example leaves out events, `approve` and `transferFrom` to stay small.
+
+## The specification
+
+```spec
+// Specification of src/Token.sol, checked by ratsol-lean against solc's Yul for the contract.
+//
+// Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a
+// call that does not (ensures). Unprefixed state variables in ensures are read after the call,
+// old(...) before it. Arithmetic is on integers: it does not wrap around. Calls are well-encoded:
+// arguments of the declared types, any caller, any msg.value and any storage where the invariant
+// holds.
+spec Token {
+  // The total supply is the sum of every balance, in every state the contract can reach.
+  invariant supply_matches: totalSupply == sum(balanceOf);
+
+  // The constructor mints the whole supply to the deployer, and is not payable.
+  constructor(uint256 supply) {
+    reverts_if msg.value != 0;
+    ensures totalSupply == supply;
+    ensures balanceOf[msg.sender] == supply;
+    ensures forall (address a) a != msg.sender ==> balanceOf[a] == 0;
+  }
+
+  // transfer moves amount from the caller to `to` and returns true. It needs enough balance, reverts
+  // if the receiver's balance would overflow, and is not payable. A transfer to oneself changes
+  // nothing. No other balance, and not the total supply, changes.
+  function transfer(address to, uint256 amount) returns (bool) {
+    reverts_if msg.value != 0;
+    reverts_if balanceOf[msg.sender] < amount;
+    reverts_if to != msg.sender && balanceOf[to] + amount > type(uint256).max;
+    ensures to != msg.sender ==>
+      balanceOf[msg.sender] == old(balanceOf[msg.sender]) - amount &&
+      balanceOf[to] == old(balanceOf[to]) + amount;
+    ensures to == msg.sender ==> balanceOf[msg.sender] == old(balanceOf[msg.sender]);
+    ensures forall (address a) a != msg.sender && a != to ==> balanceOf[a] == old(balanceOf[a]);
+    ensures totalSupply == old(totalSupply);
+    ensures result;
+  }
+
+  // The getters of the public variables.
+  function balanceOf(address a) returns (uint256) {
+    reverts_if msg.value != 0;
+    ensures result == balanceOf[a];
+    ensures totalSupply == old(totalSupply);
+    ensures forall (address b) balanceOf[b] == old(balanceOf[b]);
+  }
+
+  function totalSupply() returns (uint256) {
+    reverts_if msg.value != 0;
+    ensures result == totalSupply;
+    ensures totalSupply == old(totalSupply);
+    ensures forall (address b) balanceOf[b] == old(balanceOf[b]);
+  }
+}
+```
+
+## Clause by clause
+
+### The invariant
+
+`invariant supply_matches: totalSupply == sum(balanceOf);` says the total supply is the sum of all balances. `sum(balanceOf)` adds the balance of every address as an integer. An invariant is proved after the constructor and after every call that does not revert. It is assumed before each call, so every function is proved only from states the contract can reach. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
+
+### The constructor
+
+The constructor block says deployment reverts exactly when it carries ether, and that afterwards the supply is `supply`, all of it held by the deployer, and every other balance is zero. Storage starts at zero, so the block has no `old(...)`. These clauses are enough to prove the invariant for the first state. See [Constructors](/docs/specifications/constructors).
+
+### transfer
+
+- `reverts_if msg.value != 0;` It is not payable.
+- `reverts_if balanceOf[msg.sender] < amount;` It needs enough balance. The specification says only that the call reverts, not with what data. The `"insufficient balance"` message is the contract's business.
+- `reverts_if to != msg.sender && balanceOf[to] + amount > type(uint256).max;` The receiver's balance would overflow. Under the invariant this can never happen. The two balances are part of the same sum, and that sum is `totalSupply`, which fits in 256 bits. The clause stays as written. It is true, and the proof shows the panic branch is unreachable.
+- The first `ensures` covers a transfer to someone else: the caller loses `amount` and the receiver gains it. It is an implication that spans three lines.
+- `ensures to == msg.sender ==> balanceOf[msg.sender] == old(balanceOf[msg.sender]);` A transfer to oneself changes nothing.
+- The `forall` clause: every third party keeps its balance.
+- `ensures totalSupply == old(totalSupply);` and `ensures result;`: the supply does not move, and the function returns `true`. A `bool` used as a condition means "is true".
+
+The two getters return their values and change nothing.
+
+## Verifying it
+
+```bash
+ratsol verify src/Token.sol
+```
+
+```text
+Token (src/Token.sol) against spec/Token.spec: PROVED
+
+Functions
+  proved    transfer(address,uint256)
+  proved    balanceOf(address)
+  proved    totalSupply()
+
+Constructor  proved
+
+Invariants
+  proved    supply_matches
+…
+```
+
+## The mutant: a transfer to oneself mints
+
+The original `transfer`:
+
+```solidity
+    function transfer(address to, uint256 amount) external returns (bool) {
+        require(balanceOf[msg.sender] >= amount, "insufficient balance");
+        balanceOf[msg.sender] -= amount;
+        balanceOf[to] += amount;
+        return true;
+    }
+```
+
+The mutant's:
+
+```solidity
+    function transfer(address to, uint256 amount) external returns (bool) {
+        uint256 fromBalance = balanceOf[msg.sender];
+        uint256 toBalance = balanceOf[to];
+        require(fromBalance >= amount, "insufficient balance");
+        balanceOf[msg.sender] = fromBalance - amount;
+        balanceOf[to] = toBalance + amount;
+        return true;
+    }
+```
+
+The mutant reads both balances before it writes either. For a transfer between two addresses it behaves like the original. For a transfer to oneself, the second write uses the stale balance, and the caller's balance grows by `amount`. Tests that only transfer between two different accounts pass. The specification covers every `to`, the caller included:
+
+```text
+warning: spec/Token.spec is named Token, not TokenBuggy; checking it against TokenBuggy's interface
+
+TokenBuggy (src/mutants/TokenBuggy.sol) against spec/Token.spec: DISPROVED
+
+Functions
+  disproved transfer(address,uint256)
+  proved    balanceOf(address)
+  proved    totalSupply()
+
+Constructor  proved
+
+Invariants
+  disproved supply_matches
+
+Counterexample for transfer(address,uint256), replayed on the Lean interpreter
+  violates   spec/Token.spec:30  ensures to == msg.sender ==> balanceOf[msg.sender] == old(balanceOf[msg.sender]);
+  caller     0x0000000000000000000000000000000000001000
+  value      0
+  arguments  to = 0x0000000000000000000000000000000000001000, amount = 1
+  storage    balanceOf[0x…1000] = 1, totalSupply = 1
+  outcome    returned 0x0000000000000000000000000000000000000000000000000000000000000001
+  after      balanceOf[0x…1000] = 2, totalSupply = 1
+```
+
+The same call also breaks `supply_matches`: the balances now add up to 2 while the supply is 1. The invariant has its own status, so it is reported as disproved too, with a counterexample of its own (left out above). Either clause alone would have caught the bug.
+
+## What the result assumes
+
+Most of the `transfer` proof needs the caller's slot and the receiver's slot to differ whenever the two addresses differ. The same goes for every third party's slot. RatSOL proves this under the assumption that keccak256 gives different keys different slots, and the report lists it. See [Assumptions and limits](/docs/concepts/assumptions).

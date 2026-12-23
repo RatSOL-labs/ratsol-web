@@ -1,0 +1,66 @@
+RatSOL's results hold for one compiler and a fixed set of options. It pins them, checks them on every run, and records them in every report, because a proof about the code one compiler produced says nothing about the code another would produce.
+
+## The settings
+
+| Setting | Value | Can you change it? |
+|---|---|---|
+| Compiler | The official `solc` 0.8.39 binary | No |
+| Pipeline | Via IR (`viaIR: true`) | No |
+| EVM version | `cancun` | No |
+| Optimizer | Your choice: on or off, any number of runs | Yes, and it is recorded |
+| Output | Standard JSON, one invocation | No |
+
+Any other compiler version, the legacy pipeline or another EVM version gives an `ERROR` result that names the setting. When there is no `foundry.toml`, RatSOL compiles with the optimizer on and 200 runs.
+
+## The compiler: solc 0.8.39
+
+RatSOL accepts only the official `solc` 0.8.39 binary, and checks it two ways before compiling: its SHA-256 must be the one [binaries.soliditylang.org](https://binaries.soliditylang.org) lists for your platform (the macOS universal binary, or Linux x86-64), and `solc --version` must report 0.8.39. A copy built from source, or another release that claims to be 0.8.39, is rejected.
+
+`ratsol setup` downloads this binary into `~/.ratsol/solc/0.8.39/` and checks it. To use another copy of the same official binary, pass `--solc <path>` or set `RATSOL_SOLC`; it is checked in the same way. See [Installation](/docs/getting-started/installation).
+
+The compiler version is in the report:
+
+```text
+Compiler  solc 0.8.39+commit.ce47f2c8, via IR, optimizer on (200 runs), EVM version cancun
+```
+
+## Via IR
+
+With the via-IR pipeline, `solc` first lowers Solidity to Yul, optimizes it, and then assembles the optimized Yul (`irOptimized`) into bytecode. RatSOL verifies that optimized Yul. The legacy pipeline produces bytecode without an intermediate Yul program, so there is nothing for RatSOL to verify; it is not supported. See [How RatSOL works](/docs/concepts/how-it-works#why-yul-and-why-iroptimized).
+
+## EVM version: cancun
+
+`solc` 0.8.39 targets `osaka` by default. RatSOL requires `cancun` because the semantics it proves against model the Cancun rules and opcodes. Compiling for a later EVM version could let `solc` emit opcodes, or rely on rules, that the model does not describe. See [Assumptions and limits](/docs/concepts/assumptions#cancun).
+
+## The optimizer
+
+The optimizer changes the Yul that `solc` produces, and therefore what RatSOL proves things about, but any setting can be verified. RatSOL reads your project's optimizer settings, compiles with them, and records them in the report and in the JSON result (`compiler.optimizer`). The proof covers the build you deploy, as long as you deploy with the same settings.
+
+[Bytecode validation](/docs/guides/bytecode-validation) covers the optimizer's work on the way from Yul to bytecode too: when it succeeds, `solc`'s optimizer is not trusted.
+
+## Matching your Foundry project
+
+In a Foundry project, put the same settings in `foundry.toml`, so that the bytecode your tests run and the bytecode you deploy are the bytecode RatSOL verified:
+
+```toml
+[profile.default]
+src = "src"
+solc_version = "0.8.39"
+# Not solc's default (osaka): RatSOL's semantics model the Cancun rules and opcodes.
+evm_version = "cancun"
+via_ir = true
+optimizer = true
+optimizer_runs = 200
+```
+
+RatSOL reads `foundry.toml` for the source directory, the remappings and the optimizer. If `solc_version`, `via_ir` or `evm_version` disagree with the pinned values, the result is `ERROR`, so a mismatch cannot pass unnoticed. See [Foundry projects](/docs/guides/foundry).
+
+## Run from the project root
+
+`solc` names each source unit by its path as given on the command line, and writes that name into the Yul and into the metadata. The metadata is part of the bytecode, so the hashes in the report depend on the name.
+
+Run `ratsol verify` from your project's root and give paths relative to it, such as `src/Vault.sol`. The source unit names then match the ones your build uses, and the runtime bytecode hash in the report matches the bytecode you deploy. In project mode, RatSOL finds the root itself: the directory that holds `ratsol.toml` or `foundry.toml`.
+
+## One invocation
+
+RatSOL runs `solc` exactly once per contract, through standard JSON, and asks for the AST, `irOptimized`, `storageLayout`, `methodIdentifiers`, the creation and runtime bytecode, and the metadata. The Yul that is verified and the bytecode whose hashes are reported therefore come from the same run. Until the bytecode is validated, that is what binds one to the other.

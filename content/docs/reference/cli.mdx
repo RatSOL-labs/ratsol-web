@@ -1,0 +1,252 @@
+This page lists every `ratsol` command and option. The guides explain when to use them: start with the [Quickstart](/docs/getting-started/quickstart) if you have not run RatSOL yet.
+
+## Synopsis
+
+```synopsis
+ratsol init [<dir>] [--example]
+ratsol verify [<source.sol>] [options]
+ratsol spec new <Contract> [--source <file>]
+ratsol spec check [<spec>...]
+ratsol spec approve <spec>... [--by <name>] [--yes]
+ratsol spec status
+ratsol replay <result.json> [--function <signature>] [--forge-test <path>]
+ratsol proof new <Contract> <signature>
+ratsol mcp [--project <dir>] [--rpc-url <chain>=<url>]...
+ratsol cache info
+ratsol cache clean
+ratsol setup [--lean-dir <dir>]
+ratsol doctor
+```
+
+## Global options
+
+These work with every command.
+
+| Option | Meaning |
+|---|---|
+| `--color auto\|always\|never` | Colour in the output. `auto` (the default) colours a terminal and nothing else. `NO_COLOR` turns colour off |
+| `-q`, `--quiet` | Print only the verdict lines and errors |
+| `-v`, `--verbose` | Also print each step: compiling, checking, proving each function, validating bytecode |
+| `--version` | Print the version of `ratsol`, and exit |
+| `-h`, `--help` | Print help for the command, and exit |
+
+## ratsol init
+
+```bash
+ratsol init                      # the working directory
+ratsol init hello --example      # a new directory, with the Owner example in it
+```
+
+Sets a directory up as a RatSOL project. `<dir>` defaults to the working directory and is created if it does not exist. In order, it:
+
+1. **`foundry.toml`**: writes one if there is none, with the pinned settings (`solc_version = "0.8.39"`, `via_ir = true`, `evm_version = "cancun"`), the optimizer on with 200 runs, and `src`, `out` and `libs`, and creates `src/`. If there is one, it adds to `[profile.default]` only the pinned settings that are missing (a `solc` key counts as `solc_version`, as in [Foundry projects](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml)), and the optimizer on with 200 runs if neither `optimizer` nor `optimizer_runs` is set. It never changes a setting that is there: a value RatSOL rejects gives a warning, and `ratsol verify` gives `ERROR` until you change it.
+2. **`ratsol.toml`**: writes a short one with `[project]` (`src`, from `foundry.toml`, `spec` and `proofs`). Every key has a default; see [Configuration](/docs/reference/configuration).
+3. **`spec/` and `proofs/`**: creates them, with an empty `.gitkeep` in each one that would otherwise be empty, so Git keeps the directory.
+4. **`.gitignore`**: adds `.ratsol/`, where the proof cache lives, unless a line already ignores it.
+5. With **`--example`**: writes `src/Owner.sol` and `spec/Owner.spec`, the [Owner example](/docs/examples/owner), so `ratsol verify` has something to prove at once.
+6. Lists each contract in the source directory that has no specification, with the `ratsol spec new` command that starts one.
+
+It never overwrites a file: one that exists is left as it is and listed as `exists`. It does not write `ratsol.lock`, since approving a specification is a person's decision (see [Approving a specification](/docs/specifications/approval)), and it does not run `git init` or install libraries.
+
+```text
+created  hello/foundry.toml    solc 0.8.39, via IR, EVM cancun, optimizer on (200 runs)
+created  hello/ratsol.toml
+created  hello/proofs/.gitkeep
+created  hello/.gitignore      .ratsol/
+created  hello/src/Owner.sol
+created  hello/spec/Owner.spec
+
+Next: cd hello && ratsol verify
+```
+
+The result:
+
+```tree
+hello/
+├── .gitignore
+├── foundry.toml
+├── ratsol.toml
+├── proofs/
+│   └── .gitkeep
+├── spec/
+│   └── Owner.spec
+└── src/
+    └── Owner.sol
+```
+
+In an existing project whose `foundry.toml` sets a value RatSOL rejects:
+
+```text
+warning: foundry.toml sets via_ir = false; ratsol verify needs via_ir = true and gives ERROR until it is changed
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--example` | off | Also write the Owner example's contract and specification |
+
+## ratsol verify
+
+Verifies contracts against their specifications and prints a report, or JSON with `--json`.
+
+```bash
+ratsol verify                                  # every specified contract of the project
+ratsol verify src/Vault.sol                    # one contract
+ratsol verify src/mutants/VaultBuggy.sol --spec spec/Vault.spec
+```
+
+**With a source file**, it verifies one contract. The contract defaults to the file's name without its extension, and the specification to `spec/<Contract>.spec`, if that file exists.
+
+**Without a source file**, it runs in project mode. It looks for a `ratsol.toml` or `foundry.toml` in the current directory and each directory above it, and verifies every contract listed under `[[contract]]` in `ratsol.toml`, or, if there is none, every contract `C` that has a `spec/C.spec`. See [Foundry projects](/docs/guides/foundry).
+
+The source unit is named by its path as given on the command line, and `solc` writes that name into the Yul and the metadata, so the hashes depend on it. Run RatSOL from the project root, so the names match your build's.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--spec <file>` | `spec/<Contract>.spec` | The specification. With an explicit `--spec`, the specification is checked against the contract's interface, not its name (a different name gives a warning), so a variant of a contract can be checked against the original's specification |
+| `--contract <name>` | The file's name without its extension | The contract to verify, when the file holds more than one |
+| `--json` | off | Print the result as JSON (see [JSON output](/docs/reference/json-output)) instead of a report |
+| `--solc <path>` | `$RATSOL_SOLC`, then the copy `ratsol setup` installed | The `solc` binary. It must be the official 0.8.39 binary: RatSOL checks its SHA-256 and its `--version` |
+| `--lean-dir <dir>` | `$RATSOL_LEAN_DIR`, then the core `ratsol setup` installed | A ratsol-lean checkout with `ratsol-core` built, to use instead of the installed core |
+| `--keep-work-dir` | off | Keep the working directory (`solc`'s output, the generated Lean files) and print its path |
+| `--max-heartbeats <n>` | `4000000` | Lean's heartbeat limit for each proof |
+| `--timeout <seconds>` | `600` | Time limit per contract. Functions not finished in time are `unknown` |
+| `-j`, `--jobs <n>` | `1` | Contracts verified in parallel. Plan for 4 GB of memory or more per job |
+| `--no-cache` | off | Neither read nor write the proof cache (see [Incremental verification](/docs/guides/incremental-verification)) |
+| `--proofs <dir>` | `proofs` | Where proof files for functions the automation leaves open are read from |
+| `--bytecode validate\|require\|skip` | `validate` | `validate`: prove the bytecode equivalent to the verified Yul. `require`: the same, and exit 1 if it is not validated. `skip`: do not try, for fast local runs (see [Bytecode validation](/docs/guides/bytecode-validation)) |
+| `--require-approval` | on once `ratsol.lock` exists | Exit 1 if a specification's hash is not the approved one (see [Approving a specification](/docs/specifications/approval)) |
+| `--no-require-approval` | | Report the approval status, but do not let it change the exit code |
+
+`--timeout`, `--max-heartbeats`, `--jobs`, `--bytecode` and `--require-approval` can also be set under `[verify]` in `ratsol.toml`, and `--proofs` as `project.proofs`. `--solc` and `--lean-dir` can be set with `RATSOL_SOLC` and `RATSOL_LEAN_DIR` (see [Configuration](/docs/reference/configuration)).
+
+## ratsol spec new
+
+```bash
+ratsol spec new Vault
+```
+
+Writes `spec/<Contract>.spec`: a skeleton that names the contract and lists every function its dispatcher selects, public getters included, each with a `// TODO` in place of its clauses. It refuses to overwrite an existing file.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--source <file>` | Found in the source directory | The source file that holds the contract |
+
+## ratsol spec check
+
+```bash
+ratsol spec check spec/Vault.spec
+```
+
+Parses each specification and checks it against its contract's interface: every function the dispatcher selects is specified exactly once, the names and types resolve, and the expressions are well formed. It prints the SHA-256 of each file. It compiles the contract, but proves nothing. With no argument, it checks every specification of the project.
+
+## ratsol spec approve
+
+```bash
+ratsol spec approve spec/Vault.spec
+```
+
+Shows each specification, and in a git repository the diff since its last approved version, asks for confirmation, and records the file's SHA-256 in `ratsol.lock` with the approver's name and the time.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--by <name>` | git's `user.name` | The name recorded as the approver |
+| `--yes` | off | Do not ask for confirmation |
+
+Approval is a person's decision. An AI agent should never run this command (see [Working with AI agents](/docs/guides/ai-agents)).
+
+## ratsol spec status
+
+```bash
+ratsol spec status
+```
+
+Lists each specification of the project with its status: `approved` (its hash is the one in `ratsol.lock`), `changed` (it was approved, and has changed since) or `unapproved` (never approved).
+
+## ratsol replay
+
+```bash
+ratsol replay result.json
+ratsol replay result.json --function "withdraw(uint256)" --forge-test test/ratsol/Vault.t.sol
+```
+
+Replays the counterexamples of a `DISPROVED` result, saved with `--json`, on the Lean interpreter, and prints each step. The contract and the specification must be the ones the result names: their hashes are checked.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--function <signature>` | Every function with a counterexample | Replay only this function's counterexample |
+| `--forge-test <path>` | | Also write a Foundry test that reproduces each counterexample on the EVM (see [Reading counterexamples](/docs/guides/counterexamples#turn-a-counterexample-into-a-foundry-test)) |
+
+## ratsol proof new
+
+```bash
+ratsol proof new Tally "add(uint256)"
+```
+
+Writes `proofs/<Contract>/<function>.lean`, a proof file for a function the automation left `unknown`: RatSOL's statement, the open goals as comments, and `sorry` in place of the missing proof. Quote the signature in the shell. See [When a proof is not found](/docs/guides/unknown-results).
+
+## ratsol mcp
+
+```bash
+ratsol mcp
+ratsol mcp --project /path/to/project --rpc-url mainnet=https://rpc.example.org
+```
+
+Runs RatSOL's MCP server over stdio, for an MCP client to start: an agent then calls `check_contract`, `verify_contract` and the other tools instead of running commands. The server serves one project, reads its files and settings as `ratsol verify` does, and writes only to the proof cache. It prints nothing but MCP messages on standard output, and its log on standard error. See [MCP server](/docs/guides/mcp) and [MCP tools](/docs/reference/mcp-tools).
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--project <dir>` | The working directory | The project to serve |
+| `--rpc-url <chain>=<url>` | `RATSOL_RPC_MAINNET`, `RATSOL_RPC_SEPOLIA` | The RPC endpoint for `mainnet` or `sepolia`, used by `inspect_contract` and `verify_deployment`. Repeat for both. Without one, those tools answer with an error |
+
+## ratsol cache
+
+```bash
+ratsol cache info
+ratsol cache clean
+```
+
+`info` prints where the proof cache is, how many entries it holds and its size. `clean` deletes every entry.
+
+## ratsol setup
+
+```bash
+ratsol setup
+```
+
+Installs what `ratsol verify` needs into `RATSOL_HOME` (`~/.ratsol` by default): the Lean core at the version that matches the command, built with [elan](https://github.com/leanprover/elan), which must be on `PATH`; `solc` 0.8.39, checked against the SHA-256 that [binaries.soliditylang.org](https://binaries.soliditylang.org) lists; and the pinned cvc5. Running it again redoes only what is missing or wrong.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--lean-dir <dir>` | | Use an existing ratsol-lean checkout instead of fetching one, and build `ratsol-core` in it |
+
+## ratsol doctor
+
+```bash
+ratsol doctor
+```
+
+Checks each dependency (the Lean core, `solc`, cvc5, and Foundry's `forge` if it is on `PATH`) and prints its path, its version and whether its checksum matches. Exits with 1 if any is missing or wrong.
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Every contract verified is `PROVED`, and every requirement in force is met: approved specifications when approval is required, validated bytecode with `--bytecode require` |
+| `1` | At least one result is not `PROVED` (`DISPROVED`, `UNKNOWN`, `UNSUPPORTED` or `ERROR`), a specification is `changed` or `unapproved` while approval is required, or bytecode is not validated with `--bytecode require`. For other commands: the command failed, such as `ratsol doctor` finding a missing dependency |
+| `2` | Usage error: an unknown option, a missing argument, a file that does not exist |
+
+With `--json`, the `ok` field of the output is `true` exactly when the exit code is 0.
+
+## Environment variables
+
+| Variable | Meaning |
+|---|---|
+| `RATSOL_HOME` | Where `ratsol setup` installs, and where `ratsol` looks: `~/.ratsol` by default |
+| `RATSOL_LEAN_DIR` | A ratsol-lean checkout, used when `--lean-dir` is not given |
+| `RATSOL_SOLC` | The `solc` binary, used when `--solc` is not given |
+| `RATSOL_CVC5` | The cvc5 binary, instead of the copy `ratsol setup` installed |
+| `RATSOL_CACHE_DIR` | The proof cache directory, instead of `.ratsol/cache` |
+| `RATSOL_RPC_MAINNET`, `RATSOL_RPC_SEPOLIA` | RPC endpoints for `ratsol mcp`'s chain tools, used when `--rpc-url` does not name that chain |
+| `NO_COLOR` | When set, no colour in the output |
+
+A command-line option wins over an environment variable, which wins over `ratsol.toml`, which wins over the default.

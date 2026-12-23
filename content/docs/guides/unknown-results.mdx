@@ -1,0 +1,150 @@
+`UNKNOWN` means RatSOL found neither a proof nor a counterexample that replays. It says nothing either way about the contract: the contract may meet its specification, and the automation did not manage to show it, or it may not, and no counterexample was confirmed. This page explains where `UNKNOWN` comes from and how to turn it into `PROVED`, by giving the proof more room or by writing the missing part of it in Lean.
+
+## Why a result is UNKNOWN
+
+RatSOL proves each function by symbolic execution of the Yul, then closes the goals that remain with Lean tactics and with an SMT solver whose proofs are rebuilt and checked in Lean. A function ends `unknown` when:
+
+- **a goal is left open.** The automation could not close it, and the solver found no model that replays as a counterexample. Non-linear arithmetic (`a * b` with both symbolic) and facts about `sum(...)` over a mapping are the usual causes.
+- **the proof ran out of heartbeats.** Lean counts the work an elaboration does in heartbeats, and RatSOL stops a proof at `--max-heartbeats` (4000000 by default).
+- **the contract ran out of time.** `--timeout` (600 seconds per contract by default) stops the whole contract, and every function not finished by then is `unknown`.
+- **the solver's answer could not be checked.** A solver may say a goal is true and give a proof Lean cannot rebuild. RatSOL does not trust the solver, so the goal stays open.
+- **a counterexample did not replay.** The solver found a model, but running the call on the Lean interpreter did not break the specification. That happens when the model leaves out something the interpreter needs, and it is reported as open, never as `DISPROVED`.
+
+A contract is `UNKNOWN` when at least one function, its constructor or an invariant is `unknown` and none is `disproved`.
+
+## Reading the open goals
+
+The report lists the goals left open for each function, as Lean prints them, with the clause they come from. The example below is made up for this page: the real Tally is `PROVED` with the default limits (see [Tally](/docs/examples/tally)), but imagine its `add` had been left open.
+
+```text
+Tally (src/Tally.sol) against spec/Tally.spec: UNKNOWN
+
+Functions
+  unknown   add(uint256)
+  proved    counts(address)
+  proved    total()
+  proved    cap()
+
+Open goals
+  add(uint256), ensures (spec/Tally.spec:14)
+    s : Storage
+    caller : Address
+    x : UInt256
+    h₁ : s.counts caller + min x.toNat s.cap.toNat ≤ 2 ^ 256 - 1
+    h₂ : s.total + min x.toNat s.cap.toNat ≤ 2 ^ 256 - 1
+    ⊢ (s.counts caller + min x.toNat s.cap.toNat) % 2 ^ 256 = s.counts caller + min x.toNat s.cap.toNat
+
+  To write this proof yourself: ratsol proof new Tally "add(uint256)"
+```
+
+Above the `⊢` are the hypotheses: the values the call starts from and the facts known on this path through the code. Below it is what remains to be shown. A goal is one path through the function. A function with an `if` can leave one goal per branch.
+
+Two things to look for:
+
+- **A goal you can see is true**, as above: the hypotheses say the sum is in range, so taking it modulo `2^256` changes nothing. The proof is missing a step, and you can write it.
+- **A goal whose conclusion is `False`**, or one that looks false. If every hypothesis can hold at once, the goal describes a call on which the contract breaks its specification. Check the values by hand, or write a Foundry test with them, before you spend time on a proof.
+
+With `--json`, the goals are the `goals` array of each function, as text (see [JSON output](/docs/reference/json-output#functions)).
+
+## Give the proof more room
+
+When the report says the proof ran out of heartbeats or time, try more first:
+
+```bash
+ratsol verify src/Tally.sol --max-heartbeats 16000000 --timeout 1800
+```
+
+Or set them for the project in `ratsol.toml`:
+
+```toml
+[verify]
+max_heartbeats = 16000000
+timeout = 1800
+```
+
+Raising the limits costs time and memory, and it does not help with a goal the automation cannot close at any size. If doubling them changes nothing, write the proof instead.
+
+## Split the clauses
+
+A long `ensures` joined with `&&` is one goal per path. Several short `ensures` are several goals, and each one is smaller. The meaning is the same, because `ensures` clauses are joined with `&&`:
+
+```spec
+// One large goal per path
+ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap)) && total == old(total + (x < cap ? x : cap)) && cap == old(cap);
+
+// Three smaller goals per path, with the same meaning
+ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap));
+ensures total == old(total + (x < cap ? x : cap));
+ensures cap == old(cap);
+```
+
+Splitting clauses changes the file, and with it the specification's hash, so the specification needs approving again (see [Approving a specification](/docs/specifications/approval)). The statement proved is the same.
+
+## Write the proof yourself
+
+`ratsol proof new` writes a proof file for one function:
+
+```bash
+ratsol proof new Tally "add(uint256)"
+```
+
+```lean
+-- Generated by `ratsol proof new Tally add(uint256)` for spec/Tally.spec (sha256 …).
+-- Write the proof. RatSOL states the theorem itself, so editing the statement has no effect.
+import RatsolProof.Tally.Obligations
+
+theorem Tally.add_obligation : RatsolProof.Tally.Obligations.add := by
+  vc_auto
+  -- 1 goal left:
+  -- ⊢ (s.counts caller + min x.toNat s.cap.toNat) % 2 ^ 256 = s.counts caller + min x.toNat s.cap.toNat
+  sorry
+```
+
+The file is `proofs/Tally/add.lean`. When a contract has two functions of the same name, each file name ends with the function's selector, such as `proofs/C/transfer_a9059cbb.lean`. RatSOL generates the module `RatsolProof.Tally.Obligations` on every run, from the Yul and the specification as they are then. The proof file can only supply a proof of that statement. It cannot change what is proved, and a proof of an older statement no longer checks.
+
+Replace `sorry` with the missing step. `vc_auto` runs what the automation ran and leaves the same goals, so you continue from where it stopped:
+
+```lean
+import RatsolProof.Tally.Obligations
+
+theorem Tally.add_obligation : RatsolProof.Tally.Obligations.add := by
+  vc_auto
+  exact Nat.mod_eq_of_lt (by omega)
+```
+
+Then verify again. RatSOL reads `proofs/` (or the directory given by `--proofs` or `project.proofs`) and uses the file for that function:
+
+```bash
+ratsol verify src/Tally.sol
+```
+
+The tactics you can use:
+
+| Tactic | What it does |
+|---|---|
+| `vc_auto` | Everything the automation runs: symbolic execution, simplification, the solver with proof reconstruction |
+| `vc_step` | One step of symbolic execution, to follow the code by hand |
+| `vc_simp` | RatSOL's simplification set for words, storage and memory |
+| Lean's own | `omega`, `simp`, `decide`, `rfl`, `exact`, `cases`, `induction`, and the rest of Lean core |
+
+A proof file may hold any number of lemmas before the theorem. RatSOL checks only that the theorem it expects is there, with the statement it generated.
+
+## What still has to hold
+
+A proof you write is checked like any other. The result is `PROVED` only if the Lean kernel accepts the theorem and it depends on the standard axioms alone: `propext`, `Classical.choice` and `Quot.sound`.
+
+- A proof that still contains `sorry` depends on `sorryAx`. The function stays `unknown`.
+- A proof that declares its own `axiom` depends on it. The function stays `unknown`, and the report names the axiom.
+- A proof that uses native evaluation (`native_decide`, `bv_decide`, or any axiom native evaluation adds, such as `Lean.ofReduceBool` in older Lean versions) is never `PROVED`, however true it is, because it trusts the Lean compiler.
+
+So a proof file cannot make a wrong claim pass. At worst it fails to check.
+
+<Note kind="caution" title="Lean files run code">
+
+Lean runs code while it elaborates a file: macros, elaborators and `#eval` all execute on the machine that checks the proof. A proof file is code, and you should review it as code, especially when an AI agent wrote it. Run RatSOL on proof files you do not trust only in a sandbox, such as a container without network access or secrets.
+
+</Note>
+
+## When none of this works
+
+Some properties are beyond what the automation proves in reasonable time, and a hand-written proof of them is long. Before you write one, ask whether the specification can say the same thing more simply: an [invariant](/docs/specifications/invariants-and-ghosts) instead of a `requires` repeated in every function, or a [ghost variable](/docs/specifications/invariants-and-ghosts) instead of a `forall` over a mapping. A simpler statement is easier to review as well as to prove.

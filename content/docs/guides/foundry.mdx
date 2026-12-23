@@ -1,0 +1,133 @@
+A Foundry project needs no special layout. Put each contract's specification in `spec/`, run `ratsol verify` from the project root, and RatSOL verifies every contract that has one. To set an existing project up in one step, run `ratsol init` at its root: it adds the pinned compiler settings to `foundry.toml`, writes `ratsol.toml`, creates `spec/` and `proofs/`, and ignores `.ratsol/` (see [`ratsol init`](/docs/reference/cli#ratsol-init)). It reads `foundry.toml` for the things it shares with `forge`, such as the source directory, the remappings and the optimizer settings, so the Yul it proves is the Yul your build produces.
+
+## Project mode
+
+Run `ratsol verify` with no source file. RatSOL looks for a `ratsol.toml` or a `foundry.toml` in the current directory and then in each directory above it. The first directory that has either file is the project root.
+
+```bash
+cd my-project
+ratsol verify
+```
+
+In project mode RatSOL verifies:
+
+- every contract listed under `[[contract]]` in `ratsol.toml`, if there is at least one entry;
+- otherwise, every contract `C` in the source directory that has a specification at `spec/C.spec`.
+
+A contract without a specification is not verified and is not reported. A specification whose contract cannot be found is an `ERROR`, so a renamed contract does not go unnoticed. With no contract to name, its report line starts with the specification, `spec/Pool.spec: ERROR`, and the JSON result has `contract: null` (see [Troubleshooting](/docs/project/troubleshooting#a-specification-without-a-contract)).
+
+```text
+Owner (src/Owner.sol) against spec/Owner.spec: PROVED
+…
+Vault (src/Vault.sol) against spec/Vault.spec: PROVED
+…
+
+2 contracts: 2 PROVED
+```
+
+To verify one contract of the project, name its source file, as outside a project:
+
+```bash
+ratsol verify src/Vault.sol
+```
+
+The specification then defaults to `spec/Vault.spec`. Give `--spec` to use another file, and `--contract` when the file holds more than one contract.
+
+## Conventions
+
+| Path | Holds |
+|---|---|
+| `src/` | The contracts, or whatever `src` is in `foundry.toml` |
+| `spec/C.spec` | The specification of contract `C` |
+| `proofs/C/f.lean` | Lean proofs for functions of `C` that the automation leaves open (see [When a proof is not found](/docs/guides/unknown-results)) |
+| `ratsol.toml` | Optional settings (see [Configuration](/docs/reference/configuration)) |
+| `ratsol.lock` | The approved specifications, written by `ratsol spec approve` (see [Approving a specification](/docs/specifications/approval)) |
+| `.ratsol/cache/` | Proofs kept between runs (see [Incremental verification](/docs/guides/incremental-verification)) |
+
+Commit `spec/`, `proofs/`, `ratsol.toml` and `ratsol.lock`. Add `.ratsol/` to `.gitignore`; `ratsol init` does it for you.
+
+`ratsol spec new` writes a first specification for a contract, with every function its dispatcher selects and a `// TODO` in place of each clause:
+
+```bash
+ratsol spec new Vault
+```
+
+## ratsol.toml
+
+You need a `ratsol.toml` only to change a default. A typical one:
+
+```toml
+[project]
+spec = "spec"
+proofs = "proofs"
+
+[verify]
+jobs = 2
+timeout = 900
+bytecode = "validate"
+
+[[contract]]
+name = "Vault"
+
+[[contract]]
+name = "Token"
+spec = "spec/erc20/Token.spec"
+```
+
+Once any `[[contract]]` entry exists, only the listed contracts are verified. [Configuration](/docs/reference/configuration) describes every key.
+
+## What RatSOL reads from foundry.toml
+
+RatSOL reads the profile Foundry would use: `[profile.default]`, merged with the profile named by `FOUNDRY_PROFILE` if that variable is set.
+
+| Key | How RatSOL uses it |
+|---|---|
+| `src` | Where it looks for contracts, unless `ratsol.toml` sets `project.src` |
+| `remappings`, and `remappings.txt` | Passed to `solc` unchanged, so imports resolve as they do for `forge build` |
+| `libs` | Added to `solc`'s allowed paths, as `forge` does |
+| `solc_version` (or `solc`) | Must be `0.8.39`, if set |
+| `via_ir` | Must be `true` |
+| `evm_version` | Must be `"cancun"` |
+| `optimizer`, `optimizer_runs` | Used as they are, and recorded in the report |
+
+RatSOL always compiles with its own pinned `solc` 0.8.39 binary, checked by its SHA-256, and never with the copy `forge` downloads. A different version, the legacy pipeline (`via_ir = false` or unset) or another EVM version makes the result `ERROR`, and the reason names the setting. These settings are not a preference: the Yul RatSOL proves must be the Yul `solc` turns into the bytecode you deploy, and the semantics models the Cancun rules. [Compiler settings](/docs/solidity/compiler-settings) explains each one.
+
+The pinned settings in `foundry.toml` look like this:
+
+```toml
+[profile.default]
+src = "src"
+solc_version = "0.8.39"
+evm_version = "cancun"
+via_ir = true
+optimizer = true
+optimizer_runs = 200
+```
+
+<Note>
+
+Without a `foundry.toml`, RatSOL compiles with the optimizer on and 200 runs. Your deployment must use the same settings for the proof to be about the code you deploy. The report always prints the settings it used.
+
+</Note>
+
+## Imports and libraries
+
+Imports through remappings work as they do for `forge build`, including interfaces from `lib/`. What RatSOL verifies is the contract named in the specification and every base contract it inherits from: all of that code must be in the [supported subset](/docs/solidity/supported-subset). An interface you only call through, such as `IERC20`, is not verified. The callee is treated as described in [External calls](/docs/specifications/external-calls).
+
+## Alongside forge test
+
+RatSOL does not replace your tests, and the two run side by side. `forge test` checks the scenarios you wrote, on the real EVM. `ratsol verify` proves the specification for every caller, argument, `msg.value` and storage the model covers. A useful habit, which the examples follow, is to keep a buggy variant of a contract (a mutant) with a test that shows the bug, and check that its specification is `DISPROVED` for it.
+
+When RatSOL finds a counterexample, `ratsol replay --forge-test` turns it into a Foundry test, so the bug stays in your regression suite after you fix it. See [Reading counterexamples](/docs/guides/counterexamples#turn-a-counterexample-into-a-foundry-test).
+
+## Parallel jobs
+
+By default RatSOL verifies one contract at a time. `--jobs` (or `verify.jobs` in `ratsol.toml`) runs several at once:
+
+```bash
+ratsol verify --jobs 4
+```
+
+Each job runs its own Lean process. Owner, the smallest example, proves in about 9 seconds and uses up to 2.3 GB of memory, and larger contracts need more. Plan for 4 GB or more per job, and lower `--jobs` if the machine starts to swap: a Lean process that runs out of memory ends `ERROR`, which says nothing about the contract.
+
+The results are printed in a fixed order, whatever order they finish in: the `[[contract]]` entries of `ratsol.toml` as listed, then the contracts found by convention, in alphabetical order of name; and the summary line counts them. The exit code is 0 only if every contract is `PROVED` (see [Exit codes](/docs/reference/cli#exit-codes)).

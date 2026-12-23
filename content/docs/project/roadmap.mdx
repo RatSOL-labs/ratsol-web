@@ -1,0 +1,78 @@
+RatSOL was built in four milestones, ordered by one principle: make RatSOL useful to developers as early as possible, then strengthen what its results guarantee. The product, Foundry integration and the AI loop, came before the hardest research, the EVM semantics and the validation of `solc`'s output. All four milestones are delivered in RatSOL 1.0.
+
+## Milestones
+
+| Milestone | Focus | Status |
+|---|---|---|
+| 1 | Verification core in Lean, and a thin command line | Delivered |
+| 2 | Product: Foundry and the AI loop | Delivered |
+| 3 | EVM semantics and external calls | Delivered |
+| 4 | Translation validation of `solc`'s output | Delivered |
+
+### 1. Verification core in Lean, and a thin command line
+
+The foundation: everything that decides what is proved lives in Lean 4.
+
+- Yul semantics for the code `solc` produces, from a pinned fork of Nethermind's EVMYulLean ([RatSOL-labs/EVMYulLean](https://github.com/RatSOL-labs/EVMYulLean)), with a creation path for constructors.
+- A symbolic execution library, a Yul parser that reads `solc`'s `irOptimized` output, and storage layout and ABI rules in Lean, cross-checked against `solc`.
+- The specification language, translated into Lean theorem statements: `requires`, `reverts_if`, `ensures`, invariants and ghost variables.
+- Verification condition generation, SMT search with cvc5 and reconstruction of its proofs in Lean, and counterexamples confirmed by replay.
+- `ratsol verify`, with a report for people and JSON for agents, and a strict rule: `PROVED` only for theorems the kernel accepts with the three standard axioms.
+
+### 2. Product: Foundry and the AI loop
+
+RatSOL became a tool for real projects.
+
+- [Foundry projects](/docs/guides/foundry): `ratsol verify` with no arguments verifies every specified contract, with the project's sources, remappings and optimizer settings.
+- [Working with AI agents](/docs/guides/ai-agents): an agent fixes code from counterexamples and writes Lean proofs, while [approval](/docs/specifications/approval) keeps the specification in human hands.
+- Getter lemmas, proved for each compilation, take the storage layout of `public` variables out of the trusted computing base.
+- [Incremental verification](/docs/guides/incremental-verification): proofs are reused across runs and re-checked by the kernel.
+- A wider Solidity subset: more integer and `bytesN` types, nested mappings, several return values, inheritance, modifiers, custom errors.
+
+### 3. EVM semantics and external calls
+
+RatSOL's model reached the EVM itself.
+
+- The Yul model is related to EVMYulLean's model of the EVM, in Lean.
+- [External calls](/docs/specifications/external-calls) are modelled: calls through interfaces, low-level calls and ether transfers, to callees that are either specified or arbitrary, reentrancy included.
+
+### 4. Translation validation of `solc`'s output
+
+Proofs reach the bytecode you deploy.
+
+- For each compilation, a Lean proof that the creation and runtime bytecode `solc` produced, optimizer included, behave as the verified Yul. See [Bytecode validation](/docs/guides/bytecode-validation).
+- For a contract whose bytecode is validated, `solc` leaves the trusted computing base. See [Trusted computing base](/docs/concepts/trusted-computing-base).
+- Three new ways in are released with this milestone, and open on this site one by one (marked *soon* until then):
+  - **[MCP server](/docs/guides/mcp)**: call RatSOL from any MCP client, so an agent can verify a contract, read its counterexamples and try again without a shell. The local server, `ratsol mcp`, is already in `ratsol` 1.0; the hosted one opens at [/mcp](/mcp).
+  - **[Playground](/playground)**: edit an example contract or its specification in the browser and watch the verdict change.
+  - **[Explore](/explore)**: a catalogue of every contract RatSOL has proved, with its specification, its verdict and the proof behind it.
+
+## What comes next
+
+After milestone 4, the work moves to where people write code:
+
+1. **IDE extension.** Specifications checked as you type, with highlighting and errors at the line. Verify the contract you are editing without leaving the editor, and see each counterexample and open goal at the clause it breaks, with the approval status of the specification beside it.
+2. **Online web IDE.** A whole project in the browser, contracts, specifications and proof files together, proved on RatSOL's servers in a sandbox with nothing to install. Where the Playground edits the examples, the web IDE takes your own contracts.
+3. **GitHub App.** Verification on every pull request: a status check that blocks the merge unless every contract is `PROVED`, counterexamples posted as review comments on the failing line, and any change to a specification held until a code owner approves it.
+
+### Later work on the language and the model
+
+Being considered, in no fixed order and without dates:
+
+- Events and revert data in specifications. Contracts may emit events today, but a specification cannot mention them, and it says whether a call reverts but not with what data.
+- Loops, with loop invariants in the specification.
+- Structs, arrays, `string` and `bytes`.
+- Signed integers and enums.
+- EVM forks after Cancun.
+
+Which of these comes first depends on what people verifying real contracts need.
+
+## Non-goals
+
+Some things RatSOL will not do, by design:
+
+- **Prove that a specification is right.** RatSOL proves that code meets its specification; people decide what the specification should say.
+- **Replace testing, fuzzing, audits or monitoring.** A proof covers the properties you wrote down, under the assumptions stated in every report. Everything else still needs the usual care.
+- **Count a solver's answer as a proof.** An SMT solver's `UNSAT` is a hint until Lean has rebuilt the proof and the kernel has checked it.
+- **Count native evaluation as proof.** `native_decide`, `bv_decide` and anything else that trusts the Lean compiler never makes a result `PROVED`.
+- **Make claims about gas.** The model does not cover out-of-gas behaviour, and no result says anything about it.

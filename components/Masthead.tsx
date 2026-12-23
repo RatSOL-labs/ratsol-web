@@ -6,7 +6,7 @@ import { NavLink } from "./NavLink";
 import { Ornament } from "./Ornament";
 
 const NAV = [
-  { href: "/docs", label: "Docs", soon: true },
+  { href: "/docs", label: "Docs", soon: false },
   { href: "/playground", label: "Playground", soon: true },
   { href: "/mcp", label: "MCP", soon: true },
   { href: "/explore", label: "Explore", soon: true },
@@ -36,7 +36,7 @@ export function Masthead() {
           <ul>
             {NAV.map((item) => (
               <li key={item.href}>
-                <NavLink href={item.href}>
+                <NavLink href={item.href} match="prefix">
                   {item.label}
                   {item.soon && <span className="soon">soon</span>}
                 </NavLink>

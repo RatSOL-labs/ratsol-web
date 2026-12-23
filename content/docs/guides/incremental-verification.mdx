@@ -1,0 +1,80 @@
+Finding a proof is the slow part of verification. Checking one is fast. RatSOL keeps the proofs it finds, and when you change one function of a contract, it searches again only for the functions the change can affect. The proofs it reuses are still checked by the Lean kernel on every run, so `PROVED` always means the kernel accepted the proof in this run, never that it did once.
+
+## What is kept
+
+The cache lives in `.ratsol/cache` at the project root, or in `cache.dir` from `ratsol.toml`, or in `RATSOL_CACHE_DIR`. For each function, and for the constructor and each invariant, it keeps the proof RatSOL found, together with the key it was found for. Add `.ratsol/` to `.gitignore`: the cache is a speed-up, not part of what you review.
+
+## The key
+
+A stored proof is reused only if everything that could change the statement or the proof is the same as when it was found. The key for a function is a hash of:
+
+| Part of the key | Why |
+|---|---|
+| The RatSOL version and the revision of the Lean core | A new core may state or prove things differently |
+| The compiler version and settings | They decide the Yul |
+| The function's clauses | They are the statement |
+| The invariants, ghost variables and `uses` declarations the function depends on | They are part of its statement too |
+| The Yul reachable from the function's entry in the dispatcher | It is the code the statement is about |
+| The function's proof file in `proofs/`, if there is one | It is the proof |
+
+The Yul in the key is only the part the function can run: its branch of the dispatcher, the Yul functions it calls, and the code they share, such as `solc`'s checked arithmetic and ABI decoding. Changing `deposit` does not change the Yul `withdraw` reaches, so the proof of `withdraw` is reused. Changing a helper both of them call invalidates both.
+
+## A reused proof is checked again
+
+On a hit, RatSOL does not trust the stored result. It gives the stored proof to Lean, and the kernel checks it against the statement generated in this run, with the same axiom check as a new proof. Checking takes a small part of the time the search took.
+
+If the check fails, for example because the cache was copied from another machine with a different core, RatSOL discards the entry and searches again. A damaged or tampered cache can make a run slower. It cannot make a result `PROVED`.
+
+The report marks each function whose proof came from the cache:
+
+```text
+Functions
+  proved    deposit()
+  proved    withdraw(uint256)          (reused)
+  proved    balances(address)          (reused)
+```
+
+In the JSON output, the same information is `reused: true` on the function (see [JSON output](/docs/reference/json-output#functions)).
+
+## What invalidates a proof
+
+Any change to a part of the key. In practice:
+
+- editing the function, or code it calls;
+- editing its clauses, or an invariant, ghost variable or `uses` declaration it depends on;
+- changing the optimizer settings, which change the Yul of every function;
+- upgrading RatSOL, which changes the core revision and invalidates every entry;
+- editing the function's proof file.
+
+Formatting a specification (adding a comment, changing the spacing) changes the file's hash, which needs approving again (see [Approving a specification](/docs/specifications/approval)). It does not change the clauses, so the proofs are reused.
+
+Counterexamples are not cached. A function that was `disproved` is searched again on the next run.
+
+## Cache commands
+
+```bash
+ratsol cache info     # where the cache is, how many entries, and its size
+ratsol cache clean    # delete every entry
+```
+
+To ignore the cache for one run, without deleting it:
+
+```bash
+ratsol verify --no-cache
+```
+
+`--no-cache` neither reads nor writes the cache. Use it to measure how long the proofs take from scratch, or to rule the cache out when something looks wrong.
+
+## Caching in CI
+
+Restore `.ratsol/cache` between CI runs, so a pull request that changes one function does not prove the whole project again. Because every reused proof is checked again, a cache restored from another branch is safe to use: entries that do not match are ignored. A key that changes on every commit, with a fallback to the latest entry, keeps the cache fresh:
+
+```yaml
+- uses: actions/cache@v4
+  with:
+    path: .ratsol/cache
+    key: ratsol-proofs-${{ runner.os }}-${{ github.sha }}
+    restore-keys: ratsol-proofs-${{ runner.os }}-
+```
+
+[Continuous integration](/docs/guides/continuous-integration) has a complete workflow.

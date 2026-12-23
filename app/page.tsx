@@ -46,8 +46,8 @@ const WORKFLOW = [
     title: "Write the contract, and approve what it must do",
     body: (
       <>
-        Ordinary Solidity, plus a specification in Solidity terms in a separate file: when each
-        function reverts, and what holds after it returns. An AI agent may draft it; only a person
+        The contract, plus its specification in a separate file: when each function reverts, and
+        what holds after it returns. An AI agent may draft it; only a person
         can approve it. The contract itself is not touched.
       </>
     ),
@@ -141,8 +141,8 @@ export default function Home() {
               obeys them, for every caller, every input, every state.
             </p>
             <p className="muted">
-              Keep writing Solidity. Keep compiling with <code>solc</code>. Whether a person or an AI
-              wrote the code, it meets the same proof.
+              Tests show the code worked on the cases someone tried. A mathematical proof shows it
+              works on all of them. Whether a person or an AI wrote the code, it meets the same proof.
             </p>
             <div className="links">
               <ExternalLink href={GITHUB_ORG} className="tlink tlink--primary">
@@ -161,7 +161,7 @@ export default function Home() {
         <div className="sec-head sec-head--ornate reveal">
           <div className="sec-head-text">
             <h2 id="what-title">What RatSOL is.</h2>
-            <p className="sec-motto">A formal verifier for ordinary Solidity.</p>
+            <p className="sec-motto">Solidity code, proved correct with mathematics.</p>
           </div>
           <Ornament src={ornaments.urn} className="orn-urn" sizes="10rem" />
         </div>

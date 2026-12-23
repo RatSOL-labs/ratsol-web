@@ -1,0 +1,119 @@
+A proof shows that the code meets the specification. It cannot show that the specification says what you meant. That judgement belongs to a person, and RatSOL records it: a specification is *approved* when someone has read it and recorded its exact text in `ratsol.lock`. From then on, any change to the file, by a colleague or by an AI agent, shows up as a specification that is no longer approved.
+
+## Why a person owns the specification
+
+Everything else in a result can be checked by a machine. The Lean kernel checks the proof, whoever or whatever wrote it. Nothing can check that `reverts_if msg.sender != owner` is the access rule you wanted rather than one you wrote by mistake.
+
+This matters most when an agent writes the code. An agent told to make `ratsol verify` pass has two ways to do it: fix the contract, or weaken the specification until the contract meets it. A specification with no `ensures` clauses is easy to meet. Approval closes the second way: an agent may propose a change to a specification, but the change does not count until a person approves it. See [Working with AI agents](/docs/guides/ai-agents).
+
+## Approving a specification
+
+```bash
+ratsol spec approve spec/Vault.spec
+```
+
+`ratsol spec approve` shows the specification and, in a git repository, its diff since the last approved version. It then asks you to confirm, and records the file's SHA-256 in `ratsol.lock`, with your name (git's `user.name`, or `--by <name>`) and the time:
+
+```text
+spec/Vault.spec (sha256 …)
+Changes since the version alice approved on 2026-12-02:
+
+   function withdraw(uint256 amount) {
+     reverts_if msg.value != 0;
+     reverts_if balances[msg.sender] < amount;
+     ensures balances[msg.sender] == old(balances[msg.sender]) - amount;
++    ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+   }
+
+Approve this specification as alice? [y/N]
+```
+
+Approve several files at once by naming them all. `--yes` skips the question, for scripts that run after a person has reviewed the change elsewhere, such as in a pull request.
+
+<Note kind="caution">
+
+Approval is only as good as the reading behind it. Read every clause, and check especially what each function must *not* change: a missing frame condition is the most common gap in a specification. See [Clauses](/docs/specifications/clauses#common-mistakes).
+
+</Note>
+
+## Checking approval
+
+`ratsol spec status` lists every specification in the project with its state:
+
+```text
+approved    spec/Owner.spec   alice, 2026-12-20
+approved    spec/Token.spec   alice, 2026-12-20
+changed     spec/Vault.spec   approved by alice on 2026-12-02; the file has changed since
+unapproved  spec/Range.spec   never approved
+```
+
+| State | Meaning |
+|---|---|
+| `approved` | The file's hash is the one in `ratsol.lock` |
+| `changed` | The file was approved once, and its hash has changed since |
+| `unapproved` | The file has never been approved |
+| `not-required` | In a `ratsol verify` result only: approval is not required and the project has no `ratsol.lock` |
+
+The same state appears in every `ratsol verify` report and in the `specification.approval` field of the [JSON output](/docs/reference/json-output).
+
+## ratsol.lock
+
+`ratsol.lock` sits at the project root. `ratsol spec approve` writes it; nothing else should.
+
+```toml
+# Written by `ratsol spec approve`. Review changes to this file as you review the specifications.
+version = 1
+
+[[spec]]
+path = "spec/Vault.spec"
+sha256 = "…"
+approved_by = "alice"
+approved_at = "2026-12-20T10:14:03Z"
+
+[[spec]]
+path = "spec/Owner.spec"
+sha256 = "…"
+approved_by = "alice"
+approved_at = "2026-12-20T10:15:41Z"
+```
+
+Commit it with the specifications. A change to `ratsol.lock` in a pull request is a change to what the project claims, and deserves the same review as the specification it approves.
+
+## Requiring approval
+
+The `require_approval` setting in [`ratsol.toml`](/docs/reference/configuration) decides whether approval affects the exit code:
+
+```toml
+[verify]
+require_approval = true
+```
+
+When approval is required, `ratsol verify` still verifies a changed or unapproved specification and prints its verdict, but it exits with 1, and the JSON output has `"ok": false`. A continuous integration job therefore fails on a pull request that changes a specification without approving it.
+
+`require_approval` is `true` by default once `ratsol.lock` exists, and `false` before, so a new project can verify specifications while they are still being written. `--require-approval` and `--no-require-approval` override it for one run.
+
+## Protect the files with code review
+
+Approval records who approved which text, but `ratsol.lock` is a file in the repository, and anyone who can push can edit it. Make the review rule explicit. On GitHub, a `CODEOWNERS` file makes the right people's review required for both:
+
+```codeowners
+# .github/CODEOWNERS
+/spec/       @your-org/spec-owners
+/ratsol.lock @your-org/spec-owners
+```
+
+Pair it with branch protection that requires code owners' review, and keep `ratsol spec approve` out of any automation that an agent can trigger.
+
+## What approval guarantees, and what it does not
+
+Approval guarantees that:
+
+- a verdict is about a specification whose exact bytes a named person approved;
+- any change to the specification, even one character, is visible as `changed` until it is approved again;
+- with `require_approval`, nothing passes on a specification that nobody approved.
+
+Approval does not guarantee that:
+
+- the specification is right. It records a person's judgement; it does not replace it;
+- the person read it carefully. `--yes` and a hurried review look the same in the lock file;
+- the lock file itself was not edited by hand. Code review is what protects it, not RatSOL.

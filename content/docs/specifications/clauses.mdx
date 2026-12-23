@@ -1,0 +1,148 @@
+A function block holds four kinds of clauses. `requires` states what you assume before the call, `reverts_if` states exactly when it reverts, `ensures` states what holds after a call that does not revert, and `updates` changes a ghost variable. This page covers each one, how they combine, and the mistakes people make most often.
+
+```spec
+function withdraw(uint256 amount) {
+  reverts_if msg.value != 0;
+  reverts_if balances[msg.sender] < amount;
+  ensures balances[msg.sender] == old(balances[msg.sender]) - amount;
+  ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+}
+```
+
+## requires
+
+`requires e;` is an assumption about the state and the inputs before the call. The statement covers only calls where `e` holds, and says nothing about the others.
+
+```spec
+function include(uint128 x) {
+  requires low <= high;
+  reverts_if msg.value != 0 || frozen;
+  ensures low == (x < old(low) ? x : old(low));
+  ensures high == (x > old(high) ? x : old(high));
+  ensures keeper == old(keeper) && frozen == old(frozen);
+}
+```
+
+Several `requires` clauses are joined with `&&`. In `requires`, state variables are read before the call, so `old(…)` is not needed and not allowed.
+
+<Note kind="caution">
+
+Each `requires` narrows what is proved. A `requires` that no caller can be held to, such as `requires msg.sender == owner`, removes exactly the calls you most need to cover: the ones from somebody else. Prefer `reverts_if` for conditions a caller controls. Use `requires` only for facts about storage that the contract itself keeps, and then prefer an [invariant](/docs/specifications/invariants-and-ghosts), which RatSOL proves instead of assuming.
+
+</Note>
+
+## reverts_if
+
+`reverts_if e;` says when the call reverts. Several `reverts_if` clauses are joined with `||`, and the result is an exact condition, not a sufficient one: the call reverts **if and only if** at least one of them holds.
+
+That cuts both ways. Both of these break the statement:
+
+- the call reverts when no `reverts_if` holds (an *unexpected revert*);
+- a `reverts_if` holds and the call does not revert (a *missing revert*).
+
+A function that never reverts has no `reverts_if` clause, or the clause `reverts_if false;` if you want to say so explicitly.
+
+`reverts_if` is about whether the call reverts, not about why. Revert data, such as the message of `require(…, "frozen")` or a `Panic(0x11)` code, cannot be specified yet. Two `require` statements with different messages are, for the specification, one condition joined by `||`.
+
+## ensures
+
+`ensures e;` holds after every call that does not revert. Several `ensures` clauses are joined with `&&`, so splitting a long condition into several clauses changes nothing but readability, and it makes a counterexample point at the exact clause that fails.
+
+In `ensures`, a state variable written plainly is its value **after** the call, and `old(e)` is the value of `e` **before** it. `result` is the return value. See [Expressions](/docs/specifications/expressions) for the full list.
+
+```spec
+function owner() returns (address) {
+  reverts_if msg.value != 0;
+  ensures result == owner;
+  ensures owner == old(owner);
+}
+```
+
+`ensures` says nothing about calls that revert, and it does not need to. A reverted call leaves storage as it was, and the semantics proves that for every call.
+
+## updates
+
+`updates g = e;` gives a ghost variable `g` its value after the call. `e` is read like an `ensures` clause: names written plainly are values after the call, and `old(…)` gives values before it, the ghost's own included. A ghost that counts calls reads:
+
+```spec
+updates transfers = old(transfers) + 1;
+```
+
+A ghost that a function does not update keeps its value. `updates` applies only to calls that do not revert, and it only changes the specification's bookkeeping, never the contract. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
+
+## How the clauses combine
+
+For a function with clauses `requires R`, `reverts_if V₁ … Vₙ`, `ensures E₁ … Eₘ` and invariants `I`, the statement RatSOL proves reads:
+
+```plain
+R ∧ I  (before the call)
+  ⟹  ( call reverts  ⟺  V₁ ∨ … ∨ Vₙ )
+     ∧ ( call does not revert  ⟹  E₁ ∧ … ∧ Eₘ ∧ I (after the call) )
+```
+
+The clauses inside a block may appear in any order. By convention, write `requires` first, then `reverts_if`, then `ensures`, then `updates`.
+
+## Common mistakes
+
+### Forgetting that a function is not payable
+
+`solc` makes every function that is not `payable` revert when it is called with ether. Because `reverts_if` is exact, a specification for such a function must say so:
+
+```spec
+function setOwner(address newOwner) {
+  reverts_if msg.value != 0 || msg.sender != owner;
+  ensures owner == newOwner;
+}
+```
+
+Leave out `msg.value != 0` and the result is `DISPROVED`, with a counterexample that sends one wei and shows the call reverting where the specification said it would not. Getters are never payable, so every getter block needs this line too.
+
+### Saying what does not change
+
+A statement constrains only what its `ensures` clauses mention. If `setFrozen` should leave the range alone, say it:
+
+```spec
+function setFrozen(bool f) {
+  reverts_if msg.value != 0 || msg.sender != keeper;
+  ensures frozen == f;
+  ensures low == old(low) && high == old(high) && keeper == old(keeper);
+}
+```
+
+Without the second `ensures`, a contract whose `setFrozen` also reset `low` to zero would meet the specification. These "nothing else changes" clauses are called *frame conditions*. Write one for every state variable a function should not touch.
+
+### Covering the other keys of a mapping
+
+For a mapping, the frame condition is a `forall` over the keys that should not change:
+
+```spec
+ensures balances[msg.sender] == old(balances[msg.sender]) - amount;
+ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+```
+
+Without the `forall`, a withdrawal that also emptied somebody else's balance would meet the specification. Getters need the same clause with no exception, since they change nothing:
+
+```spec
+ensures forall (address b) balances[b] == old(balances[b]);
+```
+
+### Overflow in a reverts_if
+
+Arithmetic in a specification never wraps, so `balances[msg.sender] + msg.value` can exceed `type(uint256).max`. Checked arithmetic in the contract reverts in exactly that case, and the specification has to say so:
+
+```spec
+reverts_if balances[msg.sender] + msg.value > type(uint256).max;
+```
+
+See [Expressions](/docs/specifications/expressions#arithmetic-never-wraps).
+
+### Aliasing
+
+When two keys can be equal, say what happens when they are. A transfer to oneself is the classic case: the `Token` specification gives it its own clause, and that clause is what catches `TokenBuggy`, which mints on a self-transfer.
+
+```spec
+ensures to != msg.sender ==>
+  balanceOf[msg.sender] == old(balanceOf[msg.sender]) - amount &&
+  balanceOf[to] == old(balanceOf[to]) + amount;
+ensures to == msg.sender ==> balanceOf[msg.sender] == old(balanceOf[msg.sender]);
+```

@@ -1,0 +1,139 @@
+Owner is the smallest example: one stored `address`, a function that changes it, and the getter that `solc` generates for it. The property is access control. Only the current owner can name a new owner.
+
+## The contract
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+contract Owner {
+    address public owner;
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function setOwner(address newOwner) external {
+        require(msg.sender == owner);
+        owner = newOwner;
+    }
+}
+```
+
+`owner` sits in the low 160 bits of storage slot 0. Because it is `public`, `solc` also generates a getter, `owner()`. A specification must cover every function the dispatcher selects, so the getter is specified too.
+
+## The specification
+
+```spec
+// Specification of src/Owner.sol, checked by ratsol-lean against solc's Yul for the contract.
+//
+// Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a
+// call that does not (ensures). Unprefixed state variables in ensures are read after the call,
+// old(...) before it. Calls are well-encoded: arguments of the declared types, any caller, any
+// msg.value and any storage.
+spec Owner {
+  // Only the owner sets the owner, and setOwner is not payable.
+  function setOwner(address newOwner) {
+    reverts_if msg.value != 0 || msg.sender != owner;
+    ensures owner == newOwner;
+  }
+
+  // The getter of the public variable: it returns the owner and changes nothing.
+  function owner() returns (address) {
+    reverts_if msg.value != 0;
+    ensures result == owner;
+    ensures owner == old(owner);
+  }
+}
+```
+
+## Clause by clause
+
+`setOwner`:
+
+- `reverts_if msg.value != 0 || msg.sender != owner;` says exactly when the call reverts: when it carries ether (the function is not payable) or when the caller is not the stored owner. "Exactly" works in both directions. Every call that meets the condition reverts, and every call that does not goes through. The owner calling with no value cannot be refused.
+- `ensures owner == newOwner;` says what holds after a call that does not revert: the stored owner is the argument. The argument may be the zero address. Writing it erases the slot, and the clause still holds.
+
+`owner()`:
+
+- `reverts_if msg.value != 0;` A getter is not payable.
+- `ensures result == owner;` The getter returns the stored owner.
+- `ensures owner == old(owner);` It changes nothing. `old(owner)` is the value before the call.
+
+The specification quantifies over every storage, every caller, every `msg.value` and every well-encoded argument. A proof therefore covers the owner, every other address, and every starting state, not only the scenarios a test picks.
+
+## Verifying it
+
+From the root of ratsol-examples:
+
+```bash
+ratsol verify src/Owner.sol
+```
+
+```text
+Owner (src/Owner.sol) against spec/Owner.spec: PROVED
+
+Functions
+  proved    setOwner(address)
+  proved    owner()
+
+Specification  approval not required (sha256 …)
+Theorem   RatsolVerify.contractVerified
+Axioms    propext, Classical.choice, Quot.sound
+Bytecode  validated: creation and runtime bytecode are equivalent to the verified Yul
+…
+```
+
+The proof runs the whole runtime code that `solc` produced: the selector `switch`, the `callvalue` check, ABI decoding with its check that the argument is a clean address, the access check, the storage write and the `return`. It takes about 9 seconds and up to 2.3 GB of memory.
+
+## The mutant: no access check
+
+`src/mutants/OwnerBuggy.sol` drops the `require`. The original `setOwner`:
+
+```solidity
+    function setOwner(address newOwner) external {
+        require(msg.sender == owner);
+        owner = newOwner;
+    }
+```
+
+The mutant's:
+
+```solidity
+    function setOwner(address newOwner) external {
+        owner = newOwner;
+    }
+```
+
+Anyone can now take the contract over. The first clause of `setOwner` says a call from anyone but the owner must revert, and in the mutant it does not:
+
+```bash
+ratsol verify src/mutants/OwnerBuggy.sol --spec spec/Owner.spec
+```
+
+```text
+warning: spec/Owner.spec is named Owner, not OwnerBuggy; checking it against OwnerBuggy's interface
+
+OwnerBuggy (src/mutants/OwnerBuggy.sol) against spec/Owner.spec: DISPROVED
+
+Functions
+  disproved setOwner(address)
+  proved    owner()
+
+Counterexample for setOwner(address), replayed on the Lean interpreter
+  violates   spec/Owner.spec:10  reverts_if msg.value != 0 || msg.sender != owner;
+  caller     0x0000000000000000000000000000000000001000
+  value      0
+  arguments  newOwner = 0x0000000000000000000000000000000000001000
+  storage    owner = 0x…0001
+  outcome    returned normally
+  after      owner = 0x…1000
+```
+
+The getter is unchanged, so it is still proved. The counterexample was replayed on the Lean interpreter before it was reported, so it is a real run of the mutant's code. [Reading counterexamples](/docs/guides/counterexamples) shows how to replay it yourself and turn it into a Foundry test.
+
+## What the result assumes
+
+Owner has no mapping, so its proof needs no assumption about keccak256. The rest is what every result relies on: the pinned compiler settings, the semantics, and the other items the report lists under "This result relies on, without proof". See [Trusted computing base](/docs/concepts/trusted-computing-base).
+
+The specification covers well-encoded calls to `setOwner` and `owner()`. For this example, ratsol-lean also proves that calldata shorter than four bytes, an unknown selector, or an argument with a bit set above bit 159 makes the call revert. The constructor, which sets the owner to the deployer, is not specified here. See [Constructors](/docs/specifications/constructors) for how to specify it.

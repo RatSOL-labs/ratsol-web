@@ -1,0 +1,186 @@
+This page proves the Owner example from [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples), shows a buggy variant failing against the same specification, and then verifies every example in the repository at once. It assumes you have followed [Installation](/docs/getting-started/installation) and `ratsol doctor` reports no problems.
+
+## Get the examples
+
+```bash
+git clone https://github.com/RatSOL-labs/ratsol-examples
+cd ratsol-examples
+```
+
+The repository is a Foundry project. Each contract in `src/` that has a specification has it in `spec/`, under the same name. Buggy variants, called mutants, live in `src/mutants/`.
+
+## The contract and its specification
+
+`src/Owner.sol` stores an owner and lets only the owner replace it:
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+contract Owner {
+    address public owner;
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function setOwner(address newOwner) external {
+        require(msg.sender == owner);
+        owner = newOwner;
+    }
+}
+```
+
+`spec/Owner.spec` says what each function the contract exposes must do, the `owner()` getter included:
+
+```spec
+spec Owner {
+  // Only the owner sets the owner, and setOwner is not payable.
+  function setOwner(address newOwner) {
+    reverts_if msg.value != 0 || msg.sender != owner;
+    ensures owner == newOwner;
+  }
+
+  // The getter of the public variable: it returns the owner and changes nothing.
+  function owner() returns (address) {
+    reverts_if msg.value != 0;
+    ensures result == owner;
+    ensures owner == old(owner);
+  }
+}
+```
+
+`reverts_if` says exactly when a call reverts: here, when it sends ether or when the caller is not the owner. `ensures` says what holds after a call that does not revert. Inside `ensures`, a state variable is its value after the call and `old(...)` its value before. The file in the repository also has a comment at the top; it is left out here.
+
+## Prove it
+
+Run `ratsol verify` from the root of the repository, so that source names match the ones Foundry uses:
+
+```bash
+ratsol verify src/Owner.sol
+```
+
+The contract is named after the file, and the specification is found at `spec/Owner.spec`. After about 9 seconds:
+
+```text
+Owner (src/Owner.sol) against spec/Owner.spec: PROVED
+
+Functions
+  proved    setOwner(address)
+  proved    owner()
+
+Specification  approval not required (sha256 …)
+Theorem   RatsolVerify.contractVerified
+Axioms    propext, Classical.choice, Quot.sound
+Bytecode  validated: creation and runtime bytecode are equivalent to the verified Yul
+Compiler  solc 0.8.39+commit.ce47f2c8, via IR, optimizer on (200 runs), EVM version cancun
+
+Hashes
+  specification      sha256    …
+  Yul (irOptimized)  sha256    …
+  creation bytecode  keccak256 …
+  runtime bytecode   keccak256 …
+
+This result relies on, without proof:
+  - the specification spec/Owner.spec, which a person must review
+  - the EVM semantics in Lean (RatSOL-labs/EVMYulLean, Cancun)
+  - the specification parser and translation in Lean
+  - the ABI encoding and storage layout rules in Lean, except for public variables, which getter lemmas cover
+  - the Lean kernel and the axioms propext, Classical.choice and Quot.sound
+  - …
+```
+
+## Read the report
+
+- **The first line** is the verdict. `PROVED` means the Lean kernel accepted the theorem that the contract meets the specification, for every caller, `msg.value`, well-encoded argument and storage.
+- **Functions** lists each function the contract's dispatcher selects. A contract is `PROVED` only if every one of them is.
+- **Specification** gives the hash of the specification that was proved and whether a person approved it. This repository has no `ratsol.lock`, so approval is not required. See [Approving a specification](/docs/specifications/approval).
+- **Theorem** and **Axioms** name what Lean checked, and the only axioms it depends on.
+- **Bytecode** says that RatSOL also proved that the bytecode `solc` produced behaves as the Yul it verified. See [Bytecode validation](/docs/guides/bytecode-validation).
+- **Compiler** and **Hashes** pin the result to one compilation: the exact specification, Yul and bytecode it is about.
+- **This result relies on, without proof** is the trusted computing base for this result. It is short on purpose; [Trusted computing base](/docs/concepts/trusted-computing-base) explains each item.
+
+Add `--json` to get the same result in the format an AI agent or a script reads. See [JSON output](/docs/reference/json-output).
+
+## Watch a bug get caught
+
+`src/mutants/OwnerBuggy.sol` is the same contract without the access check:
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+// Bug: missing access check, anyone can change the owner.
+contract OwnerBuggy {
+    address public owner;
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function setOwner(address newOwner) external {
+        owner = newOwner;
+    }
+}
+```
+
+Check it against Owner's specification:
+
+```bash
+ratsol verify src/mutants/OwnerBuggy.sol --contract OwnerBuggy --spec spec/Owner.spec
+```
+
+```text
+warning: spec/Owner.spec is named Owner, not OwnerBuggy; checking it against OwnerBuggy's interface
+
+OwnerBuggy (src/mutants/OwnerBuggy.sol) against spec/Owner.spec: DISPROVED
+
+Functions
+  disproved setOwner(address)
+  proved    owner()
+
+Counterexample for setOwner(address), replayed on the Lean interpreter
+  violates   spec/Owner.spec:10  reverts_if msg.value != 0 || msg.sender != owner;
+  caller     0x0000000000000000000000000000000000001000
+  value      0
+  arguments  newOwner = 0x0000000000000000000000000000000000001000
+  storage    owner = 0x…0001
+  outcome    returned normally
+  after      owner = 0x…1000
+```
+
+The counterexample is a concrete call: an address that is not the owner calls `setOwner`, the specification says that call must revert, and the contract lets it through and hands over ownership. RatSOL reports `DISPROVED` only after replaying such a call on the Lean interpreter and confirming that it breaks the specification. `ratsol verify` exits with 1, so a script or CI job stops here.
+
+<Note>
+
+The specification is named `spec Owner`, but you passed it with `--spec`, so RatSOL prints a warning that the names differ and checks it against the interface of `OwnerBuggy`, whose functions are the same. Without `--spec`, RatSOL would look for `spec/OwnerBuggy.spec`.
+
+</Note>
+
+[Reading counterexamples](/docs/guides/counterexamples) explains each line, and how to turn a counterexample into a Foundry test with `ratsol replay`.
+
+## Verify the whole project
+
+Without a file name, inside a project, `ratsol verify` verifies every contract `C` that has a `spec/C.spec`:
+
+```bash
+ratsol verify --jobs 2
+```
+
+```text
+Owner (src/Owner.sol) against spec/Owner.spec: PROVED
+…
+Vault (src/Vault.sol) against spec/Vault.spec: PROVED
+…
+
+5 contracts: 5 PROVED
+```
+
+Each contract gets the same report as above; the summary comes last. A second run is much faster: proofs whose function, specification and compiler settings have not changed are taken from the cache and re-checked by the kernel instead of searched for again. See [Incremental verification](/docs/guides/incremental-verification).
+
+## Next
+
+- Start a project of your own: `ratsol init my-project --example` writes a Foundry project with the Owner example in it, ready for `ratsol verify` (see [`ratsol init`](/docs/reference/cli#ratsol-init)).
+- [Your first specification](/docs/getting-started/first-specification): write a specification for a contract of your own.
+- [Foundry projects](/docs/guides/foundry): configure project mode with `ratsol.toml`.
+- [The examples](/docs/examples): what each example's specification proves, and the bugs it catches.
