@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { highlight, type Token } from "@/lib/highlight";
 import {
   AXIOMS,
@@ -150,7 +150,7 @@ export function Playground() {
                 onKeyDown={(e) => onTabKey(e, t.id)}
               >
                 {t.label}
-                {t.id === "contract" && <span className="pg-tab-note">editable</span>}
+                {t.id === "contract" && <span className="pg-tab-note pg-tab-note--wide">editable</span>}
                 {t.id === "spec" && <span className="pg-tab-note">approved, read-only</span>}
                 {t.id === "changes" && changed > 0 && <span className="pg-tab-count">{changed}</span>}
               </button>
@@ -201,9 +201,6 @@ export function Playground() {
             <button type="button" className="pg-run pg-run--primary" disabled>
               Verify <span className="pg-soon">soon</span>
             </button>
-            <p className="pg-actions-note">
-              The specification stays as approved: only the contract can be edited.
-            </p>
           </div>
         </section>
 
@@ -252,6 +249,21 @@ function Editor({
 }) {
   const numbers = useRef<HTMLDivElement>(null);
   const paint = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
+
+  // A transform has no scroll limit, so the numbers and the colours stay level with the text even
+  // where a horizontal scrollbar makes the textarea shorter than the gutter.
+  function follow() {
+    const t = field.current;
+    if (!t) return;
+    if (numbers.current) numbers.current.style.transform = `translateY(${-t.scrollTop}px)`;
+    if (paint.current) paint.current.style.transform = `translate(${-t.scrollLeft}px, ${-t.scrollTop}px)`;
+  }
+
+  // New text (a mutant, or the original restored) can clamp the scroll position, and not every
+  // browser fires a scroll event for that.
+  useLayoutEffect(follow, [value]);
+
   return (
     <div className="pg-code pg-editor">
       <div className="pg-gutter" aria-hidden="true">
@@ -272,21 +284,16 @@ function Editor({
           </div>
         </pre>
         <textarea
-        aria-label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onScroll={(e) => {
-          // A transform has no scroll limit, so the numbers and the colours stay level with the
-          // text even where a horizontal scrollbar makes the textarea shorter than the gutter.
-          const { scrollLeft: x, scrollTop: y } = e.currentTarget;
-          if (numbers.current) numbers.current.style.transform = `translateY(${-y}px)`;
-          if (paint.current) paint.current.style.transform = `translate(${-x}px, ${-y}px)`;
-        }}
-        wrap="off"
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        autoCorrect="off"
+          ref={field}
+          aria-label={label}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onScroll={follow}
+          wrap="off"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
         />
       </div>
     </div>
