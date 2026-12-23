@@ -43,11 +43,12 @@ const FACETS = [
 
 const WORKFLOW = [
   {
-    title: "Write the contract, and what it must do",
+    title: "Write the contract, and approve what it must do",
     body: (
       <>
         Ordinary Solidity, plus a specification in Solidity terms in a separate file: when each
-        function reverts, and what holds after it returns. The contract itself is not touched.
+        function reverts, and what holds after it returns. An AI agent may draft it; only a person
+        can approve it. The contract itself is not touched.
       </>
     ),
   },
