@@ -42,10 +42,10 @@ Proofs reach the bytecode you deploy.
 
 - For each compilation, a Lean proof that the creation and runtime bytecode `solc` produced, optimizer included, behave as the verified Yul. See [Bytecode validation](/docs/guides/bytecode-validation).
 - For a contract whose bytecode is validated, `solc` leaves the trusted computing base. See [Trusted computing base](/docs/concepts/trusted-computing-base).
-- Three new ways in are released with this milestone, and open on this site one by one (marked *soon* until then):
+- Three new ways in are released with this milestone, and open on this site one by one, each marked *soon* until it does:
   - **[MCP server](/docs/guides/mcp)**: call RatSOL from any MCP client, so an agent can verify a contract, read its counterexamples and try again without a shell. The local server, `ratsol mcp`, is already in `ratsol` 1.0; the hosted one opens at [/mcp](/mcp).
   - **[Playground](/playground)**: edit an example contract or its specification in the browser and watch the verdict change.
-  - **[Explore](/explore)**: a catalogue of every contract RatSOL has proved, with its specification, its verdict and the proof behind it.
+  - **[Explore](/explore)**: a catalogue of every contract RatSOL has proved, with its verdict, its specification and the mutants that specification rejects, searchable and filtered by use case. Open now, starting with the examples.
 
 ## What comes next
 

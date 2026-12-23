@@ -1,6 +1,6 @@
 # ratsol-web
 
-The website of RatSOL: a landing page and the documentation, with Playground, MCP and Explore to follow.
+The website of RatSOL: a landing page, the documentation and the Explore catalogue, with Playground and MCP to follow.
 
 ## Running
 
@@ -23,7 +23,8 @@ npm run build
 | `proxy.ts` | Answers an unknown /docs path with a real 404, which the streamed page could not set |
 | `components/docs/` | The documentation's sidebar, page frame, "On this page" list, headings, code blocks with a copy button, and notes |
 | `mdx-components.tsx` | How MDX elements render: headings with anchors, links, highlighted code, scrolling tables, and `<Note>` |
-| `app/mcp`, `app/explore`, `app/not-found.tsx` | "Coming soon" pages and the 404 |
+| `app/explore`, `lib/explore.ts`, `components/ExploreIndex.tsx` | The Explore catalogue: its entries and use cases, and the search and filters |
+| `app/mcp`, `app/not-found.tsx` | The "coming soon" page and the 404 |
 | `app/icon.png`, `app/apple-icon.png`, `app/opengraph-image.jpg` | Favicon and share card, picked up by Next.js file conventions |
 | `components/` | Masthead, plates, ornaments, colophon, links |
 | `lib/images.ts` | Every image on the site, with its caption and alt text |

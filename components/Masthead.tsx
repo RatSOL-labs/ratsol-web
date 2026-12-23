@@ -9,7 +9,7 @@ const NAV = [
   { href: "/docs", label: "Docs", soon: false },
   { href: "/playground", label: "Playground", soon: true },
   { href: "/mcp", label: "MCP", soon: true },
-  { href: "/explore", label: "Explore", soon: true },
+  { href: "/explore", label: "Explore", soon: false },
 ] as const;
 
 /**
