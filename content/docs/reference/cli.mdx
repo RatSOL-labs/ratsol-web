@@ -39,9 +39,9 @@ ratsol init hello --example      # a new directory, with the Owner example in it
 
 Sets a directory up as a RatSOL project. `<dir>` defaults to the working directory and is created if it does not exist. In order, it:
 
-1. **`foundry.toml`**: writes one if there is none, with the pinned settings (`solc_version = "0.8.39"`, `via_ir = true`, `evm_version = "cancun"`), the optimizer on with 200 runs, and `src`, `out` and `libs`, and creates `src/`. If there is one, it adds to `[profile.default]` only the pinned settings that are missing, and the optimizer on with 200 runs if neither `optimizer` nor `optimizer_runs` is set. It never changes a setting that is there: a value RatSOL rejects gives a warning, and `ratsol verify` gives `ERROR` until you change it.
+1. **`foundry.toml`**: writes one if there is none, with the pinned settings (`solc_version = "0.8.39"`, `via_ir = true`, `evm_version = "cancun"`), the optimizer on with 200 runs, and `src`, `out` and `libs`, and creates `src/`. If there is one, it adds to `[profile.default]` only the pinned settings that are missing (a `solc` key counts as `solc_version`, as in [Foundry projects](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml)), and the optimizer on with 200 runs if neither `optimizer` nor `optimizer_runs` is set. It never changes a setting that is there: a value RatSOL rejects gives a warning, and `ratsol verify` gives `ERROR` until you change it.
 2. **`ratsol.toml`**: writes a short one with `[project]` (`src`, from `foundry.toml`, `spec` and `proofs`). Every key has a default; see [Configuration](/docs/reference/configuration).
-3. **`spec/` and `proofs/`**: creates them, each with an empty `.gitkeep` while it is empty, so Git keeps the directory.
+3. **`spec/` and `proofs/`**: creates them, with an empty `.gitkeep` in each one that would otherwise be empty, so Git keeps the directory.
 4. **`.gitignore`**: adds `.ratsol/`, where the proof cache lives, unless a line already ignores it.
 5. With **`--example`**: writes `src/Owner.sol` and `spec/Owner.spec`, the [Owner example](/docs/examples/owner), so `ratsol verify` has something to prove at once.
 6. Lists each contract in the source directory that has no specification, with the `ratsol spec new` command that starts one.
@@ -51,10 +51,10 @@ It never overwrites a file: one that exists is left as it is and listed as `exis
 ```text
 created  hello/foundry.toml    solc 0.8.39, via IR, EVM cancun, optimizer on (200 runs)
 created  hello/ratsol.toml
-created  hello/src/Owner.sol
-created  hello/spec/Owner.spec
 created  hello/proofs/.gitkeep
 created  hello/.gitignore      .ratsol/
+created  hello/src/Owner.sol
+created  hello/spec/Owner.spec
 
 Next: cd hello && ratsol verify
 ```

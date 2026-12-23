@@ -33,6 +33,7 @@ For a `PROVED` contract whose bytecode status is `validated`, the theorem holds 
 | The Lean kernel and three axioms | `lean-kernel` | The kernel checks every proof, with `propext`, `Classical.choice` and `Quot.sound` as its only axioms | Nothing: this is the base |
 | The Lean core's report | `core-report` | That it names the theorem it checked and prints the hashes of the files it checked | |
 | keccak256 assumption | `keccak256-injective`, in `assumptions` | That different mapping keys get different storage slots. See [Assumptions and limits](/docs/concepts/assumptions#keccak256) | Listed only when the contract has a mapping |
+| Gas and Cancun assumptions | `no-out-of-gas` and `cancun`, in `assumptions` | That the call does not run out of gas, and that the EVM follows the Cancun rules. See [Assumptions and limits](/docs/concepts/assumptions#gas) | Always listed |
 
 ## When the bytecode is not validated
 

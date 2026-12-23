@@ -82,7 +82,7 @@ Other calldata is covered too, by separate theorems RatSOL proves for every cont
 
 | Calldata | Outcome the proof shows |
 |---|---|
-| An unknown selector, or fewer than four bytes | Reverts and changes nothing, unless the contract has a `fallback`, which then runs |
+| An unknown selector, or one to three bytes | Reverts and changes nothing, unless the contract has a `fallback`, which then runs |
 | Empty | Runs `receive` if there is one, else `fallback`, else reverts |
 | A known selector, too short for the arguments | Reverts, through `solc`'s own decoding |
 | Badly encoded arguments: an `address` with dirty upper bits, a `bool` that is neither 0 nor 1 | Reverts, through `solc`'s own decoding |
@@ -99,7 +99,7 @@ A contract that calls other contracts depends on what they do. RatSOL treats a c
 uses token: Token;
 ```
 
-RatSOL assumes it. If `Token`'s specification is verified in the same run, the assumption is discharged and the report says `token: Token  discharged by Token (src/Token.sol), PROVED in this run`. Otherwise it is listed among the assumptions, with the `id` `uses:token`.
+RatSOL assumes it. If a contract verified against `Token`'s specification in the same run is `PROVED`, the assumption is discharged and the report says `token: Token  discharged by Token (src/Token.sol), PROVED in this run`. Otherwise it is listed among the assumptions, with the `id` `uses:token`.
 
 **Any other callee.** It is arbitrary. It may revert, return any data, keep the ether it receives, and call back into any external function of your contract, with any arguments, any number of times. Your specification must hold whatever it does. The one allowance is in `reverts_if`: a function may also revert when one of its external calls fails (see [What reverts_if means here](/docs/specifications/external-calls#what-reverts-if-means-here)).
 

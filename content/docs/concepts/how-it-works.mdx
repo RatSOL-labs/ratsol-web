@@ -7,9 +7,9 @@ RatSOL turns one question, "does this contract meet this specification?", into a
                 │   one solc 0.8.39 invocation (standard JSON, via IR, cancun)
                 ▼
    AST · irOptimized Yul · storageLayout · methodIdentifiers · bytecode · metadata
-                │
-                ▼                                   Contract.spec
-   ┌──────────────────────── Lean core (ratsol-core) ───────────┴──────────┐
+                │                                         Contract.spec
+                ▼                                               ▼
+   ┌──────────────────────── Lean core (ratsol-core) ──────────────────────┐
    │ 1. check the input: compiler, settings, subset                        │
    │ 2. cross-check storage layout and selectors against solc              │
    │ 3. parse the Yul text, and print it back to check the parse           │
@@ -27,8 +27,8 @@ RatSOL turns one question, "does this contract meet this specification?", into a
 
 | Stage | Runs in | Trusted? | Fails as |
 |---|---|---|---|
-| Find, check and run `solc` | `ratsol` (Rust) | No: its output is checked from step 1 on | `ERROR` |
-| 1. Check compiler, settings, subset | Lean core | Yes, as part of the core | `ERROR` or `UNSUPPORTED` |
+| Find, check and run `solc` | `ratsol` (Rust) | Only to take the Yul and the bytecode from one run, until the bytecode is validated. Its output is checked from step 1 on | `ERROR` |
+| 1. Check compiler, settings, subset | Lean core | No: it rejects inputs early. A check that let something through would only lead to a failure later, since what is proved is still about the Yul `solc` produced | `ERROR` or `UNSUPPORTED` |
 | 2. Layout and selector cross-check | Lean core | The rule is; each compilation is checked against `solc` | `ERROR` |
 | 3. Parse the Yul | Lean core | No: the kernel checks the parse | `ERROR` or `UNSUPPORTED` |
 | 4. Translate the specification | Lean core | Yes | `ERROR` |
@@ -109,7 +109,7 @@ For each compilation, RatSOL proves in Lean that the creation and runtime byteco
 
 ### The kernel and the axioms
 
-The core writes a Lean file that reads the Yul text and the specification text as string literals and states `Verified interface yul spec`: the code the parser reads from that Yul meets that specification. Your input stays data. None of it becomes Lean code. Lean checks the file, and the result is `PROVED` only if:
+The core writes a Lean file that reads the Yul text and the specification text as string literals and states `Ratsol.Spec.Verified contractInterface contractYul contractSpec`: the code the parser reads from that Yul meets that specification. Your input stays data. None of it becomes Lean code. Lean checks the file, and the result is `PROVED` only if:
 
 - Lean exits successfully and reports no error;
 - every function, the constructor (if specified) and every invariant is proved;

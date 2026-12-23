@@ -135,7 +135,7 @@ A proof you write is checked like any other. The result is `PROVED` only if the 
 
 - A proof that still contains `sorry` depends on `sorryAx`. The function stays `unknown`.
 - A proof that declares its own `axiom` depends on it. The function stays `unknown`, and the report names the axiom.
-- A proof that uses native evaluation (`native_decide`, `bv_decide`, or anything that reaches `Lean.ofReduceBool`) is never `PROVED`, however true it is, because it trusts the Lean compiler.
+- A proof that uses native evaluation (`native_decide`, `bv_decide`, or any axiom native evaluation adds, such as `Lean.ofReduceBool` in older Lean versions) is never `PROVED`, however true it is, because it trusts the Lean compiler.
 
 So a proof file cannot make a wrong claim pass. At worst it fails to check.
 

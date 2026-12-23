@@ -14,7 +14,7 @@ In project mode RatSOL verifies:
 - every contract listed under `[[contract]]` in `ratsol.toml`, if there is at least one entry;
 - otherwise, every contract `C` in the source directory that has a specification at `spec/C.spec`.
 
-A contract without a specification is not verified and is not reported. A specification whose contract cannot be found is an `ERROR`, so a renamed contract does not go unnoticed.
+A contract without a specification is not verified and is not reported. A specification whose contract cannot be found is an `ERROR`, so a renamed contract does not go unnoticed. With no contract to name, its report line starts with the specification, `spec/Pool.spec: ERROR`, and the JSON result has `contract: null` (see [Troubleshooting](/docs/project/troubleshooting#a-specification-without-a-contract)).
 
 ```text
 Owner (src/Owner.sol) against spec/Owner.spec: PROVED

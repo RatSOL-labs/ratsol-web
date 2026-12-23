@@ -3,7 +3,7 @@ This page lists the messages RatSOL prints when something goes wrong, grouped by
 Two rules hold throughout:
 
 - An `ERROR` or `UNSUPPORTED` result says nothing about the contract. Fix the input and verify again.
-- Exit code 1 means a result is not `PROVED` or a requirement is not met. Exit code 2 means the command line itself was wrong. See [Exit codes](/docs/reference/cli#exit-codes).
+- For `ratsol verify`, exit code 1 means a result is not `PROVED` or a requirement is not met. For other commands, such as `ratsol doctor` or `ratsol replay`, it means the command failed. Exit code 2 means the command line itself was wrong. See [Exit codes](/docs/reference/cli#exit-codes).
 
 ## Installation and setup
 
@@ -28,10 +28,11 @@ error: elan not found on PATH; install it from https://github.com/leanprover/ela
 
 **Cause.** `ratsol setup` builds the Lean core with elan, Lean's toolchain manager, and cannot find it.
 
-**Fix.** Install elan, open a new shell so `~/.elan/bin` is on `PATH`, and run setup again:
+**Fix.** Install elan, put `~/.elan/bin` on `PATH` (a new shell does it for you), and run setup again:
 
 ```bash
 curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
+export PATH="$HOME/.elan/bin:$PATH"
 ratsol setup
 ```
 
@@ -120,7 +121,7 @@ Vault (src/Vault.sol) against spec/Vault.spec: ERROR
 
 The same reason form is used for `solc_version` and `evm_version`, for example `foundry.toml sets evm_version = "prague"; RatSOL verifies only evm_version = "cancun"`.
 
-**Cause.** `foundry.toml` asks for a compiler version, pipeline or EVM version that RatSOL does not verify. A missing `via_ir` counts as `false`.
+**Cause.** `foundry.toml` asks for a compiler version, pipeline or EVM version that RatSOL does not verify. A missing `via_ir` or `evm_version` is rejected too, since Foundry then builds with the legacy pipeline or its own default EVM version.
 
 **Fix.** Set the pinned values in `[profile.default]`. The optimizer stays your choice:
 
@@ -172,7 +173,7 @@ Pool (src/Pool.sol) against spec/Pool.spec: UNSUPPORTED
 
 ## Specifications
 
-`ratsol spec check` reports these without proving anything, so run it first. In `ratsol verify` they make the result `ERROR`, with the same text as the reason.
+`ratsol spec check` reports the errors in the first three entries without proving anything, so run it first. In `ratsol verify` they make the result `ERROR`, with the same text as the reason.
 
 ### A syntax error
 
@@ -228,6 +229,11 @@ warning: spec/Vault.spec is named Vault, not VaultBuggy; checking it against Vau
 
 ```text
 Capped (src/Capped.sol) against spec/Capped.spec: DISPROVED
+
+Functions
+  disproved increment(uint256)
+  disproved count()
+  disproved limit()
 
 Counterexample for increment(uint256), replayed on the Lean interpreter
   violates   increment(uint256) reverted, but no reverts_if clause holds
@@ -298,7 +304,7 @@ Vault (src/Vault.sol) against spec/Vault.spec: ERROR
 
 **Cause.** Each contract is proved by its own Lean process. Owner, the smallest example, uses up to 2.3 GB, and larger contracts need more. Several parallel jobs multiply that.
 
-**Fix.** Lower `--jobs`, or use a machine or runner with more memory. Plan for 4 GB or more per job:
+**Fix.** Lower `--jobs` (or `jobs` under `[verify]` in `ratsol.toml`, which the option overrides), or use a machine or runner with more memory. Plan for 4 GB or more per job:
 
 ```bash
 ratsol verify --jobs 1
@@ -348,7 +354,7 @@ ratsol spec status
 ratsol spec approve spec/Vault.spec
 ```
 
-An agent must never run this. To see verdicts while a specification is being written, use `--no-require-approval` for one run. See [Requiring approval](/docs/specifications/approval#requiring-approval).
+An agent must never run this. To keep an unapproved specification from failing the run while it is still being written, use `--no-require-approval` for one run. See [Requiring approval](/docs/specifications/approval#requiring-approval).
 
 ## Replay
 
@@ -401,7 +407,7 @@ See [Incremental verification](/docs/guides/incremental-verification#a-reused-pr
 
 ## MCP server
 
-The MCP tools return these as tool errors, with `isError` set and the message in the text block. A verdict is never a tool error. See [MCP tools](/docs/reference/mcp-tools#conventions).
+The MCP tools return the first three as tool errors, with `isError` set and the message in the text block. A verdict is never a tool error. See [MCP tools](/docs/reference/mcp-tools#conventions).
 
 ### No RPC endpoint
 
@@ -411,9 +417,10 @@ no RPC endpoint for mainnet: start ratsol mcp with --rpc-url mainnet=<url>, or s
 
 **Cause.** `inspect_contract` or `verify_deployment` on the local server needs to read the chain.
 
-**Fix.** Add the endpoint to the server's command in your MCP client:
+**Fix.** Add the endpoint to the server's command in your MCP client. In Claude Code, replace the server:
 
 ```bash
+claude mcp remove ratsol
 claude mcp add ratsol -- ratsol mcp --rpc-url mainnet=https://rpc.example.org
 ```
 
@@ -425,7 +432,7 @@ See [`ratsol mcp`](/docs/reference/cli#ratsol-mcp).
 rate limit: 2 proof jobs are already queued or running for this client; call get_verification and wait for one to finish
 ```
 
-**Cause.** The hosted server allows 2 jobs at a time and 20 an hour per client, and 30 checks a minute.
+**Cause.** The hosted server allows each client 2 proof jobs queued or running at once and 20 an hour, and 30 checks a minute.
 
 **Fix.** Collect the running jobs before starting more. For more than the limits allow, use the local server. See [Hosted limits](/docs/guides/mcp#hosted-limits).
 
@@ -445,7 +452,7 @@ unknown job id "vj_01HZX4K9Q2T7": a job is kept 24 hours after it finishes on th
 the hosted server does not accept Lean proof files (proofs/Tally/add.lean); use the local server, ratsol mcp
 ```
 
-**Cause.** Lean runs code while it checks a file, so the hosted server takes no `.lean` files.
+**Cause.** Lean runs code while it checks a file, so the hosted server takes no `.lean` files. This is not a tool error: the proof runs without the file, the text above is the result's `note`, and a function the file was meant to prove stays `unknown`.
 
 **Fix.** Run the proof on the local server, which reads `proofs/` from your project. See [Two servers, one set of tools](/docs/guides/mcp#two-servers-one-set-of-tools).
 
