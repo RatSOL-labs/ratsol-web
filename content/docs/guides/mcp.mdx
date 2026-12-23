@@ -11,7 +11,7 @@ RatSOL's MCP server comes in two forms with the same tools. Pick by where your c
 | Runs | On your machine, started by your MCP client | On RatSOL's servers, at <McpUrl /> |
 | Transport | stdio | Streamable HTTP |
 | Reads | Your project: `ratsol.toml`, `foundry.toml`, `spec/`, `proofs/`, `ratsol.lock` | Only the sources and specification sent in each call |
-| Your code | Never leaves the machine | Sent to the server, kept for 24 hours, then deleted |
+| Your code | Never leaves the machine | Sent to the server. Checks keep nothing; a proof job's sources are deleted 24 hours after it finishes |
 | Lean proof files | Used, from `proofs/` | Not accepted |
 | Approval | Reported from `ratsol.lock` | `not-required`: the hosted server has no lock file |
 | Limits | Your machine's | Fixed, see [Hosted limits](#hosted-limits) |
@@ -36,7 +36,7 @@ Codex CLI:
 codex mcp add ratsol -- ratsol mcp
 ```
 
-Any client that reads a JSON configuration:
+Any client that reads an `mcpServers` configuration in JSON:
 
 ```json
 {
@@ -63,7 +63,7 @@ Codex CLI:
 
 <McpConnect client="codex" />
 
-Any client that reads a JSON configuration:
+Any client that reads an `mcpServers` configuration in JSON:
 
 <McpConnect client="json" />
 
@@ -112,6 +112,7 @@ A tool call should not hang for minutes, so proving is a job. `verify_contract` 
 
 - If the proof is done in time, the answer holds the result.
 - If not, the answer holds a job id and its status, `queued` or `running`, and `next` says to call `get_verification` with that id.
+- `wait_seconds: 0` answers at once, with the job, so an agent can start several proofs and collect them after.
 
 ```json
 {
@@ -120,7 +121,7 @@ A tool call should not hang for minutes, so proving is a job. `verify_contract` 
 }
 ```
 
-`get_verification` takes the same `wait_seconds` and answers in the same shape. On the hosted server a job and its result are kept for 24 hours after it finishes. On the local server they last as long as the server process. A local server also sends progress notifications while a job runs, to clients that ask for them.
+`get_verification` takes the same `wait_seconds` and answers in the same shape. On the hosted server a job id works for 24 hours after the job finishes. On the local server it lasts as long as the server process; save the result to replay it later with `replay_counterexample`. A local server also sends progress notifications while a job runs, to clients that ask for them.
 
 ## What comes back
 
@@ -146,9 +147,11 @@ Each tool returns its result twice: as `structuredContent`, for the agent to rea
 | Checks (`check_contract`, `check_spec`, `draft_spec`) | 30 a minute per client; each stops after 30 seconds |
 | Proofs (`verify_contract`) | 2 jobs queued or running per client, and 20 an hour. Each job may run 600 seconds, with the default heartbeat limit; neither can be raised |
 | Waiting | `wait_seconds` up to 50 |
-| Retention | Sources, jobs and results are deleted 24 hours after a job finishes |
+| Retention | Checks keep nothing. A proof job's sources, and the job itself, are deleted 24 hours after it finishes |
 
-A client is counted by its address, since there are no accounts. Each job runs in its own container with no network and fixed CPU and memory. A result the server has already computed, for the same specification, Yul and compiler settings, comes back at once, marked `"cached": true` with the time it was proved.
+A client is counted by its address, since there are no accounts. Each job runs in its own container with no network and fixed CPU and memory. The hosted server compiles with the optimizer on and 200 runs unless the call's `optimizer` says otherwise.
+
+The result of a job holds names, signatures, hashes and verdicts, but no source, and the server keeps it after the sources are gone. That is how a request already proved, for the same specification, Yul and compiler settings, comes back at once, marked `"cached": true` with the time it was proved, and how `inspect_contract` and `verify_deployment` find a proof for code at an address. Anyone with the same runtime bytecode can therefore learn that it was proved on the hosted server, and against which specification hash. If that is more than you want known before you deploy, prove on the local server.
 
 Proofs that need more time or memory than this, or Lean proof files, belong on the local server, where the limits are your own.
 
