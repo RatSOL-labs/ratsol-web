@@ -1,0 +1,126 @@
+Run RatSOL on every pull request, and the proofs stay true as the code changes. A pull request that breaks a specification fails with a counterexample. One that changes a specification without approval fails too. This page gives a complete GitHub Actions workflow and explains each part, and the same steps work on any CI system.
+
+## The workflow
+
+Save this as `.github/workflows/ratsol.yml`:
+
+```yaml
+name: RatSOL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Restore RatSOL and its toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.ratsol
+            ~/.cargo/bin/ratsol
+            ~/.elan
+          key: ratsol-1.0.0-${{ runner.os }}
+
+      - name: Install ratsol
+        run: |
+          if ! command -v ratsol >/dev/null; then
+            cargo install --locked --git https://github.com/RatSOL-labs/ratsol-cli --tag v1.0.0 ratsol
+          fi
+
+      - name: Set up the Lean core, solc and cvc5
+        run: ratsol setup
+
+      - name: Check the installation
+        run: ratsol doctor
+
+      - name: Restore proofs
+        uses: actions/cache@v4
+        with:
+          path: .ratsol/cache
+          key: ratsol-proofs-${{ runner.os }}-${{ github.sha }}
+          restore-keys: ratsol-proofs-${{ runner.os }}-
+
+      - name: Verify
+        run: |
+          bytecode=validate
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then bytecode=require; fi
+          ratsol verify --json --require-approval --bytecode "$bytecode" > ratsol.json
+
+      - name: Upload the result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ratsol-result
+          path: ratsol.json
+```
+
+The job fails when `ratsol verify` exits with a code other than 0: a contract that is not `PROVED`, a specification that is not approved, or, on `main`, bytecode that is not validated.
+
+## Step by step
+
+**Install.** RatSOL needs Rust to build the `ratsol` command and [elan](https://github.com/leanprover/elan) to build the Lean core. `ratsol setup` fetches the Lean core that matches the command's version and builds it, and downloads `solc` 0.8.39 and cvc5, checking each against its published checksum. Pin the version with `--tag`, and use the same version in the cache key, so an upgrade is a change you make on purpose.
+
+**Cache the toolchain.** Building the Lean core is the slow part of the setup. Caching `~/.ratsol`, the `ratsol` binary and `~/.elan` under a key that names the version makes later runs start in seconds. `ratsol setup` checks what it finds and redoes only what is missing, so a stale cache cannot leave a wrong toolchain in place.
+
+**Check.** `ratsol doctor` prints each dependency with its path, version and checksum, and fails the job if one is missing or wrong. When a run fails, its output in the log tells you whether the cause was the toolchain or the contracts.
+
+**Restore the proofs.** The proof cache lets a pull request that changes one function skip the search for every other function. Every reused proof is checked again by the Lean kernel, so a cache restored from another branch is safe (see [Incremental verification](/docs/guides/incremental-verification)).
+
+**Verify.** `--json` writes the result for tools and agents. The human-readable report is the same information. To have both, run without `--json` and then `ratsol verify --json` again: the second run reuses every proof the first one found.
+
+**Keep the result.** The uploaded `ratsol.json` records what was proved for that commit: the verdicts, the theorem and its axioms, the compiler settings and the hashes of the specification, the Yul and the bytecode. Keep it for the commit you deploy. Its runtime bytecode hash is the code hash of the contract on chain, so anyone can check that the deployed code is the code that was proved.
+
+## Bytecode validation on main
+
+Validating the bytecode carries the proof from the Yul to the bytecode `solc` produced (see [Bytecode validation](/docs/guides/bytecode-validation)). The workflow validates on every run, but requires it only on `main`:
+
+- `--bytecode validate`, on pull requests: RatSOL validates, and a contract whose bytecode is not validated is still `PROVED` about its Yul. The report says so, and lists what that leaves trusted.
+- `--bytecode require`, on `main`: the same, but a contract whose bytecode is not validated fails the job. What you deploy from `main` has a proof that reaches the bytecode.
+
+Use `require` everywhere if you prefer pull requests to fail early. Use `skip` only for quick local runs, never in CI.
+
+## Approval
+
+`--require-approval` makes the run fail when a specification's hash is not the one recorded in `ratsol.lock`. A pull request that edits a specification therefore fails until someone who owns it runs `ratsol spec approve` and commits the updated `ratsol.lock`. That person's review is the point. To make sure it happens, give the specifications code owners:
+
+```text
+/spec/        @your-org/spec-owners
+/ratsol.lock  @your-org/spec-owners
+```
+
+With branch protection that requires code owner review, no one can change what is proved, and no AI agent either, without a specification owner approving it (see [Approving a specification](/docs/specifications/approval)).
+
+## Memory and time
+
+Each contract is proved by its own Lean process. Owner, the smallest example, proves in about 9 seconds and uses up to 2.3 GB of memory, and larger contracts need more. Plan for 4 GB or more per parallel job, and set `--jobs` (or `verify.jobs` in `ratsol.toml`) to what the runner's memory allows. A proof that runs out of memory ends `UNKNOWN`, which fails the job without saying anything about the contract.
+
+The first run on a project proves everything and takes longest. Later runs, with the cache restored, prove only what changed. Set `timeout-minutes` for the first run, and `--timeout` (per contract) for the slowest contract you have.
+
+## Other CI systems
+
+The steps are the same anywhere:
+
+```bash
+cargo install --locked --git https://github.com/RatSOL-labs/ratsol-cli --tag v1.0.0 ratsol
+ratsol setup
+ratsol doctor
+ratsol verify --json --require-approval --bytecode require > ratsol.json
+```
+
+Cache `~/.ratsol` (or `RATSOL_HOME`) and `.ratsol/cache` between runs, keep `ratsol.json` as an artifact, and fail the build on a non-zero exit code.

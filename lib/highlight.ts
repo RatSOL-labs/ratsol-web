@@ -1,8 +1,8 @@
 /**
- * A small syntax highlighter for the playground: Solidity, and RatSOL's specification language,
- * which shares its expressions. It only colours text, so it never has to be complete: whatever it
- * does not recognise is left plain. The output keeps every character of the input, so it can sit
- * exactly under an editable textarea.
+ * A small syntax highlighter for the playground and the documentation: Solidity, and RatSOL's
+ * specification language, which shares its expressions. It only colours text, so it never has to be
+ * complete: whatever it does not recognise is left plain. The output keeps every character of the
+ * input, so it can sit exactly under an editable textarea.
  */
 
 export type TokenKind =
@@ -28,11 +28,13 @@ const KEYWORDS = new Set([
   "new", "delete", "external", "public", "internal", "private", "view", "pure", "payable",
   "memory", "storage", "calldata", "constant", "immutable", "override", "virtual", "true", "false",
   // The specification language
-  "spec", "requires", "reverts_if", "ensures", "forall",
+  "spec", "requires", "reverts_if", "ensures", "forall", "invariant", "ghost", "define", "updates",
+  "uses",
 ]);
 
 const BUILTINS = new Set([
   "msg", "block", "tx", "this", "require", "assert", "revert", "keccak256", "type", "old", "result",
+  "sum", "balance",
 ]);
 
 /** Words after which the next name is a declaration, coloured as a type. */

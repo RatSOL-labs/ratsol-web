@@ -1,0 +1,105 @@
+A specification is proved about the Yul that `solc` produced. The bytecode you deploy is one more step away: `solc` assembles that Yul into bytecode, optimizer included. Bytecode validation closes that gap for each compilation, with a proof in Lean that the bytecode behaves as the verified Yul. When it succeeds, the result holds of the bytecode itself, and neither `solc` nor the Yul semantics needs to be trusted.
+
+## What is proved
+
+For the creation bytecode and the runtime bytecode of the contract, RatSOL proves that running the bytecode on the EVM semantics behaves as running the verified Yul, for every transaction in which the bytecode does not run out of gas. "Behaves as" means the two end the same way and have the same effects:
+
+- the same storage writes;
+- the same outcome, with the same return data or revert data;
+- the same logs;
+- the same external calls, with the same arguments and ether, and the same handling of what each call returns;
+- the same ether transfers.
+
+Combined with the proof that the Yul meets the specification, this gives a theorem about the bytecode: run on the EVM semantics, it meets the specification. The [trusted computing base](/docs/concepts/trusted-computing-base) shrinks accordingly.
+
+Gas is excluded on purpose. The Yul semantics has no gas, so the bytecode can only be compared with it in transactions that do not run out. See [Assumptions and limits](/docs/concepts/assumptions#gas).
+
+## How it works
+
+This is translation validation: rather than proving `solc` correct once and for all, RatSOL checks each output `solc` produces. It simulates the bytecode symbolically on the EVM semantics, block by block, alongside the Yul it came from, and relates the stack, memory and storage of one to the variables, memory and storage of the other at each step. The result is a certificate, and the Lean kernel checks it like any other proof.
+
+Because each compilation is checked on its own, nothing is assumed about how `solc`'s optimizer works. A different optimizer setting, or a new `solc` release, would simply produce a different certificate, or none.
+
+## The three modes
+
+`ratsol verify` takes `--bytecode` with one of three values, and `ratsol.toml` can set the default under `[verify]`:
+
+| Mode | What it does | Exit code when not validated |
+|---|---|---|
+| `validate` | Tries to validate the bytecode of every `PROVED` contract. The default | `0`, if the contract is `PROVED` |
+| `require` | Like `validate`, but a contract whose bytecode is not validated fails | `1` |
+| `skip` | Does not try. The result holds of the Yul only | `0`, if the contract is `PROVED` |
+
+```bash
+ratsol verify --bytecode require
+```
+
+```toml
+[verify]
+bytecode = "require"
+```
+
+Validation runs only for a `PROVED` contract. For any other verdict there is nothing to carry to the bytecode, and the status is `skipped`.
+
+## Reading the result
+
+The bytecode status is reported beside the verdict, not instead of it:
+
+```text
+Bytecode  validated: creation and runtime bytecode are equivalent to the verified Yul
+```
+
+In JSON, it is the `bytecode` object of the result, with a status for the whole and for each of `creation` and `runtime`:
+
+```json
+"bytecode": {
+  "status": "validated",
+  "creation": "validated",
+  "runtime": "validated",
+  "theorem": "RatsolVerify.bytecodeValidated",
+  "reason": null
+}
+```
+
+## When the bytecode is not validated
+
+A contract can be `PROVED` with its bytecode `not-validated`. The proof about the Yul still holds; only the step to bytecode is unchecked for this compilation. The report says so, gives the reason, and adds to "This result relies on, without proof" the three components that are then trusted: the Yul semantics, `solc`'s Yul-to-bytecode step, and the binding of the Yul to the bytecode.
+
+```text
+Bytecode  not validated (runtime): the equivalence proof did not close at a jump the
+          optimizer introduced; the result holds of the verified Yul
+```
+
+```json
+"bytecode": {
+  "status": "not-validated",
+  "creation": "validated",
+  "runtime": "not-validated",
+  "theorem": null,
+  "reason": "the equivalence proof did not close at a jump the optimizer introduced"
+}
+```
+
+What to do depends on the reason:
+
+- **The proof did not close at some point of the code.** The optimizer produced code the validator could not relate to the Yul. Try another optimizer setting (a different number of runs, or the optimizer off); the bytecode changes and so does the proof. If you change the setting, deploy with the same one.
+- **The run hit the timeout or heartbeat limit.** Raise `--timeout` or `--max-heartbeats`, or set them in `ratsol.toml`.
+- **The bytecode does something the Yul does not.** This would be a difference between what `solc` was given and what it produced. Keep the working directory (`--keep-work-dir`) and report it, with the files, on the [ratsol-cli issue tracker](https://github.com/RatSOL-labs/ratsol-cli).
+
+A `not-validated` status is never silent: it is in the report, in the JSON, and with `--bytecode require` in the exit code.
+
+## Cost
+
+Validation adds time to each `PROVED` contract, often comparable to the proof itself, since it follows every path of the bytecode. The result is cached like function proofs: an unchanged compilation re-checks the stored certificate with the kernel instead of building it again. See [Incremental verification](/docs/guides/incremental-verification).
+
+## When to use each mode
+
+- **While you write code:** `skip`. The proof about the Yul is what tells you whether the code is right, and you get it sooner.
+- **On pull requests:** `validate`. Every run that proves a contract also tries the bytecode, and a `not-validated` status shows up in the report without blocking the review.
+- **On your main branch and before a release:** `require`. A build you might deploy should fail unless the bytecode you deploy is covered.
+
+[Continuous integration](/docs/guides/continuous-integration) shows a workflow that does this.
+
+## Checking the deployed bytecode
+
+Validation is about the bytecode `solc` produced. To tie it to a contract on chain, compare the keccak256 of the code at the address with the runtime bytecode hash in the report. See [Checking the deployed code](/docs/concepts/trusted-computing-base#checking-the-deployed-code).

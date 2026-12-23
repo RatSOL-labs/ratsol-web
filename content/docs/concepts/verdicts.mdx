@@ -1,0 +1,104 @@
+Every contract RatSOL checks ends with exactly one verdict. Each verdict makes a precise claim, and it is worth knowing what each one does not claim as well. Beside the verdict, a result carries a status for each function, a bytecode status and an approval status.
+
+## The five verdicts
+
+| Verdict | What it claims |
+|---|---|
+| `PROVED` | The Lean kernel accepted the theorem that the contract meets its specification, using the standard axioms only |
+| `DISPROVED` | A concrete transaction breaks the specification, and replaying it on the Lean semantics confirmed it |
+| `UNKNOWN` | Neither a proof nor a confirmed counterexample was found. This says nothing either way |
+| `UNSUPPORTED` | The contract, or the Yul `solc` made from it, is outside the supported subset |
+| `ERROR` | The input cannot be verified as given, or a tool failed |
+
+### PROVED
+
+`PROVED` means all of the following held in this run:
+
+- Lean exited successfully and reported no error;
+- every function, the [constructor](/docs/specifications/constructors) if the specification has a constructor block, and every [invariant](/docs/specifications/invariants-and-ghosts) was proved;
+- the theorem depends on `propext`, `Classical.choice` and `Quot.sound`, and on no other axiom.
+
+A theorem that uses `sorry` (which shows up as the axiom `sorryAx`), or that relies on native evaluation (`native_decide`, `bv_decide`, or `Lean.ofReduceBool` in older Lean versions), is never `PROVED`, whatever else is true of it. This holds for proofs you or an agent wrote too.
+
+What `PROVED` does not claim: that the specification says what you meant, anything about out-of-gas behaviour, or anything that the [trusted computing base](/docs/concepts/trusted-computing-base) and the [assumptions](/docs/concepts/assumptions) leave out. The report lists both under "This result relies on, without proof".
+
+### DISPROVED
+
+`DISPROVED` comes with at least one counterexample: a caller, a value, arguments, the storage before the call and, for contracts that make external calls, what each callee did. RatSOL ran that transaction on the executable Lean semantics and saw the specification fail. The report names the clause that fails and the line it is on.
+
+A counterexample is evidence about the Yul as modelled. It is a strong hint about the deployed contract, and with [`ratsol replay --forge-test`](/docs/guides/counterexamples) you can check it on the EVM itself.
+
+### UNKNOWN
+
+`UNKNOWN` means the automation stopped without a proof and without a counterexample that replays. It is not a weak `DISPROVED`. Common causes:
+
+- a goal the tactics and the solver could not close;
+- the timeout (600 seconds per contract by default) or the heartbeat limit (4,000,000 by default);
+- a counterexample the solver proposed that did not replay, which is discarded.
+
+The report lists the open goals of each function, in Lean syntax. [When a proof is not found](/docs/guides/unknown-results) shows how to close them with a proof file.
+
+### UNSUPPORTED
+
+`UNSUPPORTED` means RatSOL met a construct it does not model, in the Solidity declarations or in the Yul. The result names the construct and, where it can, the line. Nothing is claimed about the contract. See [Supported subset](/docs/solidity/supported-subset).
+
+### ERROR
+
+`ERROR` means the input could not be verified as given. The reason is in the result. Typical reasons:
+
+- `solc` reported a compile error;
+- the compiler is not the official `solc` 0.8.39 binary, or the settings are not via IR for Cancun;
+- the specification does not parse, or does not check against the contract's interface (a function missing or specified twice, an unknown name, a type error);
+- Lean's storage layout or selectors disagree with `solc`'s;
+- a tool could not be found or started.
+
+When the `ratsol` command itself cannot reach the Lean core, it writes an `ERROR` result of its own with the reason and an empty list of trusted components, since that list comes from the core.
+
+## Function statuses
+
+Inside a result, each function the dispatcher selects has its own status:
+
+| Status | Meaning |
+|---|---|
+| `proved` | Its statement was proved |
+| `disproved` | A replayed counterexample breaks its statement |
+| `unknown` | Neither; its open goals are listed |
+
+Each function also has `reused`: `true` when its proof came from the cache. A reused proof is checked again by the Lean kernel in this run, so `reused` changes how long the run took, never what it claims. See [Incremental verification](/docs/guides/incremental-verification).
+
+The contract's verdict follows from these: `PROVED` only if every function, the constructor and every invariant is proved; `DISPROVED` if any of them is disproved; `UNKNOWN` otherwise.
+
+## Bytecode status
+
+The bytecode status is reported beside the verdict, not folded into it:
+
+| Status | Meaning |
+|---|---|
+| `validated` | A kernel-checked proof shows that the creation and runtime bytecode behave as the verified Yul |
+| `not-validated` | Validation was attempted and did not succeed; the reason is given |
+| `skipped` | Validation was not attempted (`--bytecode skip`), or there was nothing to validate because the verdict is not `PROVED` |
+
+A `PROVED` contract whose bytecode is not validated is still proved, about the Yul. Its report lists the extra components that are then trusted: the Yul semantics, the Yul-to-bytecode step inside `solc`, and the binding of the Yul to the bytecode. See [Bytecode validation](/docs/guides/bytecode-validation).
+
+## Approval status
+
+The specification's approval status says whether a person approved this exact text:
+
+| Status | Meaning |
+|---|---|
+| `approved` | Its SHA-256 is recorded in `ratsol.lock` |
+| `changed` | It was approved once, but its text has changed since |
+| `unapproved` | It has never been approved |
+| `not-required` | The project does not require approval |
+
+Approval does not change the verdict: a proof against an unapproved specification is still a proof. It changes the exit code when approval is required. See [Approving a specification](/docs/specifications/approval).
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Every contract is `PROVED`, and the approval and bytecode requirements are met |
+| `1` | A result is not `PROVED` (`ERROR` included), a specification is unapproved or changed while approval is required, or bytecode is not validated with `--bytecode require` |
+| `2` | A usage error: an unknown option, a missing file |
+
+The [command line reference](/docs/reference/cli) lists every option that affects them.

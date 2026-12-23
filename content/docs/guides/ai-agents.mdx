@@ -1,0 +1,99 @@
+RatSOL is built for a loop in which an AI agent writes the code and a person owns the specification. The agent changes the contract, runs RatSOL, reads what failed, and tries again until every contract is `PROVED`. RatSOL checks the agent's work, and whatever the agent does, it cannot make a wrong claim pass or change what is proved without a person noticing.
+
+## Who does what
+
+| Who | Writes | Never |
+|---|---|---|
+| A person | The specifications in `spec/`, and their approval in `ratsol.lock` | Needs to trust the agent's code or proofs |
+| The agent | Contract code in `src/`, Lean proofs in `proofs/`, and proposals for changes to a specification | Edits `spec/` or `ratsol.lock`, or runs `ratsol spec approve` |
+| RatSOL | Verdicts, counterexamples and open goals | Accepts a proof the Lean kernel has not checked |
+
+The division matters because a proof is only as good as the statement it proves. An agent that could rewrite the specification could make any contract "correct" by asking less of it. Keeping the specification in human hands is what makes the agent's `PROVED` mean something.
+
+## The loop
+
+1. A person writes the specification, reviews it and approves it with `ratsol spec approve`.
+2. The agent writes or changes the contract.
+3. The agent runs `ratsol verify --json` and reads the result.
+4. For each contract that is not `PROVED`:
+   - `DISPROVED`: the agent reads the counterexample, finds the bug it shows, and fixes the code (see [Reading counterexamples](/docs/guides/counterexamples)).
+   - `UNKNOWN`: the agent reads the open goals and writes the missing proof in `proofs/` (see [When a proof is not found](/docs/guides/unknown-results)), or simplifies the code.
+   - `UNSUPPORTED`: the agent rewrites the construct the reason names, within the [supported subset](/docs/solidity/supported-subset).
+   - `ERROR`: the agent fixes the input, such as a compile error or a compiler setting.
+5. Repeat from step 3 until `ok` is `true`.
+6. A person reviews the change as a pull request. The specification is the part to read closely. The code comes with a proof that it meets it.
+
+If the agent concludes that the specification itself is wrong, for example because a counterexample shows a behaviour that is right but not allowed, it stops and proposes a change (see [Proposing a change to a specification](#proposing-a-change-to-a-specification)).
+
+## Reading the JSON
+
+`ratsol verify --json` prints one JSON document, in the form of [JSON output](/docs/reference/json-output). An agent needs three parts of it:
+
+- `ok`: `true` exactly when the exit code is 0. This is the loop's stopping condition.
+- `summary`: the number of contracts with each verdict, for a quick account of progress.
+- `results`: one entry per contract, with its `status`, its `reason`, and for each function its `status`, its open `goals` and its `counterexample`.
+
+```bash
+ratsol verify --json > ratsol.json
+jq '{ok, summary}' ratsol.json
+jq '.results[] | select(.status != "PROVED") | {contract: .contract.name, status, reason}' ratsol.json
+jq '.results[].functions[] | select(.counterexample != null) | {signature, counterexample}' ratsol.json
+```
+
+The counterexample gives everything needed to reproduce the bug: the caller, the value, the arguments, the storage before and after, the clause violated and its line. `ratsol replay --forge-test` turns it into a Foundry test the agent can run while it works on the fix.
+
+Each entry also carries `specification.approval`. When it is `changed` or `unapproved`, the specification on disk is not the one a person approved, and the result does not count, whatever its verdict.
+
+## Instructions for the agent
+
+Put the rules where the agent reads them, such as `AGENTS.md` or `CLAUDE.md` at the root of the repository. A block to start from:
+
+```text
+## Formal verification with RatSOL
+
+- The specifications in spec/ and the file ratsol.lock belong to people. Never edit them,
+  never create new ones, and never run `ratsol spec approve`.
+- After changing a contract, run `ratsol verify --json > ratsol.json` and read it.
+  You are done only when "ok" is true.
+- DISPROVED: read the counterexample (caller, value, arguments, storage, violated clause).
+  Fix the contract, not the specification. `ratsol replay ratsol.json --forge-test <path>`
+  writes a Foundry test for it.
+- UNKNOWN: read the open goals. Run `ratsol proof new <Contract> "<signature>"` and write the
+  missing proof in the file it creates under proofs/. Do not use sorry, axioms,
+  native_decide or bv_decide: they never count as proved.
+- UNSUPPORTED: rewrite the construct named in the reason within the supported subset.
+- If you believe a specification is wrong, stop. Explain why, with the counterexample, and
+  propose the change as a diff in your message. Do not apply it.
+```
+
+## Guardrails
+
+The instructions above are a request. These make it hold even if the agent ignores them:
+
+- **Require approval.** With `require_approval = true` in `ratsol.toml` (the default once `ratsol.lock` exists), a specification whose hash is not the approved one makes `ok` false and the exit code 1. A changed specification cannot pass unnoticed.
+- **Protect the files.** Give `spec/` and `ratsol.lock` code owners, so a pull request that touches them needs a review from the people who own the specifications:
+
+  ```text
+  /spec/        @your-org/spec-owners
+  /ratsol.lock  @your-org/spec-owners
+  ```
+
+- **Run RatSOL in CI.** The result that counts is the one your CI computes from the merged files, not the one the agent reports (see [Continuous integration](/docs/guides/continuous-integration)).
+- **Sandbox the agent's proofs.** Lean runs code while it checks a proof file. Run the loop in a container without secrets or network access, and review proof files as code (see [When a proof is not found](/docs/guides/unknown-results#what-still-has-to-hold)).
+
+None of these depend on the agent behaving well. A proof with `sorry` or an extra axiom is not `PROVED`. A specification changed without approval fails the run. A change to `ratsol.lock` shows up in review.
+
+## Proposing a change to a specification
+
+An agent may find that a specification is wrong, too weak to be useful, or too strong to be met. It may propose a change, and a person decides. Changes to propose rather than make include:
+
+- adding, removing or rewording a clause;
+- a new invariant, for example to rule out a storage the contract can never reach;
+- a new ghost variable, or a change to one. A ghost is part of the specification, so adding one changes what is proved, even if no clause seems to change;
+- a new `uses` declaration, which adds an assumption about another contract.
+
+A good proposal shows the diff, the counterexample or open goal that prompted it, and in a sentence what the change allows that the old specification did not. The person reviews it, edits it if needed, and approves it with `ratsol spec approve`. Only then does the agent continue.
+
+## An MCP server is coming
+
+Today an agent uses RatSOL through the command line and its JSON output, which works with any agent that can run a shell command. An [MCP server](/mcp) is on its way, so that agents in any MCP client can verify a contract, read counterexamples and try again without a shell. It is not available yet.

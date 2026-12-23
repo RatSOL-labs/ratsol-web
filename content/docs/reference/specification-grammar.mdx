@@ -1,0 +1,182 @@
+This page is the complete grammar of the specification language, with its lexical rules, operator precedence and reserved words. The [Specifications](/docs/specifications/overview) section explains what each construct means; this page only says what is well formed.
+
+Every specification written for an earlier version of RatSOL is still valid: the grammar has only grown.
+
+## Notation
+
+The grammar is written in EBNF. `=` defines a rule, `,` is sequence, `|` is choice, `[ … ]` is optional, `{ … }` repeats zero or more times, `( … )` groups, and quoted text is a literal token. Rules for tokens are given in [Lexical rules](#lexical-rules) below.
+
+## Files and items
+
+```ebnf
+spec-file     = "spec", identifier, "{", { item }, "}" ;
+
+item          = function-block
+              | receive-block
+              | fallback-block
+              | constructor-block
+              | invariant-decl
+              | define-decl
+              | ghost-decl
+              | uses-decl ;
+
+function-block    = "function", identifier, "(", [ parameters ], ")",
+                    [ "returns", "(", return-values, ")" ], block ;
+receive-block     = "receive", "(", ")", block ;
+fallback-block    = "fallback", "(", ")", block ;
+constructor-block = "constructor", "(", [ parameters ], ")", block ;
+
+parameters    = parameter, { ",", parameter } ;
+parameter     = value-type, identifier ;
+return-values = return-value, { ",", return-value } ;
+return-value  = value-type, [ identifier ] ;
+
+block         = "{", { clause }, "}" ;
+clause        = ( "requires", expression
+                | "reverts_if", expression
+                | "ensures", expression
+                | "updates", identifier, "=", expression ), ";" ;
+
+invariant-decl = "invariant", identifier, ":", expression, ";" ;
+define-decl    = "define", identifier, "=", expression, ";" ;
+ghost-decl     = "ghost", ( "int" | "bool" ), identifier, "=", expression, ";" ;
+uses-decl      = "uses", identifier, ":", identifier, ";" ;
+```
+
+## Types
+
+```ebnf
+value-type    = "bool" | "address" | uint-type | bytes-type ;
+uint-type     = "uint" | "uint8" | "uint16" | … | "uint248" | "uint256" ;
+bytes-type    = "bytes1" | "bytes2" | … | "bytes31" | "bytes32" ;
+quantified-type = value-type ;
+```
+
+`uint` is `uint256`, as in Solidity. `uint-type` takes every multiple of 8 from 8 to 256, and `bytes-type` every size from 1 to 32. `int` and `bool` in a `ghost-decl` are the specification's own types: `int` is an unbounded integer.
+
+## Expressions
+
+```ebnf
+expression     = conditional ;
+
+conditional    = implication, [ "?", expression, ":", expression ] ;
+implication    = or-expr, [ "==>", implication ] ;
+or-expr        = and-expr, { "||", and-expr } ;
+and-expr       = equality, { "&&", equality } ;
+equality       = comparison, [ ( "==" | "!=" ), comparison ] ;
+comparison     = additive, [ ( "<" | "<=" | ">" | ">=" ), additive ] ;
+additive       = multiplicative, { ( "+" | "-" ), multiplicative } ;
+multiplicative = unary, { ( "*" | "/" | "%" ), unary } ;
+
+unary          = ( "!" | "-" ), unary
+               | quantified
+               | postfix ;
+
+quantified     = "forall", "(", quantified-type, identifier, ")", expression ;
+
+postfix        = primary, { "[", expression, "]" | ".", identifier } ;
+
+primary        = number
+               | "true" | "false"
+               | identifier
+               | "result"
+               | "this"
+               | "msg", ".", ( "sender" | "value" )
+               | "block", ".", ( "timestamp" | "number" )
+               | "old", "(", expression, ")"
+               | "sum", "(", mapping-reference, ")"
+               | "balance", "(", expression, ")"
+               | "type", "(", uint-type, ")", ".", "max"
+               | "(", expression, ")" ;
+
+mapping-reference = identifier, [ ".", identifier ], { "[", expression, "]" } ;
+```
+
+An `identifier` in an expression names, in this order of lookup: a parameter or named return value of the enclosing block, the variable bound by an enclosing `forall`, a `ghost` or `define` declared in the file, a `uses` name, or a state variable of the contract. A name that two of these share is an error, so no name ever shadows another.
+
+`.identifier` after a `uses` name reads a state variable of the callee's specification (`token.totalSupply`). It is not allowed after any other expression.
+
+## Operator precedence
+
+From tightest to loosest. Operators on the same row have the same precedence.
+
+| Level | Operators | Associativity |
+|---|---|---|
+| 1 | `[ ]`, `.` (indexing, member) | left |
+| 2 | `!`, unary `-` | prefix |
+| 3 | `*`, `/`, `%` | left |
+| 4 | `+`, `-` | left |
+| 5 | `<`, `<=`, `>`, `>=` | none |
+| 6 | `==`, `!=` | none |
+| 7 | `&&` | left |
+| 8 | `\|\|` | left |
+| 9 | `==>` | right |
+| 10 | `? :` | right |
+| 11 | `forall` | prefix; the body extends as far right as possible |
+
+"None" means the operator does not chain: `a < b < c` and `a == b == c` are errors, not comparisons of a `bool` with a number. Write `a < b && b < c`.
+
+`==>` is right-associative: `a ==> b ==> c` reads `a ==> (b ==> c)`. `a && b ==> c` reads `(a && b) ==> c`, and `a ==> b && c` reads `a ==> (b && c)`.
+
+The body of a `forall` is a whole `expression`, so it extends to the end of the clause, a closing parenthesis or bracket, or the `:` of an enclosing conditional:
+
+```spec
+ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+//      └──────────────── the body runs to the semicolon ────────────────┘
+
+ensures (forall (address b) balanceOf[b] == old(balanceOf[b])) && totalSupply == old(totalSupply);
+```
+
+## Where each construct may appear
+
+The grammar accepts some combinations that the checker then rejects. `ratsol spec check` reports these with a line and column.
+
+| Construct | Allowed in | Not allowed in |
+|---|---|---|
+| `old(…)` | `ensures`, `updates` | `requires`, `reverts_if`, constructor blocks, `invariant`, `define`, `ghost` initial values, inside another `old` |
+| `result`, named returns | `ensures`, `updates` | everywhere else |
+| parameters, `msg.*`, `block.*` | clauses of their own block | `invariant`, `define`, `ghost` initial values |
+| `requires`, `updates` | function, `receive` and `fallback` blocks | constructor blocks |
+| ghost names | everywhere but `define` | `define` |
+| `define` names | everywhere | a `define` before its own declaration |
+| `sum(…)` | everywhere | on a mapping whose values are not `uintN` |
+
+A `ghost` initial value is a literal: a number for `int`, `true` or `false` for `bool`. The target of `updates` must be a ghost.
+
+## Lexical rules
+
+```ebnf
+identifier    = letter, { letter | digit } ;          (* not a reserved word *)
+letter        = "A" … "Z" | "a" … "z" | "_" | "$" ;
+digit         = "0" … "9" ;
+
+number        = decimal | hexadecimal ;
+decimal       = digit, { digit | "_" }, [ ( "e" | "E" ), digit, { digit } ] ;
+hexadecimal   = "0x", hex-digit, { hex-digit | "_" } ;
+hex-digit     = digit | "a" … "f" | "A" … "F" ;
+
+line-comment  = "//", { any character but a line break } ;
+block-comment = "/*", { any character }, "*/" ;
+```
+
+- Whitespace and comments separate tokens and are otherwise ignored. Block comments do not nest.
+- `_` in a number is a separator and has no value: `1_000_000` is one million. `1e18` is 10¹⁸; the exponent makes an integer, never a fraction.
+- Ether units (`1 ether`, `1 gwei`) and time units (`1 days`) are not part of the language. Write the number of wei or seconds.
+- Outside comments, a file is ASCII. Non-ASCII characters are allowed only inside comments.
+- The two-character operators are `<=`, `>=`, `==`, `!=`, `&&`, `||` and the three-character `==>`. They are read greedily: `a<=b` is `a <= b`.
+
+## Reserved words
+
+These words cannot be used as identifiers:
+
+```text
+address    balance     block      bool       bytes1 … bytes32
+constructor define     ensures    fallback   false
+forall     function    ghost      int        invariant
+msg        old         receive    requires   result
+returns    reverts_if  spec       sum        this
+true       type        uint       uint8 … uint256
+updates    uses
+```
+
+`sender`, `value`, `timestamp`, `number` and `max` have their special meaning only after `msg.`, `block.` and `type(…).`, and are ordinary identifiers elsewhere. A state variable or parameter of the contract whose name is a reserved word, such as a variable named `result`, cannot be referred to in a specification. Rename it in the contract.

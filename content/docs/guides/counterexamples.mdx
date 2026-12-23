@@ -1,0 +1,199 @@
+A `DISPROVED` result comes with a counterexample: one call, with a caller, a value, arguments and a storage, on which the contract does not do what the specification says. RatSOL reports it only after replaying that call on the Lean interpreter and seeing the violation happen, so a counterexample is never a guess. This page reads one, line by line, and shows what to do with it.
+
+## A contract with a bug
+
+`VaultBuggy`, from the examples, is `Vault` without its balance check. The subtraction is unchecked, so it wraps around:
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+// Bug: missing balance check. The unchecked subtraction wraps around, so withdrawing more than the
+// balance succeeds and leaves a huge balance.
+contract VaultBuggy {
+    mapping(address => uint256) public balances;
+
+    function deposit() external payable {
+        balances[msg.sender] += msg.value;
+    }
+
+    function withdraw(uint256 amount) external {
+        unchecked {
+            balances[msg.sender] -= amount;
+        }
+    }
+}
+```
+
+Verify it against the specification written for `Vault`:
+
+```bash
+ratsol verify src/mutants/VaultBuggy.sol --spec spec/Vault.spec
+```
+
+A specification names the contract it was written for (`spec Vault`). When you pass `--spec` explicitly, RatSOL checks the specification against the interface of the contract you verify, not against its name, so a mutant with the same functions can be checked against the original's specification.
+
+## Reading the report
+
+```text
+VaultBuggy (src/mutants/VaultBuggy.sol) against spec/Vault.spec: DISPROVED
+
+Functions
+  proved    deposit()
+  disproved withdraw(uint256)
+  proved    balances(address)
+
+Counterexample for withdraw(uint256), replayed on the Lean interpreter
+  violates   spec/Vault.spec:19  reverts_if balances[msg.sender] < amount;
+  caller     0x0000000000000000000000000000000000001000
+  value      0
+  arguments  amount = 1
+  storage    balances[0x0000000000000000000000000000000000001000] = 0
+  outcome    returned normally
+  after      balances[0x0000000000000000000000000000000000001000] = 115792089237316195423570985008687907853269984665640564039457584007913129639935
+
+Compiler  solc 0.8.39+commit.ce47f2c8, via IR, optimizer on (200 runs), EVM version cancun
+
+Hashes
+  specification      sha256    …
+  Yul (irOptimized)  sha256    …
+  creation bytecode  keccak256 …
+  runtime bytecode   keccak256 …
+```
+
+Read it from the top:
+
+- **The verdict and the functions.** `deposit()` and the getter meet their clauses. `withdraw(uint256)` does not. A `DISPROVED` contract can have proved functions: the verdict says at least one function was shown to break its specification.
+- **violates.** The clause that fails, with its file and line. Here it is a `reverts_if`: the specification says a call with `balances[msg.sender] < amount` reverts.
+- **caller, value, arguments.** The transaction. RatSOL picks small, readable values when it can: here the caller has a balance of 0 and withdraws 1.
+- **storage.** The storage before the call, by variable name. Only the variables the call reads or the clause mentions are listed. Every other slot is 0.
+- **outcome and after.** What the contract did: it returned normally, and the caller's balance wrapped around to `2^256 - 1`.
+
+So the bug is not only that the call should have reverted. It also gives the caller almost unlimited credit. Fixing the code, by putting the `require` back, makes the result `PROVED`.
+
+<Note>
+
+A counterexample shows one failing call, not every one. After a fix, run RatSOL again: a second bug in the same function shows up as a new counterexample.
+
+</Note>
+
+## The four kinds of violation
+
+Each counterexample has a `violation` that says how the call broke the specification.
+
+| Violation | The call… | The specification said… |
+|---|---|---|
+| `missing-revert` | ended normally | it reverts, because a `reverts_if` held |
+| `unexpected-revert` | reverted | it does not revert, because no `reverts_if` held |
+| `ensures` | ended normally, but an `ensures` clause is false afterwards | every `ensures` holds after a call that does not revert |
+| `invariant` | ended normally, or made an external call, with an invariant false at that point | the invariant holds after every call and at every external call |
+
+The clause in the report is the one that fails. For `unexpected-revert`, no single clause fails, so the report names the function and shows the revert data, such as `Panic(0x11)` for an arithmetic overflow or `Error("insufficient balance")` for a `require` with a message.
+
+## The counterexample in JSON
+
+With `--json`, the same counterexample is the `counterexample` field of the function in `results[].functions[]`:
+
+```json
+{
+  "violation": "missing-revert",
+  "clause": {
+    "text": "reverts_if balances[msg.sender] < amount;",
+    "file": "spec/Vault.spec",
+    "line": 19
+  },
+  "caller": "0x0000000000000000000000000000000000001000",
+  "value": "0",
+  "arguments": [{ "name": "amount", "type": "uint256", "value": "1" }],
+  "block": { "timestamp": "0", "number": "0" },
+  "storageBefore": [
+    {
+      "variable": "balances[0x0000000000000000000000000000000000001000]",
+      "slot": "…",
+      "value": "0"
+    }
+  ],
+  "storageAfter": [
+    {
+      "variable": "balances[0x0000000000000000000000000000000000001000]",
+      "slot": "…",
+      "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+    }
+  ],
+  "outcome": { "kind": "return", "data": "0x" },
+  "calls": [],
+  "replayed": true
+}
+```
+
+Numbers are decimal strings, so no 256-bit value loses precision in a JSON parser. `slot` is the storage slot as 32 bytes of hexadecimal. `calls` lists the external calls the contract made, the result RatSOL chose for each one, and any call the callee made back into the contract (see [External calls](/docs/specifications/external-calls)). [JSON output](/docs/reference/json-output#counterexample) describes every field.
+
+## Replay
+
+`ratsol replay` runs the counterexamples of a saved result on the Lean interpreter again and prints each step of the trace:
+
+```bash
+ratsol verify src/mutants/VaultBuggy.sol --spec spec/Vault.spec --json > result.json
+ratsol replay result.json
+```
+
+`--function` limits the replay to one function, by its signature:
+
+```bash
+ratsol replay result.json --function "withdraw(uint256)"
+```
+
+Replay needs the same contract and specification as the result: it checks their hashes, and stops with an error if either file has changed since.
+
+## Turn a counterexample into a Foundry test
+
+`--forge-test` writes a Foundry test that sets up the same storage and makes the same call on the EVM:
+
+```bash
+ratsol replay result.json --forge-test test/ratsol/VaultBuggy.Counterexample.t.sol
+```
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+import {Test} from "forge-std/Test.sol";
+import {VaultBuggy} from "../../src/mutants/VaultBuggy.sol";
+
+/// Generated by `ratsol replay` from a DISPROVED result for VaultBuggy against spec/Vault.spec.
+/// Counterexample 1: withdraw(uint256) violates spec/Vault.spec:19
+/// (reverts_if balances[msg.sender] < amount).
+contract VaultBuggyCounterexampleTest is Test {
+    function test_withdraw_counterexample_1() public {
+        VaultBuggy c = new VaultBuggy();
+        address caller = address(0x1000);
+
+        // Storage before the call.
+        bytes32 slot = keccak256(abi.encode(caller, uint256(0)));
+        vm.store(address(c), slot, bytes32(uint256(0)));
+
+        // The specification says this call reverts.
+        vm.prank(caller);
+        vm.expectRevert();
+        c.withdraw(1);
+    }
+}
+```
+
+The test states what the specification asks, so it fails on the buggy contract and passes once the bug is fixed. Keep it in the suite: it guards against the bug coming back, and it runs in seconds, without RatSOL.
+
+For an `ensures` or `invariant` violation, the test makes the call and then asserts the failing clause on the storage afterwards. Clauses with `forall` are checked for the addresses and values the counterexample names.
+
+## Is the code wrong, or the specification?
+
+A counterexample says the two disagree. It does not say which one is wrong. Decide by reading the call and asking what the contract should have done.
+
+- **The code is wrong** when the call does something nobody wants: the balance wraps around, a stranger changes the owner. Fix the code and verify again.
+- **The specification is wrong** when the contract does the right thing and the specification asks for something else. The most common case is a missing `reverts_if`. Suppose `spec/Vault.spec` left out `reverts_if msg.value != 0;` for `withdraw`. `withdraw` is not payable, so every call with a value reverts, and RatSOL reports an `unexpected-revert` with `value = 1`. The contract is right, and the specification has to say so.
+- **Both may need thought** when the counterexample uses a storage the contract can never reach, such as `low > high` in `Range`. The specification then needs an [invariant](/docs/specifications/invariants-and-ghosts), which the constructor establishes and every function keeps, rather than a change to the code.
+
+<Note kind="caution">
+
+Changing a specification to make a counterexample go away is a change to what is proved. A person must review and approve it (see [Approving a specification](/docs/specifications/approval)). An AI agent may propose the change, never make it (see [Working with AI agents](/docs/guides/ai-agents)).
+
+</Note>

@@ -1,0 +1,169 @@
+Tally keeps a count per address and a running total. Each addition is capped at `cap`. It is the first example whose code calls functions: internal Solidity functions that stay functions in the Yul `solc` produces, one of which returns early.
+
+## The contract
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+/// A count per address and a total, where each addition is capped at `cap`.
+/// The internal functions stay functions in solc's optimized Yul: `_min` returns early (a Yul
+/// `leave`), and both additions call solc's checked addition, a Yul function that panics on overflow.
+contract Tally {
+    mapping(address => uint256) public counts;
+    uint256 public total;
+    uint256 public cap;
+
+    constructor(uint256 cap_) {
+        cap = cap_;
+    }
+
+    function add(uint256 x) external {
+        _credit(msg.sender, _min(x, cap));
+    }
+
+    function _credit(address a, uint256 x) internal {
+        counts[a] += x;
+        total += x;
+    }
+
+    function _min(uint256 a, uint256 b) internal pure returns (uint256) {
+        if (a < b) return a;
+        return b;
+    }
+}
+```
+
+`counts` is a mapping at slot 0, `total` is slot 1, and `cap` is slot 2.
+
+## Internal functions and `leave`
+
+In the optimized Yul, `_min` stays a Yul function, `fun_min`. Its early `return a` becomes a Yul `leave`, which ends the function with the value assigned before it. Both additions call `checked_add_uint256`, `solc`'s own Yul function, which reverts with `Panic(0x11)` when the sum does not fit.
+
+You do not write anything about these functions. RatSOL's symbolic execution follows each call: it finds the function in the contract's function table, runs the body in a fresh scope, and reads the return values. The specification talks only about the external behaviour.
+
+## The specification
+
+```spec
+// Specification of src/Tally.sol, checked by ratsol-lean against solc's Yul for the contract.
+//
+// Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a
+// call that does not (ensures). Unprefixed state variables in ensures are read after the call,
+// old(...) before it. Arithmetic is on integers: it does not wrap around. Calls are well-encoded:
+// arguments of the declared types, any caller, any msg.value and any storage.
+spec Tally {
+  // add(x) adds x, capped at cap, to the caller's count and to the total. It reverts if either sum
+  // would overflow, and is not payable.
+  function add(uint256 x) {
+    reverts_if msg.value != 0;
+    reverts_if counts[msg.sender] + (x < cap ? x : cap) > type(uint256).max;
+    reverts_if total + (x < cap ? x : cap) > type(uint256).max;
+    ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap));
+    ensures total == old(total + (x < cap ? x : cap));
+    ensures cap == old(cap);
+    ensures forall (address a) a != msg.sender ==> counts[a] == old(counts[a]);
+  }
+
+  // The getters of the public variables.
+  function counts(address a) returns (uint256) {
+    reverts_if msg.value != 0;
+    ensures result == counts[a];
+    ensures total == old(total) && cap == old(cap);
+    ensures forall (address b) counts[b] == old(counts[b]);
+  }
+
+  function total() returns (uint256) {
+    reverts_if msg.value != 0;
+    ensures result == total;
+    ensures total == old(total) && cap == old(cap);
+    ensures forall (address b) counts[b] == old(counts[b]);
+  }
+
+  function cap() returns (uint256) {
+    reverts_if msg.value != 0;
+    ensures result == cap;
+    ensures total == old(total) && cap == old(cap);
+    ensures forall (address b) counts[b] == old(counts[b]);
+  }
+}
+```
+
+## Clause by clause
+
+`add`:
+
+- `reverts_if msg.value != 0;` It is not payable.
+- The next two `reverts_if` clauses say the call reverts exactly when the caller's count or the total would overflow. `x < cap ? x : cap` is the capped amount, the smaller of `x` and `cap`. Specification arithmetic is on integers, so each sum is the true sum.
+- `ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap));` The caller's count grows by the capped amount. `old(...)` can hold a whole expression. Here it reads `counts[msg.sender]` and `cap` before the call.
+- `ensures total == old(total + (x < cap ? x : cap));` The total grows by the same amount.
+- `ensures cap == old(cap);` and the `forall` clause: nothing else changes.
+
+The three getters each return their value and change nothing. `counts(a)` takes the mapping key as its parameter.
+
+The proof splits `x < cap ? x : cap` into its two cases and follows each through `fun_min`.
+
+## Verifying it
+
+```bash
+ratsol verify src/Tally.sol
+```
+
+```text
+Tally (src/Tally.sol) against spec/Tally.spec: PROVED
+
+Functions
+  proved    add(uint256)
+  proved    counts(address)
+  proved    total()
+  proved    cap()
+…
+```
+
+The proof of `add` follows the checked additions to their end. It needs more heartbeats than Lean's own default, and RatSOL's default of 4000000 is enough. If you lower `--max-heartbeats`, expect `UNKNOWN`.
+
+## The mutant: `_min` returns the larger value
+
+The original `_min`:
+
+```solidity
+    function _min(uint256 a, uint256 b) internal pure returns (uint256) {
+        if (a < b) return a;
+        return b;
+    }
+```
+
+The mutant's:
+
+```solidity
+    function _min(uint256 a, uint256 b) internal pure returns (uint256) {
+        if (a > b) return a;
+        return b;
+    }
+```
+
+One character changes, and `_min` becomes `max`. An addition above the cap now credits all of `x`. The bug lives in an internal function that no test calls directly. The specification still catches it, because it states what `add` must do:
+
+```text
+TallyBuggy (src/mutants/TallyBuggy.sol) against spec/Tally.spec: DISPROVED
+
+Functions
+  disproved add(uint256)
+  proved    counts(address)
+  proved    total()
+  proved    cap()
+
+Counterexample for add(uint256), replayed on the Lean interpreter
+  violates   spec/Tally.spec:14  ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap));
+  caller     0x0000000000000000000000000000000000001000
+  value      0
+  arguments  x = 2
+  storage    counts[0x…1000] = 0, total = 0, cap = 1
+  outcome    returned normally
+  after      counts[0x…1000] = 2, total = 2, cap = 1
+```
+
+The call does not revert, so this is a broken `ensures`: the count grew by 2 where the specification allows 1.
+
+## What the result assumes
+
+`counts` is a mapping, so the clauses that keep other counts unchanged assume that keccak256 gives different keys different slots. One more consequence of that assumption is used here. `total` is read after the caller's count is written, so the proof needs the caller's slot to differ from slot 1. It follows from the same assumption, because a mapping's slots never collide with the slots of the contract's own variables. See [Assumptions and limits](/docs/concepts/assumptions).

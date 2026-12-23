@@ -1,0 +1,218 @@
+Range keeps the smallest and the largest value included so far, with a keeper who can freeze it. It is the example about storage layout: four variables share two slots. Its code takes an `if/else` and ends with an `assert`. Its specification states the invariant that keeps that `assert` from ever failing.
+
+## The contract
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+/// The smallest and the largest value included so far, as two `uint128` packed in slot 0, and a
+/// `frozen` flag packed with the `keeper` address in slot 1.
+/// `include` takes an if/else branch, then checks `low <= high` with `assert`. The check can fail only
+/// if storage already breaks that invariant, which neither the constructor nor `include` does.
+contract Range {
+    uint128 public low;
+    uint128 public high;
+    address public keeper;
+    bool public frozen;
+
+    constructor(uint128 start) {
+        low = start;
+        high = start;
+        keeper = msg.sender;
+    }
+
+    function include(uint128 x) external {
+        require(!frozen, "frozen");
+        if (x < low) {
+            low = x;
+        } else if (x > high) {
+            high = x;
+        }
+        assert(low <= high);
+    }
+
+    function setFrozen(bool f) external {
+        require(msg.sender == keeper, "not keeper");
+        frozen = f;
+    }
+}
+```
+
+## Packed storage
+
+`solc` packs value types into a slot while they fit:
+
+| Variable | Type | Slot | Offset (bytes) | Size (bytes) |
+|---|---|---|---|---|
+| `low` | `uint128` | 0 | 0 | 16 |
+| `high` | `uint128` | 0 | 16 | 16 |
+| `keeper` | `address` | 1 | 0 | 20 |
+| `frozen` | `bool` | 1 | 20 | 1 |
+
+To write one field, `solc` reads the whole slot, clears the field with a mask, and puts the shifted value in. Only the mask keeps the other field of the slot intact, so a mask that is one bit wrong corrupts the neighbouring variable. The specification reads each packed variable as its own field. RatSOL computes this layout in Lean and checks it against the `storageLayout` that `solc` reports for the same compilation. Because all four variables are `public`, a getter lemma per variable also ties each field to what the contract itself returns. See [Trusted computing base](/docs/concepts/trusted-computing-base).
+
+The `if/else` becomes a Yul `switch` with `case 0` and a `default`. The `assert` becomes an inline block that reverts with `Panic(0x01)`.
+
+## The specification
+
+```spec
+// Specification of src/Range.sol, checked by ratsol-lean against solc's Yul for the contract.
+//
+// Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a
+// call that does not (ensures). Unprefixed state variables in ensures are read after the call,
+// old(...) before it. Calls are well-encoded: arguments of the declared types, any caller, any
+// msg.value and any storage where the invariant holds.
+spec Range {
+  // The range is never empty: low never exceeds high. The constructor starts with low == high, and
+  // include keeps it, so the assert in include never fails.
+  invariant ordered: low <= high;
+
+  // The constructor starts the range at `start` and makes the deployer the keeper. It is not
+  // payable.
+  constructor(uint128 start) {
+    reverts_if msg.value != 0;
+    ensures low == start && high == start;
+    ensures keeper == msg.sender && !frozen;
+  }
+
+  // include(x) widens [low, high] to contain x: low becomes the smaller of x and low, high the
+  // larger of x and high. It reverts when frozen, and is not payable.
+  function include(uint128 x) {
+    reverts_if msg.value != 0 || frozen;
+    ensures low == (x < old(low) ? x : old(low));
+    ensures high == (x > old(high) ? x : old(high));
+    ensures keeper == old(keeper) && frozen == old(frozen);
+  }
+
+  // Only the keeper sets the flag, and setFrozen is not payable.
+  function setFrozen(bool f) {
+    reverts_if msg.value != 0 || msg.sender != keeper;
+    ensures frozen == f;
+    ensures low == old(low) && high == old(high) && keeper == old(keeper);
+  }
+
+  // The getters of the public variables.
+  function low() returns (uint128) {
+    reverts_if msg.value != 0;
+    ensures result == low;
+    ensures low == old(low) && high == old(high) && keeper == old(keeper) && frozen == old(frozen);
+  }
+
+  function high() returns (uint128) {
+    reverts_if msg.value != 0;
+    ensures result == high;
+    ensures low == old(low) && high == old(high) && keeper == old(keeper) && frozen == old(frozen);
+  }
+
+  function keeper() returns (address) {
+    reverts_if msg.value != 0;
+    ensures result == keeper;
+    ensures low == old(low) && high == old(high) && keeper == old(keeper) && frozen == old(frozen);
+  }
+
+  function frozen() returns (bool) {
+    reverts_if msg.value != 0;
+    ensures result == frozen;
+    ensures low == old(low) && high == old(high) && keeper == old(keeper) && frozen == old(frozen);
+  }
+}
+```
+
+## Clause by clause
+
+### The invariant
+
+`invariant ordered: low <= high;` The range is never empty. RatSOL proves it after the constructor and after every call that does not revert, and it assumes it before each call. From any state that meets the invariant, `include` never reaches a failing `assert`. The proof shows that branch is dead.
+
+An earlier version of this specification stated `low <= high` as `requires low <= high;` on `include`. That form assumes the property for one function and proves nothing about it. The invariant is the current way to say it. It is proved for deployment and for every function, so it rests on nothing you have to take on trust.
+
+### The constructor
+
+Deployment reverts exactly when it carries ether. Afterwards the range is `[start, start]`, the deployer is the keeper, and the flag is clear. `!frozen` reads the `bool` as "is false". These clauses are what prove `ordered` for the first state.
+
+### include
+
+- `reverts_if msg.value != 0 || frozen;` It is not payable, and a frozen range refuses it. The specification says only that it reverts. The `Error("frozen")` data is not part of what it states.
+- `ensures low == (x < old(low) ? x : old(low));` and the matching clause for `high` say `include` widens the range to contain `x` and changes nothing when `x` is already inside.
+- `ensures keeper == old(keeper) && frozen == old(frozen);` The other slot is untouched. `frozen == old(frozen)` compares two `bool`s, so it says the stored byte is still zero or still non-zero.
+
+### setFrozen
+
+- `reverts_if msg.value != 0 || msg.sender != keeper;` Only the keeper sets the flag.
+- `ensures frozen == f;` and the clause after it: the flag takes the new value, and `low`, `high` and `keeper` keep theirs. `keeper` and `frozen` share slot 1, so this clause is where a wrong mask would show.
+
+The four getters each return their field and change nothing.
+
+## Verifying it
+
+```bash
+ratsol verify src/Range.sol
+```
+
+```text
+Range (src/Range.sol) against spec/Range.spec: PROVED
+
+Functions
+  proved    include(uint128)
+  proved    setFrozen(bool)
+  proved    low()
+  proved    high()
+  proved    keeper()
+  proved    frozen()
+Constructor  proved
+Invariants
+  proved    ordered
+…
+```
+
+## The mutant: including a value inside the range shrinks it
+
+The original `include`:
+
+```solidity
+        if (x < low) {
+            low = x;
+        } else if (x > high) {
+            high = x;
+        }
+```
+
+The mutant's:
+
+```solidity
+        if (x < low) {
+            low = x;
+        } else {
+            high = x;
+        }
+```
+
+The `else` branch no longer compares `x` with `high`. Including a value inside the range lowers `high` to it:
+
+```text
+RangeBuggy (src/mutants/RangeBuggy.sol) against spec/Range.spec: DISPROVED
+
+Functions
+  disproved include(uint128)
+  proved    setFrozen(bool)
+  proved    low()
+  proved    high()
+  proved    keeper()
+  proved    frozen()
+
+Counterexample for include(uint128), replayed on the Lean interpreter
+  violates   spec/Range.spec:25  ensures high == (x > old(high) ? x : old(high));
+  caller     0x0000000000000000000000000000000000001000
+  value      0
+  arguments  x = 2
+  storage    low = 1, high = 3, keeper = 0x…1000, frozen = false
+  outcome    returned normally
+  after      low = 1, high = 2, keeper = 0x…1000, frozen = false
+```
+
+The invariant does not catch this bug. After the call, `low <= high` still holds, because `x` is never below `low` in the `else` branch. The `ensures` clause about `high` catches it. An invariant says which states are allowed. It does not say which state a call must lead to. A specification needs both.
+
+## What the result assumes
+
+Range has no mapping, so its proof needs no assumption about keccak256. Its storage layout is computed in Lean, checked against `solc`'s, and tied to the contract's getters, so a mistake in the layout would make the proof fail rather than prove something about the wrong bits.

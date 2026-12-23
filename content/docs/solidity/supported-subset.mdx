@@ -1,0 +1,103 @@
+RatSOL verifies ordinary Solidity, but not all of it. This page lists what the contract code may use. Anything outside this list makes the result `UNSUPPORTED`, with the construct named, never a partial proof.
+
+The subset is checked twice: once on the Solidity declarations in `solc`'s AST, and once on the Yul `solc` produced. Both must be inside it. The specification language has its own limits, described under [Specifications](/docs/specifications/overview).
+
+## Types
+
+| Type | Supported | Notes |
+|---|---|---|
+| `bool` | Yes | |
+| `address`, `address payable` | Yes | |
+| `uint8` to `uint256` | Yes | Every width that is a multiple of 8 |
+| `bytes1` to `bytes32` | Yes | |
+| Signed integers (`int8` to `int256`) | No | |
+| `enum` | No | |
+| `struct` | No | |
+| Arrays, fixed or dynamic | No | |
+| `string`, `bytes` | No | As state, parameters or return values. A string literal as a `require` or `revert` message is fine |
+| Function types | No | |
+
+## State variables
+
+| Feature | Supported | Notes |
+|---|---|---|
+| State variables of the types above | Yes | Packed into slots as `solc` packs them; a specification reads a packed variable as its own field |
+| `mapping(K => V)` | Yes | `K` is `address`, `uintN`, `bytesN` or `bool`; `V` is a value type above or another mapping, so `m[a][b]` works |
+| `public` variables | Yes | Their getters must be specified like any other function |
+| `constant` | Yes | `solc` inlines the value |
+| `immutable` | No | |
+| `transient` | No | |
+| Custom storage layout (`layout at`) | No | |
+
+## Functions
+
+| Feature | Supported | Notes |
+|---|---|---|
+| `external`, `public` | Yes | Each is an entry point the specification must describe |
+| `internal`, `private` | Yes | Whether `solc` inlines them or keeps them as Yul functions |
+| `view`, `pure`, `payable` | Yes | |
+| Modifiers | Yes | |
+| `constructor` | Yes | See [Constructors](/docs/specifications/constructors) |
+| `receive`, `fallback` | Yes | |
+| Early `return`, several return values | Yes | |
+| Inheritance | Yes | Every base contract must itself be in the subset |
+| Libraries with only internal functions | Yes | They are compiled into the contract |
+| Libraries with external functions | No | Calling them needs `delegatecall` |
+
+## Statements and expressions
+
+| Feature | Supported | Notes |
+|---|---|---|
+| Arithmetic, comparisons, boolean and bitwise operators | Yes | Checked arithmetic reverts with `Panic(0x11)`, as `solc` compiles it |
+| `if` / `else`, the conditional operator `c ? a : b` | Yes | |
+| `require`, with or without a message | Yes | |
+| `assert` | Yes | |
+| `revert` with a string or a custom error | Yes | A specification says when a call reverts, not with what data |
+| `unchecked` blocks | Yes | |
+| `emit` | Yes | A specification cannot mention events yet |
+| `msg.sender`, `msg.value`, `block.timestamp`, `block.number` | Yes | |
+| `keccak256` of value types | Yes | Through mappings; see [Assumptions and limits](/docs/concepts/assumptions#keccak256) |
+| `for`, `while`, `do` loops | No | |
+| `try` / `catch` | No | |
+| Inline assembly | No | |
+| `selfdestruct` | No | |
+
+## External calls
+
+| Feature | Supported | Notes |
+|---|---|---|
+| Calls through an interface or contract type, such as `IERC20(token).transfer(to, amount)` | Yes | |
+| Low-level `call`, with or without value | Yes | |
+| `staticcall` | Yes | |
+| `transfer`, `send` | Yes | |
+| `delegatecall` | No | |
+| Creating contracts (`new`, `create`, `create2`) | No | |
+| Proxies | No | They rely on `delegatecall` |
+
+How a callee is modelled, and how to specify a contract that calls others, is described in [External calls](/docs/specifications/external-calls).
+
+## Compiler settings
+
+The subset is defined for one compiler: the official `solc` 0.8.39, via IR, EVM version `cancun`. Contracts compiled with the legacy pipeline, another version or another EVM version are `ERROR`, not `UNSUPPORTED`. See [Compiler settings](/docs/solidity/compiler-settings).
+
+## How UNSUPPORTED is reported
+
+An `UNSUPPORTED` result names the first construct outside the subset, and where it is:
+
+```text
+Pool (src/Pool.sol) against spec/Pool.spec: UNSUPPORTED
+
+  src/Pool.sol:18: a for loop is outside the supported subset
+```
+
+A construct found in the declarations is reported with its line in your source. A construct found only in the Yul, such as a builtin the semantics does not implement, is reported with its line in `solc`'s Yul output; run with `--keep-work-dir` to keep that file and read it. In JSON, the same text is in the result's `reason`.
+
+`UNSUPPORTED` claims nothing about the contract: it neither passes nor fails its specification.
+
+## Staying inside the subset
+
+- **Replace loops over storage with mappings and running totals.** A loop that sums balances can often become a `total` variable updated on each write, which is also cheaper in gas. In a specification, a [ghost variable](/docs/specifications/invariants-and-ghosts) or `sum(m)` states the relation.
+- **Use several mappings instead of a struct.** `mapping(address => uint256) balance` and `mapping(address => bool) frozen` keep the same information as a mapping to a struct, and both are supported.
+- **Prefer `constant` to `immutable`.** If the value is known when you write the contract, a `constant` is inlined and supported.
+- **Keep verified logic out of proxies.** RatSOL verifies the implementation contract's own code; the proxy pattern itself, which needs `delegatecall`, is outside the subset.
+- **Check early.** Run `ratsol spec check` and `ratsol verify` while the contract is small. An `UNSUPPORTED` result comes back fast, before any proof search.

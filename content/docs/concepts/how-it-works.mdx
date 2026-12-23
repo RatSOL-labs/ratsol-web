@@ -1,0 +1,112 @@
+RatSOL turns one question, "does this contract meet this specification?", into a theorem in Lean 4, and reports `PROVED` only when the Lean kernel has checked a proof of it. This page follows a contract through every step, and says which part of the work is trusted and which part is checked.
+
+## The pipeline at a glance
+
+```text
+  Contract.sol ─┐
+                │   one solc 0.8.39 invocation (standard JSON, via IR, cancun)
+                ▼
+   AST · irOptimized Yul · storageLayout · methodIdentifiers · bytecode · metadata
+                │
+                ▼                                   Contract.spec
+   ┌──────────────────────── Lean core (ratsol-core) ───────────┴──────────┐
+   │ 1. check the input: compiler, settings, subset                        │
+   │ 2. cross-check storage layout and selectors against solc              │
+   │ 3. parse the Yul text, and print it back to check the parse           │
+   │ 4. translate the specification into one statement per function        │
+   │ 5. generate verification conditions by symbolic execution             │
+   │ 6. close them with tactics and the SMT solver, reconstructing proofs  │
+   │ 7. if a goal fails: build a counterexample and replay it              │
+   │ 8. relate the bytecode to the verified Yul (bytecode validation)      │
+   │ 9. the Lean kernel checks the theorem; the axioms are checked         │
+   └───────────────────────────────────────────────────────────────────────┘
+                │
+                ▼
+   PROVED · DISPROVED · UNKNOWN · UNSUPPORTED · ERROR   (report, or JSON)
+```
+
+The `ratsol` command, written in Rust, does steps that decide nothing about what is proved: it finds and checks the pinned `solc`, runs it once, starts the Lean core, and prints the result. Everything from step 1 onwards happens in Lean.
+
+## One compilation
+
+RatSOL compiles your source with the official `solc` 0.8.39 binary, once, through standard JSON, with the via-IR pipeline and EVM version `cancun`. That single run yields everything the rest of the pipeline needs: the AST, the optimized Yul (`irOptimized`), the storage layout, the function selectors, the creation and runtime bytecode, and the metadata.
+
+Taking all of it from one run matters. The Yul that is verified and the bytecode whose hashes are reported come from the same compilation, so a report cannot pair a proof about one build with the bytecode of another. See [Compiler settings](/docs/solidity/compiler-settings) for the exact options.
+
+### Why Yul, and why `irOptimized`
+
+RatSOL does not verify your Solidity source directly. It verifies the Yul that `solc` produced from it, and specifically `irOptimized`: the Yul that `solc` assembles into bytecode, after its own optimizer has run.
+
+That choice has three consequences:
+
+- What is proved is what `solc` actually did with your code, including its ABI decoding, its overflow checks and its dispatcher. A bug in how `solc` lowers Solidity to Yul is caught, because the proof is about the lowered code.
+- RatSOL never needs its own Solidity semantics, and never replaces `solc`.
+- Yul is small and has a formal semantics in Lean ([EVMYulLean](https://github.com/RatSOL-labs/EVMYulLean)), which a proof can run on.
+
+The last gap, from Yul to bytecode, is closed by [bytecode validation](#bytecode-validation).
+
+## Inside the Lean core
+
+### Checking the input
+
+The core first checks that what it was given can be verified at all. `solc` must have reported no errors. The metadata must record `solc` 0.8.39, via IR, for Cancun. Every declaration and every piece of Yul must be in the [supported subset](/docs/solidity/supported-subset). The specification must check against the contract's interface. If any of this fails, the result is `ERROR` or `UNSUPPORTED`, with the reason, and no proof is attempted.
+
+### Storage layout and selectors
+
+A theorem names storage slots and function selectors as numbers. If one of those numbers were wrong, the theorem could still hold, about a slot nobody writes or calldata that calls another function. RatSOL keeps them honest in three layers:
+
+1. **The rule in Lean.** Solidity's storage layout rule (declaration order, packing value types while they fit, a slot of its own for each mapping) and the ABI's selector rule are written in Lean. The layout is proved to keep variables apart.
+2. **The cross-check.** For every compilation, the layout Lean computes from the AST is compared with `solc`'s `storageLayout`, and the selector Lean computes for each function and getter with `solc`'s `methodIdentifiers`. Any difference is an error.
+3. **Getter lemmas.** For each `public` variable, a theorem proved for this compilation runs its getter on the whole dispatcher and shows that it returns the value at the slot the proofs use. A wrong layout would make that theorem fail. See [Trusted computing base](/docs/concepts/trusted-computing-base#getter-lemmas-for-public-variables).
+
+### Reading the Yul
+
+The Yul text from `solc` is lexed and parsed in Lean into a syntax tree, then printed back and compared with the original, ignoring only comments and whitespace. A parser that dropped, added, reordered or regrouped code fails that round trip. The runtime object is then lowered to the abstract syntax of the semantics.
+
+The parser is written with structural recursion, so the kernel can run it: the theorem that "the code the proof is about is what this text parses to" is checked by the kernel evaluating the parser, not by trusting compiled code. Input outside what the parser supports is an error, never a partial result.
+
+### Translating the specification
+
+The specification is parsed, its names are resolved against the contract's interface (state variables through the layout rule, functions through their selectors), and it is translated into one Lean statement per function, plus statements for the [constructor](/docs/specifications/constructors) and each [invariant](/docs/specifications/invariants-and-ghosts). Each function's statement says, for any storage, caller, `msg.value` and well-encoded arguments: if `requires` holds, the call reverts exactly when `reverts_if` holds, and otherwise it ends normally and `ensures` holds. The [Clauses](/docs/specifications/clauses) page states this precisely.
+
+The specification and the Yul are each hashed with SHA-256 inside Lean, and those hashes go into the report.
+
+### Proving
+
+Verification conditions come from symbolic execution of the Yul: a library of lemmas for each opcode, for 256-bit arithmetic, for storage, memory and variables, steps the code forward with symbolic storage, caller, value and arguments, and splits it into paths. What is left on each path is an arithmetic or logical goal.
+
+Those goals are closed by Lean tactics, and where tactics are not enough, by the SMT solver cvc5. RatSOL never takes the solver's word for it. The solver's proof is reconstructed into a Lean proof, which the kernel checks like any other. A mistake in the solver, in the verification condition generator or in a tactic can make a proof fail to check; it cannot make a false theorem pass.
+
+If a goal cannot be closed, the function is left `unknown` and its open goals are reported. You can close them with a Lean proof of your own; see [When a proof is not found](/docs/guides/unknown-results).
+
+### Counterexamples
+
+When the solver finds an assignment that falsifies a goal, RatSOL does not report it straight away. It turns the assignment into a concrete transaction (storage, caller, value, calldata) and runs it on the executable Lean semantics. Only if that replay really breaks the specification is the result `DISPROVED`. A counterexample that does not replay is discarded, and the function stays `unknown`. See [Reading counterexamples](/docs/guides/counterexamples).
+
+### Bytecode validation
+
+For each compilation, RatSOL also proves in Lean that the creation and runtime bytecode `solc` produced, optimizer included, behave as the verified Yul when run on the EVM semantics. When that proof succeeds, the theorem holds of the bytecode itself, and neither `solc` nor the Yul semantics needs to be trusted. See [Bytecode validation](/docs/guides/bytecode-validation).
+
+### The kernel and the axioms
+
+Finally the core writes a Lean file that reads the Yul text and the specification text as string literals and states `Verified interface yul spec`: the code the parser reads from that Yul meets that specification. Nothing from your input becomes Lean code; it stays data. Lean checks the file, and the result is `PROVED` only if:
+
+- Lean exits successfully and reports no error;
+- every function, the constructor (if specified) and every invariant is proved;
+- the theorem depends on the axioms `propext`, `Classical.choice` and `Quot.sound`, and nothing else.
+
+A proof that uses `sorry`, or that relies on native evaluation (`native_decide`, `bv_decide`), never counts as `PROVED`, whatever else it says.
+
+## Why Lean is the trusted core
+
+Everything that decides *what is proved* lives in Lean: reading the Yul, translating the specification, the layout and selector rules, the hashes of the specification and the Yul. Everything that only *produces* a proof, such as the solver, the tactics, an AI agent or a proof file you wrote, is checked by the kernel and does not need to be trusted.
+
+The Rust layer is kept thin on purpose. It passes raw inputs to Lean unchanged and never transforms anything that decides what is proved. Its one remaining job that matters, binding the verified Yul to the reported bytecode, is why both come from a single `solc` invocation, and it stops mattering once the bytecode is validated. The full list is on the [Trusted computing base](/docs/concepts/trusted-computing-base) page.
+
+## Testing the semantics against the EVM
+
+A proof is only as good as the semantics it runs on, so RatSOL tests its semantics against the EVM itself.
+
+The differential test runs 49 small Yul programs on both sides. Each program runs on the Lean semantics, which prints its source, the transaction and the outcome. The same source is compiled with the pinned `solc` and run on the EVM in [Foundry](https://getfoundry.sh) with the same storage, caller, value and calldata. Status, return or revert data and storage must agree exactly. The programs cover the patterns in `solc`'s output: `switch` with and without `default`, loops with `break` and `continue`, `leave`, functions with several return values, arithmetic and bit operations at their edges, packed fields, memory, calldata, storage, transient storage, `keccak256`, the call environment, and `solc`'s `Panic` and `Error(string)` revert data.
+
+This test has found real bugs in the upstream interpreter, all fixed in RatSOL's fork. Every example in [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples) also has Foundry tests whose scenarios are replayed, one for one, on the Lean semantics.

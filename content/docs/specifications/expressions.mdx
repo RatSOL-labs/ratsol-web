@@ -1,0 +1,128 @@
+Clauses are built from expressions. They look like Solidity expressions, with three differences that matter: arithmetic is on mathematical integers and never wraps, `old(…)` reads the state before the call, and there are logical forms Solidity lacks (`==>`, `forall`, `sum`). The full grammar is in the [Specification grammar](/docs/reference/specification-grammar).
+
+## Values
+
+| Form | Meaning | Example |
+|---|---|---|
+| `msg.sender` | The caller | `msg.sender == owner` |
+| `msg.value` | The wei sent with the call | `msg.value != 0` |
+| `block.timestamp`, `block.number` | The block the call is in | `block.timestamp >= unlockAt` |
+| `this` | The contract's own address | `to != this` |
+| `balance(a)` | The ether balance of address `a`, in wei | `balance(this) == old(balance(this)) - amount` |
+| a parameter | The argument passed to the function | `owner == newOwner` |
+| a state variable | Its value (after the call in `ensures`) | `total`, `frozen` |
+| `m[k]`, `m[k1][k2]` | An entry of a mapping, or of a nested mapping | `balances[msg.sender]`, `allowance[a][b]` |
+| `result` | The return value of a function with one unnamed return | `result == owner` |
+| a named return | A return value, by the name in `returns (…)` | `ok`, `amountOut` |
+| a ghost or `define` name | See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts) | `supply` |
+| `type(uintN).max` | The largest value of `uintN` | `type(uint256).max` |
+| `true`, `false`, numbers | Literals; numbers in decimal or `0x` hexadecimal | `0`, `1000`, `0xff` |
+
+Packed state variables are read as their own fields: in `Range`, `low` and `high` share slot 0, and the specification reads each by name. A `bool` is true when its stored byte is not zero.
+
+Mapping keys may be `address`, `uintN`, `bytesN` or `bool`. A value of type `address` or `bytesN` can only be compared with `==` and `!=`; it has no arithmetic.
+
+## Operators
+
+| Operators | Meaning |
+|---|---|
+| `+ - * / %` | Integer arithmetic; on non-negative values `/` and `%` agree with Solidity; dividing by zero gives 0, as in Lean |
+| `< <= > >=` | Integer comparison |
+| `== !=` | Equality, for any two values of the same type |
+| `!`, `&&`, `\|\|` | Logical not, and, or |
+| `==>` | Implication: `a ==> b` is true when `a` is false or `b` is true |
+| `c ? a : b` | `a` when `c` is true, otherwise `b` |
+| `( e )` | Grouping |
+
+Precedence, from tightest to loosest, is listed in the [grammar reference](/docs/reference/specification-grammar#operator-precedence). When in doubt, add parentheses; they never change the meaning of a correct clause.
+
+## Arithmetic never wraps
+
+Every number in a specification is a mathematical integer. `a + b` is the true sum even when it does not fit in 256 bits, and `a - b` can be negative. This is the opposite of `unchecked` Solidity, and it is what lets a specification say that a sum overflows:
+
+```spec
+reverts_if balances[msg.sender] + msg.value > type(uint256).max;
+```
+
+In the contract, the same addition is checked and reverts with `Panic(0x11)` in exactly that case. In the specification, it is a plain comparison.
+
+A consequence: `ensures balances[msg.sender] == old(balances[msg.sender]) - amount;` claims that the balance went down by exactly `amount`. A contract whose subtraction wrapped around, such as `VaultBuggy`, cannot meet it: a stored value is never negative, and the mathematical difference would be.
+
+## old
+
+`old(e)` is the value of `e` before the call. It may appear in `ensures` and `updates`, and it may enclose any expression:
+
+```spec
+ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap));
+```
+
+Inside `old(…)`, every state variable, mapping entry, ghost and `balance(…)` is read before the call. Parameters, `msg.*`, `block.*` and `this` mean the same inside and outside `old`.
+
+`old` is not allowed in `requires` and `reverts_if`, which are already about the state before the call. It is not allowed in a constructor block, where there is no earlier state, or in an invariant, which describes a single state. Nesting `old(old(e))` is an error.
+
+## result and named returns
+
+A function with one unnamed return value refers to it as `result`:
+
+```spec
+function balanceOf(address a) returns (uint256) {
+  reverts_if msg.value != 0;
+  ensures result == balanceOf[a];
+}
+```
+
+A function with several return values names them in its `returns` list, and the clauses use those names. The names need not match the Solidity source; only the types and their order do.
+
+```spec
+function quote(uint256 amountIn) returns (uint256 amountOut, bool capped) {
+  reverts_if msg.value != 0;
+  ensures capped == (amountIn > limit);
+  ensures amountOut == (capped ? limit : amountIn) * rate;
+}
+```
+
+Return values exist only after a call that does not revert, so `result` and named returns may appear only in `ensures` and `updates`. Every statement also says that the returned data is well encoded for the declared types: an `address` return never has high bits set.
+
+## forall
+
+`forall (T x) e` is true when `e` holds for every value `x` of type `T`. `T` may be `uintN`, `address`, `bool` or `bytesN`. It is the usual way to say what happens to the other entries of a mapping:
+
+```spec
+ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+```
+
+The body of a `forall` extends as far to the right as possible: up to the end of the clause, a closing parenthesis, or the `:` and `?` of an enclosing conditional. So the clause above reads as `forall (address a) (a != msg.sender ==> balances[a] == old(balances[a]))`. To put something after a `forall` that is not part of it, wrap the `forall` in parentheses:
+
+```spec
+ensures (forall (address b) balanceOf[b] == old(balanceOf[b])) && totalSupply == old(totalSupply);
+```
+
+There is no `exists`. To say that something is not true of every value, write `!(forall (T x) …)`.
+
+## sum
+
+`sum(m)` is the sum of `m[k]` over every key `k` of a mapping `m` whose values are `uintN`. It is a mathematical integer, so it never overflows, even when the entries together exceed `type(uint256).max`.
+
+```spec
+invariant supply_matches: totalSupply == sum(balanceOf);
+```
+
+`sum` takes a mapping name, not an expression. For a nested mapping, give the outer key: `sum(allowance[owner])` is the sum of every allowance that `owner` has granted. `sum` is most often used through `define` and in invariants; see [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
+
+## Ether balances
+
+`balance(a)` is the ether balance of any address, and `balance(this)` is the contract's own. In `ensures`, it is read after the call, including whatever the call sent or received:
+
+```spec
+function deposit() {
+  ensures balance(this) == old(balance(this)) + msg.value;
+}
+```
+
+For a payable function, `old(balance(this))` is the balance before `msg.value` arrived. When a contract sends ether to an arbitrary address, that address may run code; see [External calls](/docs/specifications/external-calls).
+
+## Types in expressions
+
+Values of `uintN`, `msg.value` and `balance(…)` are integers. Arithmetic and order comparisons take integers and give an integer or a `bool`. `address`, `bytesN` and `bool` values compare only with `==` and `!=`. A clause must be a `bool`; `ensures result;` is fine when `result` is a `bool`, as in the `Token` example.
+
+A clause that mixes types, for example comparing an `address` with a number, is rejected by `ratsol spec check` with the line and column of the mistake.

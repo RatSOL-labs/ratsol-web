@@ -1,0 +1,196 @@
+A contract that calls another contract hands control to code it did not write. The callee can revert, return anything, keep the ether it is sent, and call back into the caller before the first call has finished. RatSOL models all of that. A specification says which callees it knows something about, with `uses`, and every other callee is treated as arbitrary.
+
+## Two kinds of callee
+
+| Callee | Declared with | What RatSOL assumes about it |
+|---|---|---|
+| A contract with a known specification | `uses name: Spec;` | That it meets `Spec` |
+| Any other address | nothing | Nothing: it may do anything the EVM allows |
+
+Calls through an interface (`IERC20(token).transfer(to, amount)`), low-level `call` with or without value, `staticcall`, `transfer` and `send` are all external calls. The [supported subset](/docs/solidity/supported-subset) lists what is still out of reach, such as `delegatecall` and contract creation.
+
+## uses: callees with a specification
+
+`uses name: Spec;` says that the address held in the state variable `name` is a contract that meets the specification `Spec`. `name` must be a state variable of type `address`, or of a contract or interface type.
+
+```spec
+spec Payout {
+  uses token: Token;
+
+  // The owner pays tokens out of this contract's balance.
+  function pay(address to, uint256 amount) {
+    reverts_if msg.value != 0 || msg.sender != owner;
+    reverts_if token.balanceOf[this] < amount;
+    reverts_if to != this && token.balanceOf[to] + amount > type(uint256).max;
+    ensures to != this ==>
+      token.balanceOf[this] == old(token.balanceOf[this]) - amount &&
+      token.balanceOf[to] == old(token.balanceOf[to]) + amount;
+    ensures token == old(token) && owner == old(owner);
+  }
+
+  // …
+}
+```
+
+With `uses`, a specification can read the state of the callee as the callee's own specification names it: `token.balanceOf[this]`, `token.totalSupply`. RatSOL replaces each call to `token` with what the `Token` specification says that function does, and nothing else. A callee whose specification makes no external calls, as `Token`'s does not, cannot call back. That is the *assume-guarantee* pattern: `Payout` is proved under the assumption that `token` behaves as specified, and `Token` is proved, separately, to behave so.
+
+The assumption is about whatever address `token` holds. If some function can set `token`, the assumption covers every address it can be set to, so a function that lets anyone change it makes the assumption as strong as "every contract is a `Token`". Specify such setters with care, usually with a `reverts_if` that limits who may call them.
+
+### Discharged or assumed
+
+Whether the assumption is met depends on what else is in the project:
+
+- **Discharged.** When the same run verifies a contract against `spec/Token.spec` and it is `PROVED`, the assumption is met for that contract. The report says so under the contract's result:
+
+  ```text
+  Uses
+    token: Token  discharged by Token (src/Token.sol), PROVED in this run
+  ```
+
+- **Assumed.** When no contract in the run meets `Token`, for example because the token is deployed by someone else, the assumption stays an assumption. The report lists it under what the result relies on, and the JSON result lists it in `assumptions`:
+
+  ```text
+  Uses
+    token: Token  assumed: no contract in this run is verified against spec/Token.spec
+  ```
+
+An assumed `uses` is not a weakness to hide: it says exactly which outside code the result depends on. Read it as you would read an audit scope.
+
+## Arbitrary callees
+
+Any call to an address not declared with `uses` goes to an arbitrary callee. In the model, such a callee may, in any combination and any number of times:
+
+- revert, or return any data;
+- keep or forward the ether it is sent;
+- call back into any external function of the calling contract, with any arguments and any value, before returning (*reentrancy*);
+- cause other contracts to call the calling contract, so a reentrant call can have any `msg.sender`.
+
+A `PROVED` result holds for all of these behaviours at once. There is no separate reentrancy check: a function that can be exploited by reentering it fails its own specification, and the counterexample shows the reentrant calls.
+
+### What reverts_if means here
+
+A function that calls an arbitrary callee can revert because the callee did, for example through `require(ok)` after a low-level `call`. The specification cannot know when that happens, so for such functions the rule is:
+
+- the call may revert whenever one of its external calls failed;
+- in runs where every external call succeeded, `reverts_if` is exact, as for any other function.
+
+### What ensures can say
+
+`ensures` holds after the whole call, including everything reentrant calls did in the middle of it. A clause such as `ensures balances[msg.sender] == 0;` is only provable if no reentrant call can change `balances[msg.sender]` again, and an arbitrary callee can call `deposit` on its way back. In practice, the properties that survive arbitrary callees are invariants, and clauses about state that no reentrant call can touch. A function block for such a function is often short, and the invariants carry the weight.
+
+## Invariants at call sites
+
+An [invariant](/docs/specifications/invariants-and-ghosts) is assumed at the start of every call. A reentrant call is a call, so the invariant must already hold when the caller hands control to the callee, not only when the caller returns. RatSOL therefore proves each invariant at every external call to an arbitrary callee, at the moment control passes to it, after any ether sent with the call has moved.
+
+This is the formal version of the checks-effects-interactions rule: finish updating your own state, so that the invariant holds, before you call out.
+
+## Worked example: an ether vault
+
+`EtherVault` keeps a balance per address and sends ether back on withdrawal:
+
+```solidity
+// SPDX-License-Identifier: Apache-2.0
+pragma solidity 0.8.39;
+
+contract EtherVault {
+    mapping(address => uint256) public balances;
+
+    function deposit() external payable {
+        balances[msg.sender] += msg.value;
+    }
+
+    function withdrawAll() external {
+        uint256 amount = balances[msg.sender];
+        balances[msg.sender] = 0;
+        (bool ok, ) = msg.sender.call{value: amount}("");
+        require(ok);
+    }
+}
+```
+
+Its specification states one invariant, that the vault always holds at least as much ether as it owes:
+
+```spec
+spec EtherVault {
+  invariant solvent: balance(this) >= sum(balances);
+
+  function deposit() {
+    reverts_if balances[msg.sender] + msg.value > type(uint256).max;
+    ensures balances[msg.sender] == old(balances[msg.sender]) + msg.value;
+    ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+  }
+
+  // Sends the caller's balance to the caller, an arbitrary address.
+  function withdrawAll() {
+    reverts_if msg.value != 0;
+  }
+
+  function balances(address a) returns (uint256) {
+    reverts_if msg.value != 0;
+    ensures result == balances[a];
+    ensures forall (address b) balances[b] == old(balances[b]);
+  }
+}
+```
+
+`deposit` makes no external call, so its block is exact. `withdrawAll` calls `msg.sender`, an arbitrary callee, so its block says only when it reverts for a callee that accepts the ether; `solvent` is what protects the other depositors.
+
+### The bug
+
+Now suppose `withdrawAll` sends before it updates the balance:
+
+```solidity
+function withdrawAll() external {
+    uint256 amount = balances[msg.sender];
+    (bool ok, ) = msg.sender.call{value: amount}("");
+    require(ok);
+    balances[msg.sender] = 0;
+}
+```
+
+```bash
+ratsol verify src/EtherVault.sol --json
+```
+
+The result is `DISPROVED`. The counterexample, replayed on the Lean interpreter, starts from a vault holding 2 wei for two depositors, and has the first depositor's contract call `withdrawAll` again from inside the transfer:
+
+```json
+{
+  "violation": "invariant",
+  "clause": { "text": "solvent: balance(this) >= sum(balances)", "file": "spec/EtherVault.spec", "line": 2 },
+  "caller": "0x…1000",
+  "value": "0",
+  "arguments": [],
+  "storageBefore": [
+    { "variable": "balances[0x…1000]", "slot": "…", "value": "1" },
+    { "variable": "balances[0x…2000]", "slot": "…", "value": "1" }
+  ],
+  "calls": [
+    {
+      "to": "0x…1000",
+      "value": "1",
+      "data": "0x",
+      "reentered": [{ "function": "withdrawAll()", "caller": "0x…1000", "value": "0" }],
+      "outcome": { "kind": "return", "data": "0x" }
+    }
+  ],
+  "storageAfter": [
+    { "variable": "balances[0x…1000]", "slot": "…", "value": "0" },
+    { "variable": "balances[0x…2000]", "slot": "…", "value": "1" }
+  ],
+  "outcome": { "kind": "return", "data": "0x" },
+  "replayed": true
+}
+```
+
+The inner `withdrawAll` sees the old balance of 1 and sends it a second time. Afterwards the vault holds 0 wei and owes 1 to the second depositor. The report also gives a second counterexample for the same invariant at the call site: when control passes to the callee, the vault has already sent 1 wei but still owes 2.
+
+### The fix
+
+The version at the top of this example sets the balance to zero before the call. At the call site, the vault has sent `amount` and owes `amount` less, so `solvent` holds, and every reentrant call starts from a state where it holds. The result is `PROVED`, for every callee.
+
+## What is not covered
+
+- **`delegatecall`, contract creation and proxies** are outside the [supported subset](/docs/solidity/supported-subset); a contract that uses them is `UNSUPPORTED`.
+- **Gas.** A callee can use up the gas it is given, and the model treats that as the call failing. Claims about out-of-gas behaviour are never made; see [Assumptions and limits](/docs/concepts/assumptions).
+- **Read-only reentrancy into other contracts.** RatSOL proves properties of the contract it verifies. If a third contract reads this one's state in the middle of a call, what it sees is that contract's concern, and its own specification's.

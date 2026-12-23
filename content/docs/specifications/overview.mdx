@@ -1,0 +1,158 @@
+A specification says what each public function of a contract must do. RatSOL proves that the code `solc` produces for the contract does exactly that, for every caller, every argument and every storage the model covers. The specification is the one part of a result you have to read yourself: RatSOL proves the code matches it, not that it says what you meant.
+
+The language reads like Solidity. It has no statements, only clauses: conditions on the state before a call, on when the call reverts, and on the state after it.
+
+## Where specifications live
+
+Each contract has its own file, `spec/<Contract>.spec`, next to `src/` in your project:
+
+```text
+my-project/
+├── foundry.toml
+├── ratsol.toml        (optional)
+├── ratsol.lock        (written by ratsol spec approve)
+├── src/
+│   └── Owner.sol
+└── spec/
+    └── Owner.spec
+```
+
+`ratsol verify src/Owner.sol` looks for `spec/Owner.spec` when you do not pass `--spec`. In a Foundry project, `ratsol verify` with no arguments verifies every contract that has a specification. See [Foundry projects](/docs/guides/foundry) and [Configuration](/docs/reference/configuration) to change the folder or name files differently.
+
+## A first specification
+
+This is the specification of the `Owner` example, unchanged from [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples):
+
+```spec
+spec Owner {
+  // Only the owner sets the owner, and setOwner is not payable.
+  function setOwner(address newOwner) {
+    reverts_if msg.value != 0 || msg.sender != owner;
+    ensures owner == newOwner;
+  }
+
+  // The getter of the public variable: it returns the owner and changes nothing.
+  function owner() returns (address) {
+    reverts_if msg.value != 0;
+    ensures result == owner;
+    ensures owner == old(owner);
+  }
+}
+```
+
+The contract it describes:
+
+```solidity
+contract Owner {
+    address public owner;
+
+    constructor() {
+        owner = msg.sender;
+    }
+
+    function setOwner(address newOwner) external {
+        require(msg.sender == owner);
+        owner = newOwner;
+    }
+}
+```
+
+## The parts of a file
+
+A file holds one `spec` block, named after its contract: `spec Owner { … }`. When the contract being verified has another name, RatSOL prints a warning and goes on. That is how a mutant such as `OwnerBuggy` is checked against the specification of `Owner`.
+
+Inside the block, in any order:
+
+| Item | Purpose | Page |
+|---|---|---|
+| `function f(…) { … }` | What a call to `f` does | [Clauses](/docs/specifications/clauses) |
+| `receive() { … }`, `fallback() { … }` | What a plain ether transfer, or a call with no matching selector, does | below |
+| `constructor(…) { … }` | What deployment does | [Constructors](/docs/specifications/constructors) |
+| `invariant name: e;` | A property of every reachable state | [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts) |
+| `define name = e;` | A value computed from storage | [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts) |
+| `ghost int name = 0;` | A value the specification keeps across transactions | [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts) |
+| `uses name: Spec;` | What the contract at an address it calls is assumed to do | [External calls](/docs/specifications/external-calls) |
+
+Comments are written as in Solidity, with `//` and `/* … */`.
+
+## Every function, exactly once
+
+A specification must cover every function the contract's dispatcher selects, and each of them exactly once. That includes the getters `solc` generates for `public` state variables: `address public owner` gives the contract an `owner()` function, so the specification needs an `owner()` block.
+
+A function is named by its Solidity name and parameter types, so overloads are told apart: `transfer(address,uint256)` and `transfer(address)` are two functions and need two blocks.
+
+These are errors, reported before anything is proved:
+
+- a selected function with no block;
+- a block for a function the contract does not have;
+- two blocks for one function;
+- parameter types that do not match the contract's.
+
+The rule is deliberately strict. A specification that forgot a function would otherwise be met by a contract whose forgotten function does anything at all, and an empty specification would be met by every contract.
+
+<Note>
+
+The type in `returns (T)` is not compared with the contract's. A wrong type changes what the statement says about the return data: the proof then fails, or proves something weaker than you meant. Copy return types from the contract.
+
+</Note>
+
+## receive and fallback
+
+`receive()` and `fallback()` blocks take no parameters. They follow the same rule as functions: a contract with a `receive` function needs a `receive()` block, one with a `fallback` function needs a `fallback()` block, and a block for a function the contract does not have is an error. For the `Receiver` example:
+
+```spec
+receive() {
+  reverts_if received + msg.value > type(uint256).max;
+  ensures received == old(received) + msg.value;
+  ensures fallbackCalls == old(fallbackCalls);
+}
+
+fallback() {
+  reverts_if msg.value != 0 || fallbackCalls + 1 > type(uint256).max;
+  ensures fallbackCalls == old(fallbackCalls) + 1;
+  ensures received == old(received);
+}
+```
+
+A call with calldata shorter than four bytes, or with a selector the dispatcher does not know, goes to `fallback`. When the contract has neither function, RatSOL proves on its own that such calls revert; you do not write anything for them.
+
+## What a specification means
+
+RatSOL translates a specification into one Lean statement per function. For a function `f`, the statement says:
+
+> For any storage, any caller, any `msg.value`, any block values and any arguments of the declared types, if the `requires` clauses and the invariants hold before the call, then the call reverts exactly when one of the `reverts_if` conditions holds. If it does not revert, it returns a value of the declared type, the `ensures` clauses hold of the storage before and after the call, and the invariants still hold.
+
+Three properties of that sentence matter in practice:
+
+- **It is about all inputs at once.** It is not a test with chosen values. A `PROVED` result covers every input the model covers, including ones nobody thought to try. The limits of the model are on [Assumptions and limits](/docs/concepts/assumptions).
+- **Calldata is well encoded.** The statement is about calls whose arguments are valid values of their types. Calls with short calldata, an unknown selector or a dirty argument (an `address` with high bits set) are covered by separate statements that RatSOL proves for every contract: such calls revert, or go to `fallback`.
+- **Anything you do not mention is unconstrained.** If an `ensures` clause does not say that a variable keeps its value, the statement allows it to change. Say what stays the same; see [Clauses](/docs/specifications/clauses#saying-what-does-not-change).
+
+For a contract with a mapping, each statement also assumes that keccak256 gives different keys different storage slots. The report lists this assumption; see [Assumptions and limits](/docs/concepts/assumptions).
+
+The translation is written in Lean, as definitions the Lean kernel can evaluate, so the statement RatSOL proves is the one your file says and not a version produced by a separate tool. See [How RatSOL works](/docs/concepts/how-it-works).
+
+## The specification hash
+
+Every report names the specification it was checked against by the SHA-256 of the file's bytes, computed in Lean. Any change to the file, a comment included, changes the hash. The hash is also what [approval](/docs/specifications/approval) records: a result is tied to one exact text.
+
+## Checking a specification without proving it
+
+`ratsol spec check` parses a specification, resolves every name against the contract's interface and checks the rules above, without running a proof. It is quick, so run it while you write:
+
+```bash
+ratsol spec check spec/Owner.spec
+```
+
+```text
+spec/Owner.spec: ok (Owner, 2 functions)
+sha256 …
+```
+
+A mistake is reported with its line and column:
+
+```text
+spec/Owner.spec:4:39: error: unknown name `ownr`; state variables of Owner: owner
+```
+
+To start a specification for an existing contract, `ratsol spec new <Contract>` writes a skeleton with one block per selected function. Then fill in the clauses described in [Clauses](/docs/specifications/clauses).

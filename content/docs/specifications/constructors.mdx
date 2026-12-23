@@ -1,0 +1,55 @@
+A constructor runs once, when the contract is deployed, and it decides the first state every later call starts from. A `constructor` block specifies it, and it is where every [invariant](/docs/specifications/invariants-and-ghosts) begins.
+
+## The constructor block
+
+A `constructor` block has the constructor's parameters, and `reverts_if` and `ensures` clauses with the same meaning as in a function block:
+
+```spec
+constructor(uint256 initialSupply) {
+  reverts_if msg.value != 0;
+  ensures totalSupply == initialSupply;
+  ensures balanceOf[msg.sender] == initialSupply;
+  ensures forall (address a) a != msg.sender ==> balanceOf[a] == 0;
+}
+```
+
+That is the constructor of the `Token` example:
+
+```solidity
+constructor(uint256 supply) {
+    totalSupply = supply;
+    balanceOf[msg.sender] = supply;
+}
+```
+
+Parameter names in the specification need not match the source; their types and order must. A specification has at most one `constructor` block, and it may have one even when the contract declares no constructor (Solidity then supplies an empty one).
+
+## What is different from a function
+
+- **No `old(…)`.** There is no state before deployment to refer to. Storage starts at zero: every state variable is zero, `false` or the zero address, and every mapping entry is zero. An `ensures` clause states the values after the constructor directly.
+- **No `result`.** A constructor returns the contract's code, not a value.
+- **No `requires` and no `updates`.** A constructor block cannot assume anything about its inputs, and ghost variables get their initial values from their declarations.
+- **`msg.sender` is the deployer** and `this` is the address of the new contract. `balance(this)` is at least `msg.value`: ether can be sent to an address before code is deployed there.
+
+The constructor's arguments are assumed to be well encoded, as a function's are. A constructor that is not `payable` reverts when deployed with ether, so, as for functions, `reverts_if msg.value != 0;` belongs in the block.
+
+## Invariants start at deployment
+
+An invariant is proved by induction: it holds after the constructor, and every call keeps it. The first step is always proved, whether or not the specification has a `constructor` block:
+
+- **With a block**, RatSOL proves the block's clauses and every invariant, for every argument, deployer and value.
+- **Without a block**, the constructor is not specified: nothing is claimed about what it does. Every invariant is still proved to hold after it, because otherwise the invariant would be assumed about states the contract never promised.
+
+For `Token`, the invariant `totalSupply == sum(balanceOf)` holds after the constructor because exactly one balance holds `initialSupply` and every other is zero. For `Range`, `low <= high` holds because the constructor sets both to `start`.
+
+If an invariant does not hold after the constructor, the result is `DISPROVED` with a counterexample that names the constructor arguments and the deployer. A common cause is an invariant that depends on the arguments: `invariant positive_cap: cap > 0;` fails for `Tally`, whose constructor accepts a `cap_` of zero. Either the constructor should reject it, or the invariant is not one.
+
+## Which code is proved
+
+A function's statement is about the runtime code, the code stored at the contract's address. A constructor's statement is about the creation code: the part of `solc`'s Yul that runs once, writes the initial storage and returns the runtime code. Both come from the same `solc` run.
+
+With [bytecode validation](/docs/guides/bytecode-validation), the creation bytecode is proved equivalent to the verified creation Yul, as the runtime bytecode is to the runtime Yul. The report shows the two results separately.
+
+## What the constructor block does not cover
+
+The constructor's statement covers one deployment, on an address with empty storage. It does not show that the contract you are calling was deployed with the arguments you expect, or by whom. That is a fact about the chain: compare the runtime bytecode hash in the report with the code at the address, and read the deployment transaction.
