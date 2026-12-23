@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 import { CATEGORIES, ENTRIES, type Category, type ExploreEntry, sourceUrl } from "@/lib/explore";
 import { ExternalLink } from "./ExternalLink";
 
@@ -14,9 +14,11 @@ function matches(entry: ExploreEntry, query: string) {
     entry.summary,
     ...entry.categories,
     ...entry.mutants,
+    ...entry.extras,
     entry.source,
     entry.spec,
     `ratsol-examples/${entry.source}`,
+    `ratsol-examples/${entry.spec}`,
   ]
     .join(" ")
     .toLowerCase();
@@ -36,16 +38,14 @@ export function ExploreIndex() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
   const searchId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const counts = useMemo(() => {
-    const c: Record<Filter, number> = { All: ENTRIES.length } as Record<Filter, number>;
-    for (const cat of CATEGORIES) c[cat] = ENTRIES.filter((e) => e.categories.includes(cat)).length;
-    return c;
-  }, []);
+  // Counts follow the search, so a use case with nothing matching says 0 and cannot be picked.
+  const found = ENTRIES.filter((e) => matches(e, query.trim()));
+  const counts = { All: found.length } as Record<Filter, number>;
+  for (const cat of CATEGORIES) counts[cat] = found.filter((e) => e.categories.includes(cat)).length;
 
-  const shown = ENTRIES.filter(
-    (e) => (filter === "All" || e.categories.includes(filter)) && matches(e, query.trim()),
-  );
+  const shown = found.filter((e) => filter === "All" || e.categories.includes(filter));
 
   return (
     <div className="ex">
@@ -59,6 +59,7 @@ export function ExploreIndex() {
         </svg>
         <input
           id={searchId}
+          ref={inputRef}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -75,7 +76,7 @@ export function ExploreIndex() {
             type="button"
             className="ex-chip"
             aria-pressed={filter === f}
-            disabled={counts[f] === 0}
+            disabled={counts[f] === 0 && filter !== f}
             onClick={() => setFilter(f)}
           >
             {f} <span className="ex-chip-count">{counts[f]}</span>
@@ -84,7 +85,7 @@ export function ExploreIndex() {
       </div>
 
       <p className="sr-only" aria-live="polite">
-        {plural(shown.length, "contract")} shown
+        {plural(shown.length, "contract")} shown{filter === "All" ? "" : ` under ${filter}`}
       </p>
 
       {shown.length > 0 ? (
@@ -105,13 +106,19 @@ export function ExploreIndex() {
               <p className="ex-summary">{e.summary}</p>
               <p className="ex-meta">
                 {[plural(e.functions, "function"), ...e.extras].map((part, i) => (
-                  <span key={part}>
+                  <Fragment key={part}>
                     {i > 0 && ", "}
-                    {part}
-                  </span>
+                    <span>{part}</span>
+                  </Fragment>
                 ))}
                 {" · "}
-                <span>{plural(e.mutants.length, "mutant")} rejected</span>
+                rejects{" "}
+                {e.mutants.map((m, i) => (
+                  <Fragment key={m}>
+                    {i > 0 && ", "}
+                    <span>{m}</span>
+                  </Fragment>
+                ))}
               </p>
               <div className="ex-card-foot">
                 <ExternalLink href={sourceUrl(e.source)} className="ex-path">
@@ -135,9 +142,10 @@ export function ExploreIndex() {
             onClick={() => {
               setQuery("");
               setFilter("All");
+              inputRef.current?.focus();
             }}
           >
-            Clear the search
+            Clear the search and filter
           </button>
         </div>
       )}

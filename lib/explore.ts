@@ -43,7 +43,7 @@ export const ENTRIES: ExploreEntry[] = [
   {
     name: "Vault",
     summary:
-      "Each address deposits ether and withdraws only its own balance: the accounting under a staking pool or a lending market.",
+      "Each address deposits ether into its own ledger balance and can debit only that balance: the accounting under a staking pool or a lending market.",
     categories: ["DeFi", "Staking"],
     functions: 3,
     extras: [],
@@ -55,7 +55,7 @@ export const ENTRIES: ExploreEntry[] = [
   {
     name: "Tally",
     summary:
-      "A count per address and a running total, each addition capped. The shape of a per-call spending limit for an agent.",
+      "A count per address and a running total, each addition clamped to a cap: more than the cap counts as the cap. The shape of a per-call cap on what an agent is credited.",
     categories: ["AI Agent"],
     functions: 4,
     extras: [],

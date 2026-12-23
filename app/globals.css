@@ -695,14 +695,14 @@ code, pre, kbd { font-family: var(--font-mono); }
   font-size: var(--text-lg);
   color: var(--color-ink);
   background: color-mix(in oklch, var(--color-paper) 60%, white);
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--color-neutral);
   border-radius: var(--radius-xs);
   padding: var(--space-sm) var(--space-sm) var(--space-sm) calc(var(--space-sm) * 2 + 1.25rem);
   transition: border-color var(--dur-micro) var(--ease-out);
 }
 .ex-search input::placeholder { color: var(--color-neutral); }
 @media (max-width: 480px) { .ex-search input { font-size: var(--text-base); } }
-.ex-search input:hover { border-color: var(--color-muted); }
+.ex-search input:hover { border-color: var(--color-ink); }
 .ex-search input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-color: var(--color-ink); }
 .ex-search-icon {
   position: absolute;
@@ -728,7 +728,7 @@ code, pre, kbd { font-family: var(--font-mono); }
   letter-spacing: 0.04em;
   color: var(--color-ink);
   background: none;
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) solid var(--color-neutral);
   border-radius: var(--radius-xs);
   padding: var(--space-3xs) var(--space-sm);
   cursor: pointer;
@@ -738,7 +738,8 @@ code, pre, kbd { font-family: var(--font-mono); }
 .ex-chip:hover:not(:disabled) { border-color: var(--color-ink); }
 .ex-chip[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
 .ex-chip[aria-pressed="true"] .ex-chip-count { color: var(--color-paper-3); }
-.ex-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.ex-chip:disabled { color: var(--color-neutral); border-color: var(--color-rule-soft); cursor: not-allowed; }
+.ex-chip:disabled .ex-chip-count { color: var(--color-neutral); }
 
 .ex-grid {
   list-style: none;
@@ -751,6 +752,7 @@ code, pre, kbd { font-family: var(--font-mono); }
 .ex-card {
   display: grid;
   grid-template-rows: auto auto 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-xs);
   padding: var(--space-md);
   background: color-mix(in oklch, var(--color-paper) 55%, white);
@@ -779,7 +781,8 @@ code, pre, kbd { font-family: var(--font-mono); }
 /* The whole card is the target for the name's link */
 .ex-card { position: relative; }
 .ex-name a::after { content: ""; position: absolute; inset: 0; }
-.ex-card-foot a { position: relative; z-index: 1; }
+.ex-card-foot a, .ex-meta { position: relative; z-index: 1; }
+.ex-card:has(.ex-name a:focus-visible) { border-color: var(--color-focus); }
 
 .ex-summary { font-size: var(--text-base); line-height: 1.5; color: var(--color-ink); }
 .ex-meta { font-size: var(--text-sm); color: var(--color-muted); font-style: italic; }

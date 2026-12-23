@@ -6,7 +6,7 @@ import { SUBMIT_URL } from "@/lib/explore";
 export const metadata: Metadata = {
   title: "Explore",
   description:
-    "Every contract RatSOL has proved, with its specification, the mutants it rejects, and its source.",
+    "The contracts RatSOL has proved, starting with the examples: each with its specification, the mutants it rejects, and its source.",
 };
 
 export default function ExplorePage() {
@@ -16,7 +16,8 @@ export default function ExplorePage() {
       <p className="ex-lede">
         Every contract here is <strong>PROVED</strong> against its specification, and each
         specification rejects at least one buggy copy of its contract. For now the catalogue holds
-        the examples, small on purpose: a use case says where a contract&rsquo;s pattern is used.
+        the five proved examples, small on purpose: a use case says where a contract&rsquo;s pattern
+        is used.
       </p>
 
       <ExternalLink href={SUBMIT_URL} className="ex-submit">
