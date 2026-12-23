@@ -1,4 +1,4 @@
-A Foundry project needs no special layout. Put each contract's specification in `spec/`, run `ratsol verify` from the project root, and RatSOL verifies every contract that has one. It reads `foundry.toml` for the things it shares with `forge`, such as the source directory, the remappings and the optimizer settings, so the Yul it proves is the Yul your build produces.
+A Foundry project needs no special layout. Put each contract's specification in `spec/`, run `ratsol verify` from the project root, and RatSOL verifies every contract that has one. To set an existing project up in one step, run `ratsol init` at its root: it adds the pinned compiler settings to `foundry.toml`, writes `ratsol.toml`, creates `spec/` and `proofs/`, and ignores `.ratsol/` (see [`ratsol init`](/docs/reference/cli#ratsol-init)). It reads `foundry.toml` for the things it shares with `forge`, such as the source directory, the remappings and the optimizer settings, so the Yul it proves is the Yul your build produces.
 
 ## Project mode
 
@@ -44,7 +44,7 @@ The specification then defaults to `spec/Vault.spec`. Give `--spec` to use anoth
 | `ratsol.lock` | The approved specifications, written by `ratsol spec approve` (see [Approving a specification](/docs/specifications/approval)) |
 | `.ratsol/cache/` | Proofs kept between runs (see [Incremental verification](/docs/guides/incremental-verification)) |
 
-Commit `spec/`, `proofs/`, `ratsol.toml` and `ratsol.lock`. Add `.ratsol/` to `.gitignore`.
+Commit `spec/`, `proofs/`, `ratsol.toml` and `ratsol.lock`. Add `.ratsol/` to `.gitignore`; `ratsol init` does it for you.
 
 `ratsol spec new` writes a first specification for a contract, with every function its dispatcher selects and a `// TODO` in place of each clause:
 

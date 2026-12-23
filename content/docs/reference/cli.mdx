@@ -3,6 +3,7 @@ This page lists every `ratsol` command and option. The guides explain when to us
 ## Synopsis
 
 ```synopsis
+ratsol init [<dir>] [--example]
 ratsol verify [<source.sol>] [options]
 ratsol spec new <Contract> [--source <file>]
 ratsol spec check [<spec>...]
@@ -28,6 +29,60 @@ These work with every command.
 | `-v`, `--verbose` | Also print each step: compiling, checking, proving each function, validating bytecode |
 | `--version` | Print the version of `ratsol`, and exit |
 | `-h`, `--help` | Print help for the command, and exit |
+
+## ratsol init
+
+```bash
+ratsol init                      # the working directory
+ratsol init hello --example      # a new directory, with the Owner example in it
+```
+
+Sets a directory up as a RatSOL project. `<dir>` defaults to the working directory and is created if it does not exist. In order, it:
+
+1. **`foundry.toml`**: writes one if there is none, with the pinned settings (`solc_version = "0.8.39"`, `via_ir = true`, `evm_version = "cancun"`), the optimizer on with 200 runs, and `src`, `out` and `libs`, and creates `src/`. If there is one, it adds to `[profile.default]` only the pinned settings that are missing, and the optimizer on with 200 runs if neither `optimizer` nor `optimizer_runs` is set. It never changes a setting that is there: a value RatSOL rejects gives a warning, and `ratsol verify` gives `ERROR` until you change it.
+2. **`ratsol.toml`**: writes a short one with `[project]` (`src`, from `foundry.toml`, `spec` and `proofs`). Every key has a default; see [Configuration](/docs/reference/configuration).
+3. **`spec/` and `proofs/`**: creates them, each with an empty `.gitkeep` while it is empty, so Git keeps the directory.
+4. **`.gitignore`**: adds `.ratsol/`, where the proof cache lives, unless a line already ignores it.
+5. With **`--example`**: writes `src/Owner.sol` and `spec/Owner.spec`, the [Owner example](/docs/examples/owner), so `ratsol verify` has something to prove at once.
+6. Lists each contract in the source directory that has no specification, with the `ratsol spec new` command that starts one.
+
+It never overwrites a file: one that exists is left as it is and listed as `exists`. It does not write `ratsol.lock`, since approving a specification is a person's decision (see [Approving a specification](/docs/specifications/approval)), and it does not run `git init` or install libraries.
+
+```text
+created  hello/foundry.toml    solc 0.8.39, via IR, EVM cancun, optimizer on (200 runs)
+created  hello/ratsol.toml
+created  hello/src/Owner.sol
+created  hello/spec/Owner.spec
+created  hello/proofs/.gitkeep
+created  hello/.gitignore      .ratsol/
+
+Next: cd hello && ratsol verify
+```
+
+The result:
+
+```tree
+hello/
+├── .gitignore
+├── foundry.toml
+├── ratsol.toml
+├── proofs/
+│   └── .gitkeep
+├── spec/
+│   └── Owner.spec
+└── src/
+    └── Owner.sol
+```
+
+In an existing project whose `foundry.toml` sets a value RatSOL rejects:
+
+```text
+warning: foundry.toml sets via_ir = false; ratsol verify needs via_ir = true and gives ERROR until it is changed
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--example` | off | Also write the Owner example's contract and specification |
 
 ## ratsol verify
 

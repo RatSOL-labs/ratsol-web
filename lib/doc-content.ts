@@ -7,6 +7,7 @@ export const DOC_CONTENT: Record<string, () => Promise<{ default: MDXContent }>>
   "getting-started/quickstart": () => import("@/content/docs/getting-started/quickstart.mdx"),
   "getting-started/first-specification": () => import("@/content/docs/getting-started/first-specification.mdx"),
   "concepts/how-it-works": () => import("@/content/docs/concepts/how-it-works.mdx"),
+  "concepts/under-the-hood": () => import("@/content/docs/concepts/under-the-hood.mdx"),
   "concepts/verdicts": () => import("@/content/docs/concepts/verdicts.mdx"),
   "concepts/trusted-computing-base": () => import("@/content/docs/concepts/trusted-computing-base.mdx"),
   "concepts/assumptions": () => import("@/content/docs/concepts/assumptions.mdx"),
@@ -39,6 +40,7 @@ export const DOC_CONTENT: Record<string, () => Promise<{ default: MDXContent }>>
   "examples/token": () => import("@/content/docs/examples/token.mdx"),
   "examples/range": () => import("@/content/docs/examples/range.mdx"),
   "project/roadmap": () => import("@/content/docs/project/roadmap.mdx"),
+  "project/troubleshooting": () => import("@/content/docs/project/troubleshooting.mdx"),
   "project/faq": () => import("@/content/docs/project/faq.mdx"),
   "project/glossary": () => import("@/content/docs/project/glossary.mdx"),
 };

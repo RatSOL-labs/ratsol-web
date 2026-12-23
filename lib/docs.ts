@@ -51,6 +51,11 @@ export const DOCS: DocSection[] = [
         description: "From Solidity source to a theorem the Lean kernel accepts.",
       },
       {
+        slug: "concepts/under-the-hood",
+        title: "Under the hood",
+        description: "What ratsol verify runs, step by step, and every file it reads and writes.",
+      },
+      {
         slug: "concepts/verdicts",
         title: "Verdicts",
         description: "What PROVED, DISPROVED, UNKNOWN, UNSUPPORTED and ERROR each claim.",
@@ -239,6 +244,11 @@ export const DOCS: DocSection[] = [
         slug: "project/roadmap",
         title: "Roadmap and status",
         description: "The four milestones, all delivered, and what comes next.",
+      },
+      {
+        slug: "project/troubleshooting",
+        title: "Troubleshooting",
+        description: "Error messages and warnings, what causes each, and how to fix it.",
       },
       {
         slug: "project/faq",

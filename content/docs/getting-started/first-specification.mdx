@@ -2,14 +2,26 @@ In this tutorial you write a small contract, give it a specification, watch RatS
 
 ## Set up a project
 
-Create a Foundry project and pin the compiler settings RatSOL verifies:
+Create a Foundry project, then let `ratsol init` add what RatSOL needs:
 
 ```bash
 forge init capped
 cd capped
+ratsol init
 ```
 
-Replace `foundry.toml` with:
+```text
+updated  foundry.toml    added solc_version = "0.8.39", via_ir = true, evm_version = "cancun", optimizer = true, optimizer_runs = 200
+created  ratsol.toml
+created  spec/.gitkeep
+created  proofs/.gitkeep
+updated  .gitignore      added .ratsol/
+
+Contracts in src/ without a specification:
+  Counter    ratsol spec new Counter
+```
+
+The `[profile.default]` table of `foundry.toml` now pins the compiler settings RatSOL verifies:
 
 ```toml
 [profile.default]
@@ -18,12 +30,18 @@ out = "out"
 libs = ["lib"]
 solc_version = "0.8.39"
 via_ir = true
+evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
-evm_version = "cancun"
 ```
 
-RatSOL accepts only `solc` 0.8.39, the via-IR pipeline and the Cancun EVM version; the optimizer settings are yours to choose. [Compiler settings](/docs/solidity/compiler-settings) explains why.
+RatSOL accepts only `solc` 0.8.39, the via-IR pipeline and the Cancun EVM version; the optimizer settings are yours to choose. [Compiler settings](/docs/solidity/compiler-settings) explains why. `ratsol init` never changes a setting you already have: if one disagrees, it prints a warning instead (see [`ratsol init`](/docs/reference/cli#ratsol-init)).
+
+This tutorial does not use Foundry's sample contract. Remove it, with its test and script:
+
+```bash
+rm src/Counter.sol test/Counter.t.sol script/Counter.s.sol
+```
 
 ## Write the contract
 
