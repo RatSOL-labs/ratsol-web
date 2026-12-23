@@ -1,5 +1,5 @@
 /**
- * The sources the playground shows, copied from ratsol-examples (commit a848885): each contract in
+ * The sources the playground shows, copied from ratsol-examples (commit 70ad32e): each contract in
  * src/ and its specification in spec/, byte for byte. A mutant is shown as its contract with only
  * the code of src/mutants/<Name>.sol changed, under the contract's own name, so that the changes
  * view shows the bug and nothing else.

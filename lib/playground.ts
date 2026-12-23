@@ -17,11 +17,12 @@ export const TOOLCHAIN = [
 
 /** The stages a run goes through, in order. Shown inactive until verifying in the browser opens. */
 export const PIPELINE = [
-  ["Compile", "One pinned solc run gives the Yul, the storage layout and the selectors."],
+  ["Compile", "One pinned solc run gives the Yul, the bytecode, the storage layout and the selectors."],
   ["Parse", "Lean reads solc’s Yul text into its own syntax tree."],
   ["Translate", "The specification becomes one Lean statement per function."],
   ["Prove", "Symbolic execution searches for a proof, or for a counterexample."],
-  ["Check", "The Lean kernel checks the proof, and the axioms it uses."],
+  ["Bytecode", "The bytecode is proved equivalent to the verified Yul."],
+  ["Check", "The Lean kernel checks every proof, and the axioms each one uses."],
 ] as const;
 
 export type Proved = {
@@ -32,6 +33,8 @@ export type Proved = {
   functions: readonly string[];
   /** An assumption the theorem carries as a hypothesis, if any. */
   assumes?: string;
+  /** The specification's `requires`, which limits the storage the statement covers, if any. */
+  requires?: string;
 };
 
 export type Disproved = {
@@ -250,6 +253,7 @@ export const EXAMPLES: readonly Example[] = [
       theorem: "range_meets",
       href: lean("Range", "VC"),
       functions: ["include(uint128)", "setFrozen(bool)", "low()", "high()", "keeper()", "frozen()"],
+      requires: "low <= high",
     },
     mutants: [
       {

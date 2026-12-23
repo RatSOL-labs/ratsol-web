@@ -742,7 +742,6 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 @media (min-width: 1024px) {
   .pg-bench { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--space-xl); align-items: start; }
-  .pg-side { position: sticky; top: var(--space-md); }
 }
 .pg-desk, .pg-side { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); align-content: start; }
 
@@ -821,6 +820,8 @@ code, pre, kbd { font-family: var(--font-mono); }
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "calt" 0;
 }
+/* Under 16px, iOS zooms into a focused field; touch screens get the larger size */
+@media (pointer: coarse) { .pg-code { --pg-size: 1rem; } }
 .pg-editor { display: grid; grid-template-columns: auto minmax(0, 1fr); overflow: hidden; }
 .pg-gutter {
   overflow: hidden;
@@ -831,6 +832,7 @@ code, pre, kbd { font-family: var(--font-mono); }
   border-right: var(--rule-hair) solid var(--color-rule-soft);
 }
 .pg-gutter span { display: block; }
+.pg-gutter > div { will-change: transform; }
 .pg-editor textarea {
   font: inherit;
   line-height: inherit;
@@ -937,6 +939,7 @@ code, pre, kbd { font-family: var(--font-mono); }
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3xs) var(--space-xs);
+  font-size: var(--text-sm);
 }
 .pg-fns li::before { content: "✓ "; color: var(--color-verdigris); font-size: var(--text-xs); }
 .pg-clause {
@@ -967,7 +970,6 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .pg-facts dt { color: var(--color-muted); font-style: italic; }
 .pg-facts dd { margin: 0; overflow-wrap: anywhere; }
-.pg-hash code { white-space: nowrap; }
 
 /* The pipeline: the stages a run will report, set as a ruled list */
 .pg-pipeline { display: grid; gap: var(--space-xs); }

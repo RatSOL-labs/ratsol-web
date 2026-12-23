@@ -204,7 +204,7 @@ export function Playground() {
         </section>
 
         <aside className="pg-side" aria-label="Verdict">
-          <div className="pg-verdict-wrap" aria-live="polite">
+          <div aria-live="polite">
             {current.source === "contract" && <ProvedCard example={example} verdict={example.verdict} />}
             {current.source === "mutant" && (
               <DisprovedCard example={example} file={current.mutant.file} verdict={current.mutant.verdict} />
@@ -233,21 +233,25 @@ export function Playground() {
 
 /** A plain textarea with a line-number gutter that scrolls with it. */
 function Editor({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  const gutter = useRef<HTMLDivElement>(null);
+  const numbers = useRef<HTMLDivElement>(null);
   const lines = value.split("\n").length;
   return (
     <div className="pg-code pg-editor">
-      <div className="pg-gutter" ref={gutter} aria-hidden="true">
-        {Array.from({ length: lines }, (_, i) => (
-          <span key={i}>{i + 1}</span>
-        ))}
+      <div className="pg-gutter" aria-hidden="true">
+        <div ref={numbers}>
+          {Array.from({ length: lines }, (_, i) => (
+            <span key={i}>{i + 1}</span>
+          ))}
+        </div>
       </div>
       <textarea
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onScroll={(e) => {
-          if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop;
+          // A transform has no scroll limit, so the numbers stay level with the text even where a
+          // horizontal scrollbar makes the textarea shorter than the gutter.
+          if (numbers.current) numbers.current.style.transform = `translateY(${-e.currentTarget.scrollTop}px)`;
         }}
         wrap="off"
         spellCheck={false}
@@ -321,7 +325,13 @@ function ProvedCard({ example, verdict }: { example: Example; verdict: Proved })
       <h3 className="pg-word">PROVED</h3>
       <p className="pg-summary">
         <code>{example.name}</code> meets <code>{example.name}.spec</code>: every function below, for
-        any caller, any <code>msg.value</code>, any arguments and any storage.
+        any caller, any <code>msg.value</code>, any arguments and any storage
+        {verdict.requires ? (
+          <>
+            {" "}in which <code>{verdict.requires}</code>, as the specification requires
+          </>
+        ) : null}
+        .
       </p>
       <ul className="pg-fns">
         {verdict.functions.map((f) => (
@@ -333,6 +343,7 @@ function ProvedCard({ example, verdict }: { example: Example; verdict: Proved })
       <Facts
         items={[
           ["Theorem", <Theorem key="t" name={verdict.theorem} href={verdict.href} />],
+          ["Proved of", "The Yul solc produced for the contract"],
           ...(verdict.assumes ? ([["Assumes", verdict.assumes]] as const) : []),
           ["Axioms", AXIOMS.join(", ")],
           ["Specification", <Hash key="h" hash={example.specHash} />],
@@ -387,8 +398,8 @@ function EditedCard() {
 
 function Hash({ hash }: { hash: string }) {
   return (
-    <span className="pg-hash" title={`SHA-256 ${hash}`}>
-      SHA-256 <code>{hash.slice(0, 12)}…</code>
-    </span>
+    <>
+      SHA-256 <code>{hash}</code>
+    </>
   );
 }

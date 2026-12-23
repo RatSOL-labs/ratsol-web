@@ -25,7 +25,7 @@ export default function PlaygroundPage() {
             browser opens soon.
           </p>
         </div>
-        <Ornament src={ornaments.urn} className="orn-urn" sizes="10rem" eager />
+        <Ornament src={ornaments.urn} className="orn-urn" sizes="10rem" />
       </div>
 
       <Playground />
