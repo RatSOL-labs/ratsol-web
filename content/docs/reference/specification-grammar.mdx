@@ -92,7 +92,7 @@ primary        = number
 mapping-reference = identifier, [ ".", identifier ], { "[", expression, "]" } ;
 ```
 
-An `identifier` in an expression names, in this order of lookup: a parameter or named return value of the enclosing block, the variable bound by an enclosing `forall`, a `ghost` or `define` declared in the file, a `uses` name, or a state variable of the contract. A name that two of these share is an error, so no name ever shadows another.
+An `identifier` in an expression names, in this order of lookup: a parameter or named return value of the enclosing block, the variable bound by an enclosing `forall`, a `ghost` or `define` declared in the file, or a state variable of the contract. A `uses` name is the state variable it declares, not a separate name. A name that two of these share is an error, so no name ever shadows another.
 
 `.identifier` after a `uses` name reads a state variable of the callee's specification (`token.totalSupply`). It is not allowed after any other expression.
 
@@ -169,7 +169,7 @@ block-comment = "/*", { any character }, "*/" ;
 
 These words cannot be used as identifiers:
 
-```text
+```plain
 address    balance     block      bool       bytes1 … bytes32
 constructor define     ensures    fallback   false
 forall     function    ghost      int        invariant

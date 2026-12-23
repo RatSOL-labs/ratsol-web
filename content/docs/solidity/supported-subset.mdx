@@ -1,4 +1,4 @@
-RatSOL verifies ordinary Solidity, but not all of it. This page lists what the contract code may use. Anything outside this list makes the result `UNSUPPORTED`, with the construct named, never a partial proof.
+RatSOL proves contracts written in a defined subset of Solidity. This page lists what the contract code may use. Anything outside this list makes the result `UNSUPPORTED`, with the construct named, never a partial proof.
 
 The subset is checked twice: once on the Solidity declarations in `solc`'s AST, and once on the Yul `solc` produced. Both must be inside it. The specification language has its own limits, described under [Specifications](/docs/specifications/overview).
 

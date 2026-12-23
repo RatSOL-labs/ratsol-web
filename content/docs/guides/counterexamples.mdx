@@ -36,6 +36,8 @@ A specification names the contract it was written for (`spec Vault`). When you p
 ## Reading the report
 
 ```text
+warning: spec/Vault.spec is named Vault, not VaultBuggy; checking it against VaultBuggy's interface
+
 VaultBuggy (src/mutants/VaultBuggy.sol) against spec/Vault.spec: DISPROVED
 
 Functions
@@ -48,10 +50,12 @@ Counterexample for withdraw(uint256), replayed on the Lean interpreter
   caller     0x0000000000000000000000000000000000001000
   value      0
   arguments  amount = 1
-  storage    balances[0x0000000000000000000000000000000000001000] = 0
+  storage    balances[0x…1000] = 0
   outcome    returned normally
-  after      balances[0x0000000000000000000000000000000000001000] = 115792089237316195423570985008687907853269984665640564039457584007913129639935
+  after      balances[0x…1000] = 2^256 - 1
 
+Specification  approval not required (sha256 …)
+Bytecode  skipped: the result is not PROVED
 Compiler  solc 0.8.39+commit.ce47f2c8, via IR, optimizer on (200 runs), EVM version cancun
 
 Hashes
@@ -66,7 +70,7 @@ Read it from the top:
 - **The verdict and the functions.** `deposit()` and the getter meet their clauses. `withdraw(uint256)` does not. A `DISPROVED` contract can have proved functions: the verdict says at least one function was shown to break its specification.
 - **violates.** The clause that fails, with its file and line. Here it is a `reverts_if`: the specification says a call with `balances[msg.sender] < amount` reverts.
 - **caller, value, arguments.** The transaction. RatSOL picks small, readable values when it can: here the caller has a balance of 0 and withdraws 1.
-- **storage.** The storage before the call, by variable name. Only the variables the call reads or the clause mentions are listed. Every other slot is 0.
+- **storage.** The storage before the call, by variable name, with addresses shortened to their last four digits. Only the variables the call reads or the clause mentions are listed. Every other slot is 0.
 - **outcome and after.** What the contract did: it returned normally, and the caller's balance wrapped around to `2^256 - 1`.
 
 So the bug is not only that the call should have reverted. It also gives the caller almost unlimited credit. Fixing the code, by putting the `require` back, makes the result `PROVED`.

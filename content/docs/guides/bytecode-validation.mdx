@@ -52,12 +52,14 @@ Bytecode  validated: creation and runtime bytecode are equivalent to the verifie
 In JSON, it is the `bytecode` object of the result, with a status for the whole and for each of `creation` and `runtime`:
 
 ```json
-"bytecode": {
-  "status": "validated",
-  "creation": "validated",
-  "runtime": "validated",
-  "theorem": "RatsolVerify.bytecodeValidated",
-  "reason": null
+{
+  "bytecode": {
+    "status": "validated",
+    "creation": "validated",
+    "runtime": "validated",
+    "theorem": "RatsolVerify.bytecodeValidated",
+    "reason": null
+  }
 }
 ```
 
@@ -66,17 +68,19 @@ In JSON, it is the `bytecode` object of the result, with a status for the whole 
 A contract can be `PROVED` with its bytecode `not-validated`. The proof about the Yul still holds; only the step to bytecode is unchecked for this compilation. The report says so, gives the reason, and adds to "This result relies on, without proof" the three components that are then trusted: the Yul semantics, `solc`'s Yul-to-bytecode step, and the binding of the Yul to the bytecode.
 
 ```text
-Bytecode  not validated (runtime): the equivalence proof did not close at a jump the
-          optimizer introduced; the result holds of the verified Yul
+Bytecode  not-validated (runtime): the equivalence proof did not close at a jump the
+          optimizer introduced
 ```
 
 ```json
-"bytecode": {
-  "status": "not-validated",
-  "creation": "validated",
-  "runtime": "not-validated",
-  "theorem": null,
-  "reason": "the equivalence proof did not close at a jump the optimizer introduced"
+{
+  "bytecode": {
+    "status": "not-validated",
+    "creation": "validated",
+    "runtime": "not-validated",
+    "theorem": null,
+    "reason": "the equivalence proof did not close at a jump the optimizer introduced"
+  }
 }
 ```
 

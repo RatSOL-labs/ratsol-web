@@ -74,7 +74,7 @@ A ghost that a function does not update keeps its value. `updates` applies only 
 
 For a function with clauses `requires R`, `reverts_if V₁ … Vₙ`, `ensures E₁ … Eₘ` and invariants `I`, the statement RatSOL proves reads:
 
-```text
+```plain
 R ∧ I  (before the call)
   ⟹  ( call reverts  ⟺  V₁ ∨ … ∨ Vₙ )
      ∧ ( call does not revert  ⟹  E₁ ∧ … ∧ Eₘ ∧ I (after the call) )

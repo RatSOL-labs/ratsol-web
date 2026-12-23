@@ -15,7 +15,7 @@ ratsol spec approve spec/Vault.spec
 `ratsol spec approve` shows the specification and, in a git repository, its diff since the last approved version. It then asks you to confirm, and records the file's SHA-256 in `ratsol.lock`, with your name (git's `user.name`, or `--by <name>`) and the time:
 
 ```text
-spec/Vault.spec  (sha256 …)
+spec/Vault.spec (sha256 …)
 Changes since the version alice approved on 2026-12-02:
 
    function withdraw(uint256 amount) {
@@ -52,7 +52,7 @@ unapproved  spec/Range.spec   never approved
 | `approved` | The file's hash is the one in `ratsol.lock` |
 | `changed` | The file was approved once, and its hash has changed since |
 | `unapproved` | The file has never been approved |
-| `not-required` | Approval is not required in this project; results do not check it |
+| `not-required` | In a `ratsol verify` result only: approval is not required and the project has no `ratsol.lock` |
 
 The same state appears in every `ratsol verify` report and in the `specification.approval` field of the [JSON output](/docs/reference/json-output).
 
@@ -96,10 +96,10 @@ When approval is required, `ratsol verify` still verifies a changed or unapprove
 
 Approval records who approved which text, but `ratsol.lock` is a file in the repository, and anyone who can push can edit it. Make the review rule explicit. On GitHub, a `CODEOWNERS` file makes the right people's review required for both:
 
-```text
+```codeowners
 # .github/CODEOWNERS
-/spec/       @your-org/spec-reviewers
-/ratsol.lock @your-org/spec-reviewers
+/spec/       @your-org/spec-owners
+/ratsol.lock @your-org/spec-owners
 ```
 
 Pair it with branch protection that requires code owners' review, and keep `ratsol spec approve` out of any automation that an agent can trigger.

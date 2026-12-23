@@ -89,7 +89,7 @@ The specification's approval status says whether a person approved this exact te
 | `approved` | Its SHA-256 is recorded in `ratsol.lock` |
 | `changed` | It was approved once, but its text has changed since |
 | `unapproved` | It has never been approved |
-| `not-required` | The project does not require approval |
+| `not-required` | Approval is not required, and the project has no `ratsol.lock` |
 
 Approval does not change the verdict: a proof against an unapproved specification is still a proof. It changes the exit code when approval is required. See [Approving a specification](/docs/specifications/approval).
 

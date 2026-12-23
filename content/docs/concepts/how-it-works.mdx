@@ -2,7 +2,7 @@ RatSOL turns one question, "does this contract meet this specification?", into a
 
 ## The pipeline at a glance
 
-```text
+```diagram
   Contract.sol ─┐
                 │   one solc 0.8.39 invocation (standard JSON, via IR, cancun)
                 ▼
@@ -40,7 +40,7 @@ RatSOL does not verify your Solidity source directly. It verifies the Yul that `
 That choice has three consequences:
 
 - What is proved is what `solc` actually did with your code, including its ABI decoding, its overflow checks and its dispatcher. A bug in how `solc` lowers Solidity to Yul is caught, because the proof is about the lowered code.
-- RatSOL never needs its own Solidity semantics, and never replaces `solc`.
+- RatSOL needs no semantics of Solidity itself: the proof rests on a formal semantics of Yul, which is far smaller.
 - Yul is small and has a formal semantics in Lean ([EVMYulLean](https://github.com/RatSOL-labs/EVMYulLean)), which a proof can run on.
 
 The last gap, from Yul to bytecode, is closed by [bytecode validation](#bytecode-validation).
@@ -67,7 +67,7 @@ The parser is written with structural recursion, so the kernel can run it: the t
 
 ### Translating the specification
 
-The specification is parsed, its names are resolved against the contract's interface (state variables through the layout rule, functions through their selectors), and it is translated into one Lean statement per function, plus statements for the [constructor](/docs/specifications/constructors) and each [invariant](/docs/specifications/invariants-and-ghosts). Each function's statement says, for any storage, caller, `msg.value` and well-encoded arguments: if `requires` holds, the call reverts exactly when `reverts_if` holds, and otherwise it ends normally and `ensures` holds. The [Clauses](/docs/specifications/clauses) page states this precisely.
+The specification is parsed, its names are resolved against the contract's interface (state variables through the layout rule, functions through their selectors), and it is translated into one Lean statement per function, plus statements for the [constructor](/docs/specifications/constructors) and each [invariant](/docs/specifications/invariants-and-ghosts). Each function's statement says, for any storage, caller, `msg.value` and well-encoded arguments: if `requires` and the invariants hold, the call reverts exactly when `reverts_if` holds, and otherwise it ends normally, `ensures` holds and the invariants still hold. The [Clauses](/docs/specifications/clauses) page states this precisely.
 
 The specification and the Yul are each hashed with SHA-256 inside Lean, and those hashes go into the report.
 
@@ -109,4 +109,4 @@ A proof is only as good as the semantics it runs on, so RatSOL tests its semanti
 
 The differential test runs 49 small Yul programs on both sides. Each program runs on the Lean semantics, which prints its source, the transaction and the outcome. The same source is compiled with the pinned `solc` and run on the EVM in [Foundry](https://getfoundry.sh) with the same storage, caller, value and calldata. Status, return or revert data and storage must agree exactly. The programs cover the patterns in `solc`'s output: `switch` with and without `default`, loops with `break` and `continue`, `leave`, functions with several return values, arithmetic and bit operations at their edges, packed fields, memory, calldata, storage, transient storage, `keccak256`, the call environment, and `solc`'s `Panic` and `Error(string)` revert data.
 
-This test has found real bugs in the upstream interpreter, all fixed in RatSOL's fork. Every example in [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples) also has Foundry tests whose scenarios are replayed, one for one, on the Lean semantics.
+This test has found real bugs in the interpreter, all fixed in RatSOL's fork. Every example in [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples) also has Foundry tests whose scenarios are replayed, one for one, on the Lean semantics.

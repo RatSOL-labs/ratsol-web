@@ -10,7 +10,7 @@ Not to use RatSOL. You write specifications in a language close to Solidity, and
 
 ## Do I have to change my contract?
 
-No. Specifications live in separate `.spec` files, and RatSOL verifies the code `solc` produces from your source as it is. You may need to change the compiler settings: RatSOL requires `solc` 0.8.39 with the via-IR pipeline and the Cancun EVM version. See [Compiler settings](/docs/solidity/compiler-settings).
+No. Specifications live in separate `.spec` files, and RatSOL proves the code `solc` produces from your source. You may need to change the compiler settings: RatSOL requires `solc` 0.8.39 with the via-IR pipeline and the Cancun EVM version. See [Compiler settings](/docs/solidity/compiler-settings).
 
 ## Why Lean?
 
@@ -54,8 +54,8 @@ It depends on the contract. The Owner example takes about 9 seconds and up to 2.
 
 ## Is there a hosted version or an MCP server?
 
-Not yet. An [MCP server](/mcp), a [Playground](/playground) and an [Explore](/explore) catalogue are coming soon. Until then, RatSOL runs on your machine or in your CI, and agents use its JSON output. See [Roadmap and status](/docs/project/roadmap).
+The [MCP server](/mcp), the [Playground](/playground) and the [Explore](/explore) catalogue are released with milestone 4 and open on this site one by one; each is marked *soon* until it does. Until then, RatSOL runs on your machine or in your CI, and agents use its JSON output. An online web IDE comes after them. See [Roadmap and status](/docs/project/roadmap).
 
-## Under what license is RatSOL released?
+## Under what licence is RatSOL released?
 
 Apache-2.0, as is the EVMYulLean fork it builds on.

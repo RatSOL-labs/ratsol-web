@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -74,6 +76,8 @@ The job fails when `ratsol verify` exits with a code other than 0: a contract th
 
 ## Step by step
 
+**Check out.** A Foundry project keeps its libraries in `lib/` as git submodules, and the remappings point there, so check them out too. Without them, imports do not resolve and the result is `ERROR`.
+
 **Install.** RatSOL needs Rust to build the `ratsol` command and [elan](https://github.com/leanprover/elan) to build the Lean core. `ratsol setup` fetches the Lean core that matches the command's version and builds it, and downloads `solc` 0.8.39 and cvc5, checking each against its published checksum. Pin the version with `--tag`, and use the same version in the cache key, so an upgrade is a change you make on purpose.
 
 **Cache the toolchain.** Building the Lean core is the slow part of the setup. Caching `~/.ratsol`, the `ratsol` binary and `~/.elan` under a key that names the version makes later runs start in seconds. `ratsol setup` checks what it finds and redoes only what is missing, so a stale cache cannot leave a wrong toolchain in place.
@@ -99,7 +103,7 @@ Use `require` everywhere if you prefer pull requests to fail early. Use `skip` o
 
 `--require-approval` makes the run fail when a specification's hash is not the one recorded in `ratsol.lock`. A pull request that edits a specification therefore fails until someone who owns it runs `ratsol spec approve` and commits the updated `ratsol.lock`. That person's review is the point. To make sure it happens, give the specifications code owners:
 
-```text
+```codeowners
 /spec/        @your-org/spec-owners
 /ratsol.lock  @your-org/spec-owners
 ```
@@ -108,7 +112,7 @@ With branch protection that requires code owner review, no one can change what i
 
 ## Memory and time
 
-Each contract is proved by its own Lean process. Owner, the smallest example, proves in about 9 seconds and uses up to 2.3 GB of memory, and larger contracts need more. Plan for 4 GB or more per parallel job, and set `--jobs` (or `verify.jobs` in `ratsol.toml`) to what the runner's memory allows. A proof that runs out of memory ends `UNKNOWN`, which fails the job without saying anything about the contract.
+Each contract is proved by its own Lean process. Owner, the smallest example, proves in about 9 seconds and uses up to 2.3 GB of memory, and larger contracts need more. Plan for 4 GB or more per parallel job, and set `--jobs` (or `verify.jobs` in `ratsol.toml`) to what the runner's memory allows. A Lean process that runs out of memory ends `ERROR`, which fails the job without saying anything about the contract.
 
 The first run on a project proves everything and takes longest. Later runs, with the cache restored, prove only what changed. Set `timeout-minutes` for the first run, and `--timeout` (per contract) for the slowest contract you have.
 

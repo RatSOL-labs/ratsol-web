@@ -31,7 +31,7 @@ If the agent concludes that the specification itself is wrong, for example becau
 
 - `ok`: `true` exactly when the exit code is 0. This is the loop's stopping condition.
 - `summary`: the number of contracts with each verdict, for a quick account of progress.
-- `results`: one entry per contract, with its `status`, its `reason`, and for each function its `status`, its open `goals` and its `counterexample`.
+- `results`: one entry per contract, with its `status`, its `reason` (for `UNSUPPORTED` and `ERROR`), and for each function its `status`, its open `goals` and its `counterexample`. The `constructor` and each entry of `invariants` have the same three fields.
 
 ```bash
 ratsol verify --json > ratsol.json
@@ -48,7 +48,7 @@ Each entry also carries `specification.approval`. When it is `changed` or `unapp
 
 Put the rules where the agent reads them, such as `AGENTS.md` or `CLAUDE.md` at the root of the repository. A block to start from:
 
-```text
+```markdown
 ## Formal verification with RatSOL
 
 - The specifications in spec/ and the file ratsol.lock belong to people. Never edit them,
@@ -94,6 +94,6 @@ An agent may find that a specification is wrong, too weak to be useful, or too s
 
 A good proposal shows the diff, the counterexample or open goal that prompted it, and in a sentence what the change allows that the old specification did not. The person reviews it, edits it if needed, and approves it with `ratsol spec approve`. Only then does the agent continue.
 
-## An MCP server is coming
+## The MCP server
 
-Today an agent uses RatSOL through the command line and its JSON output, which works with any agent that can run a shell command. An [MCP server](/mcp) is on its way, so that agents in any MCP client can verify a contract, read counterexamples and try again without a shell. It is not available yet.
+An agent uses RatSOL through the command line and its JSON output, which works with any agent that can run a shell command. The [MCP server](/mcp), released with milestone 4, lets agents in any MCP client verify a contract, read counterexamples and try again without a shell. It opens on this site soon; until then, use the command line.

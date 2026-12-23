@@ -144,6 +144,8 @@ The mutant's:
 One character changes, and `_min` becomes `max`. An addition above the cap now credits all of `x`. The bug lives in an internal function that no test calls directly. The specification still catches it, because it states what `add` must do:
 
 ```text
+warning: spec/Tally.spec is named Tally, not TallyBuggy; checking it against TallyBuggy's interface
+
 TallyBuggy (src/mutants/TallyBuggy.sol) against spec/Tally.spec: DISPROVED
 
 Functions

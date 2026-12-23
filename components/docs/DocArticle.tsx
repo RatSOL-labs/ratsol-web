@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DOC_CONTENT } from "@/lib/doc-content";
 import { docHref, findDoc } from "@/lib/docs";
 import { Toc } from "./Toc";
 
@@ -7,7 +8,9 @@ export async function DocArticle({ slug }: { slug: string }) {
   const found = findDoc(slug);
   if (!found) return null;
   const { page, prev, next } = found;
-  const { default: Content } = await page.load();
+  const load = DOC_CONTENT[slug];
+  if (!load) throw new Error(`No content for the documentation page "${slug}"`);
+  const { default: Content } = await load();
 
   return (
     <article className="doc">
@@ -20,7 +23,7 @@ export async function DocArticle({ slug }: { slug: string }) {
         <div className="doc-body">
           <Content />
         </div>
-        <Toc />
+        <Toc key={slug} />
       </div>
       <nav className="doc-pager" aria-label="Previous and next pages">
         {prev ? (

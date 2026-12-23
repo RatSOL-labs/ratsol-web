@@ -2,7 +2,7 @@ RatSOL reads its settings from three places: `ratsol.toml` at the project root, 
 
 ## ratsol.toml
 
-`ratsol.toml` sits at the project root, which is the first directory, from the current one upwards, that holds a `ratsol.toml` or a `foundry.toml`. Paths in it are relative to the project root. A complete file, with every key at its default:
+`ratsol.toml` sits at the project root, which is the first directory, from the current one upwards, that holds a `ratsol.toml` or a `foundry.toml`. Paths in it are relative to the project root. A complete file, with every key. The values are the defaults, except the `[[contract]]` entry, which is an example, and `require_approval`, which is `true` by default only once `ratsol.lock` exists:
 
 ```toml
 [project]
@@ -64,7 +64,7 @@ Each entry names one contract to verify. When the file has at least one entry, p
 
 ## foundry.toml
 
-RatSOL never writes `foundry.toml`. It reads `src`, `remappings` (and `remappings.txt`), `libs`, `optimizer` and `optimizer_runs` from the profile Foundry would use, and checks that `solc_version`, `via_ir` and `evm_version`, if set, are `0.8.39`, `true` and `"cancun"`. Any other value makes the result `ERROR`. [Compiler settings](/docs/solidity/compiler-settings) explains why these are pinned.
+RatSOL never writes `foundry.toml`. It reads `src`, `remappings` (and `remappings.txt`), `libs`, `optimizer` and `optimizer_runs` from the profile Foundry would use, and checks that `solc_version`, if set, is `0.8.39`, that `via_ir` is `true` and that `evm_version` is `"cancun"`. Any other value makes the result `ERROR`, and so does leaving `via_ir` or `evm_version` unset, since Foundry then builds with the legacy pipeline or another EVM version. [Compiler settings](/docs/solidity/compiler-settings) explains why these are pinned.
 
 ## ratsol.lock
 

@@ -9,7 +9,7 @@
 
 ## The envelope
 
-Every run prints one object, whether it verified one contract or a whole project:
+Every run prints one object, whether it verified one contract or a whole project. For the five examples in project mode, with each result cut down to two of its fields:
 
 ```json
 {
@@ -17,7 +17,13 @@ Every run prints one object, whether it verified one contract or a whole project
   "ratsol": { "version": "1.0.0", "core": "…" },
   "ok": true,
   "summary": { "PROVED": 5, "DISPROVED": 0, "UNKNOWN": 0, "UNSUPPORTED": 0, "ERROR": 0 },
-  "results": []
+  "results": [
+    { "contract": { "name": "Owner", "source": "src/Owner.sol" }, "status": "PROVED" },
+    { "contract": { "name": "Range", "source": "src/Range.sol" }, "status": "PROVED" },
+    { "contract": { "name": "Tally", "source": "src/Tally.sol" }, "status": "PROVED" },
+    { "contract": { "name": "Token", "source": "src/Token.sol" }, "status": "PROVED" },
+    { "contract": { "name": "Vault", "source": "src/Vault.sol" }, "status": "PROVED" }
+  ]
 }
 ```
 
@@ -36,7 +42,7 @@ Every run prints one object, whether it verified one contract or a whole project
 |---|---|---|
 | `contract` | object or `null` | `name`, and `source`, the source unit as `solc` named it. `null` if it could not be determined |
 | `status` | string | `PROVED`, `DISPROVED`, `UNKNOWN`, `UNSUPPORTED` or `ERROR` (see [Verdicts](/docs/concepts/verdicts)) |
-| `reason` | string or `null` | Why the status is not `PROVED`, for a person to read. `null` exactly when it is `PROVED` |
+| `reason` | string or `null` | For an `UNSUPPORTED` or `ERROR` result, what is outside the subset or what went wrong, for a person to read. `null` for every other status: a `DISPROVED` or `UNKNOWN` result explains itself in its functions, constructor and invariants |
 | `specification` | object | The specification and its approval (below) |
 | `compiler` | object or `null` | `version` (such as `0.8.39+commit.ce47f2c8`), `viaIR`, `optimizer` (`enabled`, `runs`) and `evmVersion`, as `solc` recorded them in the metadata |
 | `hashes` | object | `specification` and `yul` (SHA-256), `creationBytecode` and `runtimeBytecode` (keccak256). Each is `null` if its input could not be read |
@@ -44,6 +50,7 @@ Every run prints one object, whether it verified one contract or a whole project
 | `functions` | array | One entry per function of the specification, in the order written (below) |
 | `constructor` | object or `null` | The constructor's result, with the same `status`, `goals`, `error` and `counterexample` fields as a function. `null` when the specification has no constructor block |
 | `invariants` | array | One entry per invariant: `name`, `status`, `goals`, `error`, `counterexample` |
+| `uses` | array | One entry per `uses` declaration of the specification, saying whether its assumption was discharged in this run (below) |
 | `bytecode` | object | Whether the bytecode was validated (below) |
 | `trusted` | array | What the result relies on without proof (below) |
 | `assumptions` | array | The assumptions of the model the result is stated under (below) |
@@ -80,6 +87,30 @@ Every run prints one object, whether it verified one contract or a whole project
 | `error` | string or `null` | The error the proof stopped with, if any, such as running out of heartbeats or time |
 | `counterexample` | object or `null` | For a `disproved` function, the call that breaks the specification (below) |
 
+### uses
+
+| Field | Type | Meaning |
+|---|---|---|
+| `name` | string | The state variable the declaration names, such as `token` |
+| `spec` | string | The specification it is assumed to meet, such as `Token` |
+| `status` | string | `discharged` when a contract verified against that specification in the same run is `PROVED`; `assumed` otherwise |
+| `dischargedBy` | object or `null` | `name` and `source` of that contract, when `discharged` |
+
+A `discharged` declaration adds nothing to `assumptions`. An `assumed` one is also listed there, with the `id` `uses:<name>`. See [External calls](/docs/specifications/external-calls#discharged-or-assumed).
+
+```json
+{
+  "uses": [
+    {
+      "name": "token",
+      "spec": "Token",
+      "status": "discharged",
+      "dischargedBy": { "name": "Token", "source": "src/Token.sol" }
+    }
+  ]
+}
+```
+
 ### bytecode
 
 | Field | Type | Meaning |
@@ -94,7 +125,7 @@ See [Bytecode validation](/docs/guides/bytecode-validation) for what a validated
 
 ### trusted and assumptions
 
-Both are arrays of objects with an `id`, stable across versions, and a `text` for a person to read. `trusted` lists the parts the result relies on without proof (see [Trusted computing base](/docs/concepts/trusted-computing-base)). `assumptions` lists the assumptions of the model (see [Assumptions and limits](/docs/concepts/assumptions)).
+Both are arrays of objects with an `id`, stable across versions, and a `text` for a person to read, which the text report prints as it is. `trusted` lists the parts the result relies on without proof (see [Trusted computing base](/docs/concepts/trusted-computing-base)). `assumptions` lists the assumptions of the model (see [Assumptions and limits](/docs/concepts/assumptions)).
 
 | `id` | In | When |
 |---|---|---|
@@ -124,15 +155,15 @@ Both are arrays of objects with an `id`, stable across versions, and a `text` fo
 | `value` | string | `msg.value`, in wei |
 | `arguments` | array | `name`, `type` and `value` of each argument |
 | `block` | object | `timestamp` and `number` |
-| `storageBefore` | array | `variable` (such as `balances[0x…]`), `slot` and `value`, for each slot the call reads or the clause mentions. Every other slot is 0 |
+| `storageBefore` | array | `variable` (such as `balances[0x…1000]`, with the address written in full), `slot` and `value`, for each slot the call reads or the clause mentions. Every other slot is 0 |
 | `storageAfter` | array | The same slots after the call. Empty when the call reverted |
 | `outcome` | object | `kind`, `return` or `revert`, and `data`, the return or revert data in hexadecimal |
-| `calls` | array | Each external call the contract made: `target`, `value`, `data`, the result RatSOL chose for it (`success`, `returnData`), and `reentered`, the calls the callee made back into the contract, in the same form as a counterexample's call |
+| `calls` | array | Each external call the contract made: `target`, `value`, `data`, the result RatSOL chose for it (`success`, `returnData`), and `reentered`, the calls the callee made back into the contract before returning. Each reentrant call has `signature`, `caller`, `value`, `arguments`, `outcome` and its own `calls` |
 | `replayed` | boolean | Always `true`: RatSOL reports a counterexample only after replaying it on the Lean interpreter |
 
 ## A PROVED result
 
-`ratsol verify src/Owner.sol --json`, from the examples. Timings in these examples are illustrative.
+`ratsol verify src/Owner.sol --json`, from the examples, in a copy where alice has approved the specifications with `ratsol spec approve`. Timings in these examples are illustrative.
 
 ```json
 {
@@ -193,6 +224,7 @@ Both are arrays of objects with an `id`, stable across versions, and a `text` fo
       ],
       "constructor": null,
       "invariants": [],
+      "uses": [],
       "bytecode": {
         "status": "validated",
         "creation": "validated",
@@ -201,16 +233,16 @@ Both are arrays of objects with an `id`, stable across versions, and a `text` fo
         "reason": null
       },
       "trusted": [
-        { "id": "specification", "text": "The specification says what is wanted: a person reviews it." },
-        { "id": "evm-semantics", "text": "The EVM semantics in Lean (RatSOL-labs/EVMYulLean, Cancun)." },
-        { "id": "spec-translation", "text": "The parser and translation of specifications in Lean." },
-        { "id": "abi-layout", "text": "The ABI encoding and storage layout rules in Lean, except for public variables, which getter lemmas cover." },
-        { "id": "lean-kernel", "text": "The Lean kernel and the axioms propext, Classical.choice and Quot.sound." },
-        { "id": "core-report", "text": "The Lean core reports the theorem it checked and the hashes of what it checked." }
+        { "id": "specification", "text": "the specification spec/Owner.spec, which a person must review" },
+        { "id": "evm-semantics", "text": "the EVM semantics in Lean (RatSOL-labs/EVMYulLean, Cancun)" },
+        { "id": "spec-translation", "text": "the specification parser and translation in Lean" },
+        { "id": "abi-layout", "text": "the ABI encoding and storage layout rules in Lean, except for public variables, which getter lemmas cover" },
+        { "id": "lean-kernel", "text": "the Lean kernel and the axioms propext, Classical.choice and Quot.sound" },
+        { "id": "core-report", "text": "the Lean core's report of the theorem it checked and the hashes it prints" }
       ],
       "assumptions": [
-        { "id": "no-out-of-gas", "text": "Nothing is claimed about calls that run out of gas." },
-        { "id": "cancun", "text": "The EVM follows the Cancun rules." }
+        { "id": "no-out-of-gas", "text": "the call does not run out of gas: nothing is claimed about calls that do" },
+        { "id": "cancun", "text": "the EVM follows the Cancun rules: nothing is claimed about later forks" }
       ],
       "durationMs": 9120
     }
@@ -232,7 +264,7 @@ Both are arrays of objects with an `id`, stable across versions, and a `text` fo
     {
       "contract": { "name": "VaultBuggy", "source": "src/mutants/VaultBuggy.sol" },
       "status": "DISPROVED",
-      "reason": "withdraw(uint256) does not meet spec/Vault.spec:19: the call ends normally although reverts_if holds.",
+      "reason": null,
       "specification": {
         "path": "spec/Vault.spec",
         "sha256": "…",
@@ -310,21 +342,29 @@ Both are arrays of objects with an `id`, stable across versions, and a `text` fo
       ],
       "constructor": null,
       "invariants": [],
+      "uses": [],
       "bytecode": {
         "status": "skipped",
         "creation": "skipped",
         "runtime": "skipped",
         "theorem": null,
-        "reason": "The result is not PROVED."
+        "reason": "the result is not PROVED"
       },
       "trusted": [
         { "id": "specification", "text": "…" },
-        { "id": "evm-semantics", "text": "…" }
+        { "id": "evm-semantics", "text": "…" },
+        { "id": "spec-translation", "text": "…" },
+        { "id": "abi-layout", "text": "…" },
+        { "id": "lean-kernel", "text": "…" },
+        { "id": "core-report", "text": "…" },
+        { "id": "yul-semantics", "text": "…" },
+        { "id": "solc-yul-to-bytecode", "text": "…" },
+        { "id": "single-solc-run", "text": "…" }
       ],
       "assumptions": [
-        { "id": "keccak256-injective", "text": "keccak256 gives different mapping keys different storage slots." },
-        { "id": "no-out-of-gas", "text": "Nothing is claimed about calls that run out of gas." },
-        { "id": "cancun", "text": "The EVM follows the Cancun rules." }
+        { "id": "keccak256-injective", "text": "keccak256 gives different mapping keys different storage slots" },
+        { "id": "no-out-of-gas", "text": "the call does not run out of gas: nothing is claimed about calls that do" },
+        { "id": "cancun", "text": "the EVM follows the Cancun rules: nothing is claimed about later forks" }
       ],
       "durationMs": 12800
     }
@@ -333,6 +373,70 @@ Both are arrays of objects with an `id`, stable across versions, and a `text` fo
 ```
 
 `theorem.axioms` is reported for a result that is not `PROVED` too, because Lean ran. It says which axioms the attempt used, not that anything was proved.
+
+## The text report
+
+Without `--json`, `ratsol verify` prints the same results as a report: one block per contract, in the order of `results`. Each part comes from a field of the result, and a part that does not apply is left out.
+
+| Part | What it shows | Field |
+|---|---|---|
+| First line | `<Contract> (<source>) against <spec>: <STATUS>` | `contract`, `specification.path`, `status` |
+| `Functions` | One line per function: its status and signature, and `(reused)` when its proof came from the cache | `functions` |
+| `Constructor` | `Constructor  proved`, or another status, when the specification has a constructor block | `constructor` |
+| `Invariants` | One line per invariant: its status and name | `invariants` |
+| `Uses` | One line per `uses` declaration: `discharged by` the contract that met it, or `assumed` and why | `uses` |
+| The reason | For `UNSUPPORTED` and `ERROR`, the reason, indented, and nothing else | `reason` |
+| `Counterexample for <signature>, replayed on the Lean interpreter` | For each disproved function, constructor or invariant: `violates`, `caller`, `value`, `arguments`, `storage` (before the call), `outcome` and `after` (the storage after it, left out when the call reverted) | `counterexample` |
+| `Open goals` | For each unknown function, the goals in Lean syntax with the clause they come from, and the `ratsol proof new` command for it | `goals`, `error` |
+| `Specification` | The approval status and the SHA-256: `approved by alice on 2026-12-20`, `changed since alice approved it on 2026-12-02`, `unapproved` or `approval not required`, then `(sha256 …)` | `specification` |
+| `Theorem`, `Axioms` | For a `PROVED` result, the theorem the kernel checked and its axioms | `theorem` |
+| `Bytecode` | The bytecode status, with the part not validated in brackets, then what was validated or the reason | `bytecode` |
+| `Compiler` | The `solc` version and settings | `compiler` |
+| `Hashes` | The four hashes | `hashes` |
+| `This result relies on, without proof:` | For a `PROVED` result, the `text` of each entry of `trusted`, then of `assumptions` | `trusted`, `assumptions` |
+
+A `PROVED` result with a constructor block and an invariant:
+
+```text
+Token (src/Token.sol) against spec/Token.spec: PROVED
+
+Functions
+  proved    transfer(address,uint256)
+  proved    balanceOf(address)
+  proved    totalSupply()
+
+Constructor  proved
+
+Invariants
+  proved    supply_matches
+
+Specification  approved by alice on 2026-12-20 (sha256 …)
+Theorem   RatsolVerify.contractVerified
+Axioms    propext, Classical.choice, Quot.sound
+Bytecode  validated: creation and runtime bytecode are equivalent to the verified Yul
+Compiler  solc 0.8.39+commit.ce47f2c8, via IR, optimizer on (200 runs), EVM version cancun
+
+Hashes
+  specification      sha256    …
+  Yul (irOptimized)  sha256    …
+  creation bytecode  keccak256 …
+  runtime bytecode   keccak256 …
+
+This result relies on, without proof:
+  - the specification spec/Token.spec, which a person must review
+  - the EVM semantics in Lean (RatSOL-labs/EVMYulLean, Cancun)
+  - the specification parser and translation in Lean
+  - the ABI encoding and storage layout rules in Lean, except for public variables, which getter lemmas cover
+  - the Lean kernel and the axioms propext, Classical.choice and Quot.sound
+  - the Lean core's report of the theorem it checked and the hashes it prints
+  - keccak256 gives different mapping keys different storage slots
+  - the call does not run out of gas: nothing is claimed about calls that do
+  - the EVM follows the Cancun rules: nothing is claimed about later forks
+```
+
+In a counterexample, addresses in storage are shortened to their last four digits, as in `balances[0x…1000] = 0`, and the caller and arguments are written in full. The outcome is `returned normally`, `returned` with the return data, or `reverted with` the revert data, such as `empty data` or `Panic(0x11)`. For an `unexpected-revert`, no clause fails, so `violates` names the function instead of a clause.
+
+In project mode the blocks are followed by one summary line, such as `5 contracts: 4 PROVED, 1 DISPROVED`. With `-q`, only the first line of each block and the summary are printed.
 
 ## Changes from version 0
 
@@ -345,7 +449,7 @@ Version 0 was written by the first command line, which verified one contract at 
 | Function status | `proved`, `open`, `notTried` | `proved`, `disproved`, `unknown`. A function not tried is `unknown`, with an `error` that says why |
 | Open goals | `open[]`, grouped by `requirement` | `goals[]`, one string per goal |
 | Hashes | Each an object, such as `{ "sha256": "…" }` | Each a string |
-| New fields | | `specification`, `constructor`, `invariants`, `bytecode`, `assumptions`, `durationMs`, and per function `selector`, `reused`, `durationMs`, `counterexample` |
+| New fields | | `specification`, `constructor`, `invariants`, `uses`, `bytecode`, `assumptions`, `durationMs`, and per function `selector`, `reused`, `durationMs`, `counterexample` |
 | `trusted` | Strings, the assumptions of the model included | Objects with `id` and `text`. The assumptions moved to `assumptions` |
 
 A tool that read version 0 should check `schemaVersion` and read `results[0]` where it read the whole object before.

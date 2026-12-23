@@ -71,7 +71,7 @@ function balanceOf(address a) returns (uint256) {
 }
 ```
 
-A function with several return values names them in its `returns` list, and the clauses use those names. The names need not match the Solidity source; only the types and their order do.
+A function with several return values names them in its `returns` list, and the clauses use those names. The names need not match the Solidity source, but the types and their order must: RatSOL does not compare return types with the contract's (see [Specifications](/docs/specifications/overview#every-function-exactly-once)), so copy them from the contract.
 
 ```spec
 function quote(uint256 amountIn) returns (uint256 amountOut, bool capped) {
@@ -91,7 +91,7 @@ Return values exist only after a call that does not revert, so `result` and name
 ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
 ```
 
-The body of a `forall` extends as far to the right as possible: up to the end of the clause, a closing parenthesis, or the `:` and `?` of an enclosing conditional. So the clause above reads as `forall (address a) (a != msg.sender ==> balances[a] == old(balances[a]))`. To put something after a `forall` that is not part of it, wrap the `forall` in parentheses:
+The body of a `forall` extends as far to the right as possible: up to the end of the clause, a closing parenthesis or bracket, or the `:` of an enclosing conditional. So the clause above reads as `forall (address a) (a != msg.sender ==> balances[a] == old(balances[a]))`. To put something after a `forall` that is not part of it, wrap the `forall` in parentheses:
 
 ```spec
 ensures (forall (address b) balanceOf[b] == old(balanceOf[b])) && totalSupply == old(totalSupply);
@@ -115,6 +115,7 @@ invariant supply_matches: totalSupply == sum(balanceOf);
 
 ```spec
 function deposit() {
+  reverts_if balances[msg.sender] + msg.value > type(uint256).max;
   ensures balance(this) == old(balance(this)) + msg.value;
 }
 ```

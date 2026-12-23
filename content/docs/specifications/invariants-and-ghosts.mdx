@@ -19,7 +19,7 @@ define supply = sum(balanceOf);
 define spread = high - low;
 ```
 
-A `define` may use state variables, mapping entries, `sum`, `balance(…)`, `this` and other `define` names declared before it. It may not use parameters, `msg.*`, `block.*` or `result`, since it describes a state, not a call. In an `ensures` clause, `old(supply)` is the sum before the call and `supply` the sum after it.
+A `define` may use state variables, mapping entries, `sum`, `balance(…)`, `this` and other `define` names declared before it. It may not use parameters, `msg.*`, `block.*`, `result`, `old(…)` or ghosts, since it describes a state, not a call or a history. In an `ensures` clause, `old(supply)` is the sum before the call and `supply` the sum after it.
 
 ## ghost: values the specification keeps
 
@@ -45,7 +45,7 @@ function setFrozen(bool f) {
 }
 ```
 
-A function without an `updates` clause for a ghost leaves it unchanged, and a call that reverts changes no ghost. Ghosts are updated once per transaction, at the end of the call: they record what a call did, not what happened in the middle of it.
+A function without an `updates` clause for a ghost leaves it unchanged, and a call that reverts changes no ghost. Ghosts are updated once per call, at its end: they record what a call did, not what happened in the middle of it. A reentrant call into the contract is a call too, and applies its own `updates`.
 
 <Note>
 
@@ -59,7 +59,7 @@ Ghosts exist only in the specification. They are not stored on chain, the contra
 invariant supply_matches: totalSupply == sum(balanceOf);
 ```
 
-An invariant has a name, which reports and counterexamples use, and a `bool` expression over the state: state variables, mappings, `define` names, ghosts, `balance(…)` and `this`. It cannot mention parameters, `msg.*`, `result` or `old(…)`.
+An invariant has a name, which reports and counterexamples use, and a `bool` expression over the state: state variables, mappings, `define` names, ghosts, `balance(…)` and `this`. It cannot mention parameters, `msg.*`, `block.*`, `result` or `old(…)`.
 
 RatSOL proves an invariant by induction over the life of the contract:
 
@@ -128,7 +128,7 @@ spec Token {
 
 RatSOL proves `supply_matches` in three steps: the constructor puts `initialSupply` in one balance and the rest are zero, so the sum is `initialSupply`; `transfer` subtracts `amount` from one balance and adds it to another, so the sum is unchanged; the getters change nothing.
 
-With the invariant in place, a fact follows that the function blocks alone could not show: no balance can exceed `totalSupply`, so the receiver's balance can never overflow. The third `reverts_if` stays true, it simply never holds in a reachable state.
+With the invariant in place, a fact follows that the function blocks alone could not show: no balance can exceed `totalSupply`, so the receiver's balance can never overflow. The third `reverts_if` stays true; it never holds in a reachable state.
 
 `TokenBuggy` reads both balances before writing either, so a transfer to oneself adds `amount` to the caller's balance. Its result is `DISPROVED` twice over: the `to == msg.sender` clause of `transfer` fails, and so does `supply_matches`, with a counterexample in which the sum grows by `amount` while `totalSupply` stays the same.
 

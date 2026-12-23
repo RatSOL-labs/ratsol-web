@@ -1,4 +1,4 @@
-RatSOL gives a Solidity contract a machine-checked proof that it meets its specification. You keep writing ordinary Solidity and keep compiling it with `solc`. RatSOL reads what `solc` produced, states a theorem about it in Lean 4, and reports `PROVED` only when the Lean kernel accepts that theorem.
+RatSOL proves Solidity code correct with mathematics. You state what a contract must do; RatSOL turns that into a theorem about the code `solc` produced, finds a proof, and reports `PROVED` only when the Lean 4 kernel has checked it. Not a test that passed on the inputs someone tried: a proof that holds for every caller, every input and every state.
 
 ## The problem
 
@@ -10,17 +10,17 @@ The usual defences each leave a gap:
 - **Fuzzing and audits** find many bugs, but neither can tell you that none are left.
 - **The compiler** is trusted by everything above it. A bug in `solc`'s optimizer affects the bytecode you deploy even when the source is right.
 
-RatSOL closes these gaps for the properties you write down. A proof covers every input and every state the model covers, not a sample of them, and it is about the code `solc` actually produced.
+A mathematical proof closes these gaps for the properties you write down. It covers every input and every state the model covers, not a sample of them, and it is about the code `solc` actually produced, down to the bytecode.
 
 ## What RatSOL does
 
-RatSOL is inspired by Anthropic's [Rattle](https://github.com/anthropics/rattle), which gives code a mathematical proof that it meets its specification by means of a new language and a verified compiler. RatSOL pursues the same goal inside the existing Ethereum ecosystem:
+RatSOL is inspired by Anthropic's [Rattle](https://github.com/anthropics/rattle): code should come with a mathematical proof that it meets its specification. RatSOL brings that proof to Solidity smart contracts.
 
-- **No new language.** Contracts are ordinary Solidity. Specifications are written in Solidity terms, in a separate `.spec` file, so the contract's code does not change.
-- **No new compiler.** `solc` is used as it is. RatSOL verifies the optimized Yul that `solc` produced, then proves that the bytecode `solc` produced from that Yul behaves the same way.
+- **A proof for every case.** Each function's specification, when it reverts and what holds after it returns, becomes a theorem quantified over every caller, every `msg.value`, every argument and every storage. A contract that falls short gets a concrete counterexample instead.
+- **A proof about the code that runs.** RatSOL proves the optimized Yul that `solc` produced, then proves that the bytecode `solc` produced from that Yul behaves the same way. The proof reaches the bytecode you deploy.
 - **Checked proofs.** Whatever finds a proof, an SMT solver, a Lean tactic or an AI, does not need to be trusted. A mistake there makes the proof fail; it cannot make a wrong claim pass.
 - **Built for AI loops.** Results come as a human-readable report and as JSON. A counterexample says which clause failed, with which caller, arguments and storage, so an agent can fix the code and try again.
-- **Fits existing workflows.** A command-line tool that verifies a single file or every specified contract in a Foundry project.
+- **From one file to a whole project.** One command proves a single contract, or every specified contract in a Foundry project, locally or in CI.
 
 A specification looks like this:
 
@@ -47,6 +47,7 @@ Owner (src/Owner.sol) against spec/Owner.spec: PROVED
 Functions
   proved    setOwner(address)
   proved    owner()
+…
 ```
 
 ## What PROVED means
@@ -73,7 +74,7 @@ RatSOL divides the work so that the one thing no tool can check stays with a per
 |---|---|---|
 | You | Write or review the specification, and approve it | Yes: the specification defines what "correct" means |
 | An AI agent | Writes and fixes contract code, writes Lean proofs, proposes specification changes | No: everything it produces is checked |
-| RatSOL | Compiles with `solc`, states the theorem, finds and checks the proof, reports | Only its Lean core, which is small and documented |
+| RatSOL | Compiles with `solc`, states the theorem, finds and checks the proof, reports | Only the parts of its Lean core that decide what is proved, which are small and documented |
 
 An agent may propose a change to a specification, but it cannot approve one. RatSOL records the hash of every approved specification in `ratsol.lock` and reports any specification whose text no longer matches. See [Approving a specification](/docs/specifications/approval) and [Working with AI agents](/docs/guides/ai-agents).
 

@@ -160,7 +160,9 @@ Functions
   proved    high()
   proved    keeper()
   proved    frozen()
+
 Constructor  proved
+
 Invariants
   proved    ordered
 …
@@ -191,6 +193,8 @@ The mutant's:
 The `else` branch no longer compares `x` with `high`. Including a value inside the range lowers `high` to it:
 
 ```text
+warning: spec/Range.spec is named Range, not RangeBuggy; checking it against RangeBuggy's interface
+
 RangeBuggy (src/mutants/RangeBuggy.sol) against spec/Range.spec: DISPROVED
 
 Functions
@@ -200,6 +204,11 @@ Functions
   proved    high()
   proved    keeper()
   proved    frozen()
+
+Constructor  proved
+
+Invariants
+  proved    ordered
 
 Counterexample for include(uint128), replayed on the Lean interpreter
   violates   spec/Range.spec:25  ensures high == (x > old(high) ? x : old(high));

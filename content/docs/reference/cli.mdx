@@ -2,7 +2,7 @@ This page lists every `ratsol` command and option. The guides explain when to us
 
 ## Synopsis
 
-```text
+```synopsis
 ratsol verify [<source.sol>] [options]
 ratsol spec new <Contract> [--source <file>]
 ratsol spec check [<spec>...]
@@ -25,7 +25,7 @@ These work with every command.
 | `--color auto\|always\|never` | Colour in the output. `auto` (the default) colours a terminal and nothing else. `NO_COLOR` turns colour off |
 | `-q`, `--quiet` | Print only the verdict lines and errors |
 | `-v`, `--verbose` | Also print each step: compiling, checking, proving each function, validating bytecode |
-| `--version` | Print the version of `ratsol` and of the Lean core it uses, and exit |
+| `--version` | Print the version of `ratsol`, and exit |
 | `-h`, `--help` | Print help for the command, and exit |
 
 ## ratsol verify
@@ -46,7 +46,7 @@ The source unit is named by its path as given on the command line, and `solc` wr
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--spec <file>` | `spec/<Contract>.spec` | The specification. With an explicit `--spec`, the specification is checked against the contract's interface, not its name, so a variant of a contract can be checked against the original's specification |
+| `--spec <file>` | `spec/<Contract>.spec` | The specification. With an explicit `--spec`, the specification is checked against the contract's interface, not its name (a different name gives a warning), so a variant of a contract can be checked against the original's specification |
 | `--contract <name>` | The file's name without its extension | The contract to verify, when the file holds more than one |
 | `--json` | off | Print the result as JSON (see [JSON output](/docs/reference/json-output)) instead of a report |
 | `--solc <path>` | `$RATSOL_SOLC`, then the copy `ratsol setup` installed | The `solc` binary. It must be the official 0.8.39 binary: RatSOL checks its SHA-256 and its `--version` |
@@ -61,7 +61,7 @@ The source unit is named by its path as given on the command line, and `solc` wr
 | `--require-approval` | on once `ratsol.lock` exists | Exit 1 if a specification's hash is not the approved one (see [Approving a specification](/docs/specifications/approval)) |
 | `--no-require-approval` | | Report the approval status, but do not let it change the exit code |
 
-Each option except `--json`, `--spec`, `--contract` and `--keep-work-dir` can also be set in `ratsol.toml` (see [Configuration](/docs/reference/configuration)).
+`--timeout`, `--max-heartbeats`, `--jobs`, `--bytecode` and `--require-approval` can also be set under `[verify]` in `ratsol.toml`, and `--proofs` as `project.proofs`. `--solc` and `--lean-dir` can be set with `RATSOL_SOLC` and `RATSOL_LEAN_DIR` (see [Configuration](/docs/reference/configuration)).
 
 ## ratsol spec new
 
@@ -155,7 +155,7 @@ Installs what `ratsol verify` needs into `RATSOL_HOME` (`~/.ratsol` by default):
 ratsol doctor
 ```
 
-Checks each dependency (the Lean core, Lean itself, `solc`, cvc5) and prints its path, its version and whether its checksum matches. Exits with 1 if any is missing or wrong.
+Checks each dependency (the Lean core, `solc`, cvc5, and Foundry's `forge` if it is on `PATH`) and prints its path, its version and whether its checksum matches. Exits with 1 if any is missing or wrong.
 
 ## Exit codes
 

@@ -24,14 +24,14 @@ The semantics models the EVM as of the Cancun upgrade: its opcodes and its rules
 
 The statement for each function covers calls with that function's selector and well-encoded arguments of the declared types, from any caller, with any `msg.value`, on any storage. That is what a specification describes.
 
-Other calldata is not left unchecked. Calls with an unknown selector, and calls whose calldata is too short to hold the arguments, are covered by separate theorems that RatSOL proves for every contract: such calls revert and change nothing (or, if the contract has a `fallback` function, they run it). Badly encoded arguments, such as an `address` with dirty upper bits or a `bool` that is neither 0 nor 1, are rejected by `solc`'s own decoding, and the proof shows that they revert.
+Other calldata is not left unchecked. Calls with an unknown selector or with calldata shorter than four bytes are covered by separate theorems that RatSOL proves for every contract: such calls revert and change nothing, unless the contract has a `fallback` function (or, for empty calldata, a `receive` function), which then runs. Calls with a known selector whose calldata is too short to hold the arguments, and badly encoded arguments, such as an `address` with dirty upper bits or a `bool` that is neither 0 nor 1, are rejected by `solc`'s own decoding, and the proof shows that they revert.
 
 ## External callees
 
 A contract that calls other contracts depends on what they do. RatSOL treats a callee in one of two ways:
 
 - **A callee declared with `uses`.** The specification states that the address in a state variable is a contract meeting a named specification. RatSOL assumes it. If that specification is verified in the same project, the assumption is discharged and the report says so; otherwise it is listed among the assumptions.
-- **Any other callee.** It is arbitrary. It may revert, return any data, keep the ether it receives, and call back into any external function of your contract, with any arguments, any number of times. Your specification must hold whatever it does.
+- **Any other callee.** It is arbitrary. It may revert, return any data, keep the ether it receives, and call back into any external function of your contract, with any arguments, any number of times. Your specification must hold whatever it does. The one allowance is in `reverts_if`: a function may also revert when one of its external calls fails (see [What reverts_if means here](/docs/specifications/external-calls#what-reverts-if-means-here)).
 
 See [External calls](/docs/specifications/external-calls).
 

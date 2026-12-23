@@ -11,7 +11,7 @@ Calls through an interface (`IERC20(token).transfer(to, amount)`), low-level `ca
 
 ## uses: callees with a specification
 
-`uses name: Spec;` says that the address held in the state variable `name` is a contract that meets the specification `Spec`. `name` must be a state variable of type `address`, or of a contract or interface type.
+`uses name: Spec;` says that the address held in the state variable `name` is a contract that meets the specification `Spec`. `name` must be a state variable of type `address`; the specification uses the same name for the variable and for the callee.
 
 ```spec
 spec Payout {
@@ -40,14 +40,14 @@ The assumption is about whatever address `token` holds. If some function can set
 
 Whether the assumption is met depends on what else is in the project:
 
-- **Discharged.** When the same run verifies a contract against `spec/Token.spec` and it is `PROVED`, the assumption is met for that contract. The report says so under the contract's result:
+- **Discharged.** When the same run verifies a contract against `spec/Token.spec` and it is `PROVED`, the assumption is met for that contract. The report says so under the contract's result, and in JSON the declaration's entry in `uses` has the status `discharged`:
 
   ```text
   Uses
     token: Token  discharged by Token (src/Token.sol), PROVED in this run
   ```
 
-- **Assumed.** When no contract in the run meets `Token`, for example because the token is deployed by someone else, the assumption stays an assumption. The report lists it under what the result relies on, and the JSON result lists it in `assumptions`:
+- **Assumed.** When no contract in the run meets `Token`, for example because the token is deployed by someone else, the assumption stays an assumption. The report lists it under what the result relies on, and in JSON the declaration's entry in `uses` has the status `assumed` and `assumptions` has an entry with the `id` `uses:token` (see [JSON output](/docs/reference/json-output#uses)):
 
   ```text
   Uses
@@ -157,33 +157,57 @@ The result is `DISPROVED`. The counterexample, replayed on the Lean interpreter,
 ```json
 {
   "violation": "invariant",
-  "clause": { "text": "solvent: balance(this) >= sum(balances)", "file": "spec/EtherVault.spec", "line": 2 },
-  "caller": "0x…1000",
+  "clause": {
+    "text": "invariant solvent: balance(this) >= sum(balances);",
+    "file": "spec/EtherVault.spec",
+    "line": 2
+  },
+  "caller": "0x0000000000000000000000000000000000001000",
   "value": "0",
   "arguments": [],
+  "block": { "timestamp": "0", "number": "0" },
   "storageBefore": [
-    { "variable": "balances[0x…1000]", "slot": "…", "value": "1" },
-    { "variable": "balances[0x…2000]", "slot": "…", "value": "1" }
-  ],
-  "calls": [
-    {
-      "to": "0x…1000",
-      "value": "1",
-      "data": "0x",
-      "reentered": [{ "function": "withdrawAll()", "caller": "0x…1000", "value": "0" }],
-      "outcome": { "kind": "return", "data": "0x" }
-    }
+    { "variable": "balances[0x0000000000000000000000000000000000001000]", "slot": "…", "value": "1" },
+    { "variable": "balances[0x0000000000000000000000000000000000002000]", "slot": "…", "value": "1" }
   ],
   "storageAfter": [
-    { "variable": "balances[0x…1000]", "slot": "…", "value": "0" },
-    { "variable": "balances[0x…2000]", "slot": "…", "value": "1" }
+    { "variable": "balances[0x0000000000000000000000000000000000001000]", "slot": "…", "value": "0" },
+    { "variable": "balances[0x0000000000000000000000000000000000002000]", "slot": "…", "value": "1" }
   ],
   "outcome": { "kind": "return", "data": "0x" },
+  "calls": [
+    {
+      "target": "0x0000000000000000000000000000000000001000",
+      "value": "1",
+      "data": "0x",
+      "success": true,
+      "returnData": "0x",
+      "reentered": [
+        {
+          "signature": "withdrawAll()",
+          "caller": "0x0000000000000000000000000000000000001000",
+          "value": "0",
+          "arguments": [],
+          "outcome": { "kind": "return", "data": "0x" },
+          "calls": [
+            {
+              "target": "0x0000000000000000000000000000000000001000",
+              "value": "1",
+              "data": "0x",
+              "success": true,
+              "returnData": "0x",
+              "reentered": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "replayed": true
 }
 ```
 
-The inner `withdrawAll` sees the old balance of 1 and sends it a second time. Afterwards the vault holds 0 wei and owes 1 to the second depositor. The report also gives a second counterexample for the same invariant at the call site: when control passes to the callee, the vault has already sent 1 wei but still owes 2.
+The inner `withdrawAll` sees the old balance of 1 and sends it a second time. Afterwards the vault holds 0 wei and owes 1 to the second depositor. The `solvent` entry of the result's `invariants` is disproved too, with a counterexample of its own at the call site: when control passes to the callee, the vault has already sent 1 wei but still owes 2.
 
 ### The fix
 

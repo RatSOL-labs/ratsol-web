@@ -22,7 +22,7 @@ The terms these pages use, in alphabetical order.
 
 **Getter.** The function `solc` generates for a `public` state variable. It is part of the contract's interface, so it is specified like any other function.
 
-**Ghost variable.** A value the specification talks about that the contract does not store. A state-derived ghost (`define`) is computed from storage, such as the sum of a mapping; a history ghost (`ghost`) is updated by each call. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
+**Ghost variable.** A value the specification talks about that the contract does not store. A state-derived ghost (`define`) is computed from storage, such as the sum of a mapping; a history ghost (`ghost`) starts at its declared value and changes only through the `updates` clauses of the functions that name it. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
 
 **Goal.** A statement left to prove. An `UNKNOWN` result lists the open goals of each function, in Lean syntax.
 
@@ -46,7 +46,7 @@ The terms these pages use, in alphabetical order.
 
 **Runtime bytecode.** The code stored at the contract's address and run on every call.
 
-**Selector.** The first four bytes of calldata, the keccak256 of a function's signature, which the dispatcher uses to choose a function.
+**Selector.** The first four bytes of calldata: the first four bytes of the keccak256 of a function's signature. The dispatcher uses it to choose a function.
 
 **SMT solver.** A program that decides satisfiability of logical formulas. RatSOL uses one to search for proofs and counterexamples.
 

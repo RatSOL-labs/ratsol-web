@@ -1,4 +1,5 @@
 import { NavLink } from "@/components/NavLink";
+import { DocsMenu } from "./DocsMenu";
 import { DOCS, docHref } from "@/lib/docs";
 
 function Contents() {
@@ -27,12 +28,11 @@ function Contents() {
 export function DocsSidebar() {
   return (
     <>
-      <details className="docs-menu">
-        <summary>Contents</summary>
+      <DocsMenu>
         <nav aria-label="Documentation">
           <Contents />
         </nav>
-      </details>
+      </DocsMenu>
       <nav className="docs-side" aria-label="Documentation">
         <Contents />
       </nav>

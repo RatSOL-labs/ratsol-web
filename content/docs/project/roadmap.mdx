@@ -42,16 +42,22 @@ Proofs reach the bytecode you deploy.
 
 - For each compilation, a Lean proof that the creation and runtime bytecode `solc` produced, optimizer included, behave as the verified Yul. See [Bytecode validation](/docs/guides/bytecode-validation).
 - For a contract whose bytecode is validated, `solc` leaves the trusted computing base. See [Trusted computing base](/docs/concepts/trusted-computing-base).
+- Three new ways in are released with this milestone, and open on this site one by one (marked *soon* until then):
+  - **[MCP server](/mcp)**: call RatSOL from any MCP client, so an agent can verify a contract, read its counterexamples and try again without a shell.
+  - **[Playground](/playground)**: edit an example contract or its specification in the browser and watch the verdict change.
+  - **[Explore](/explore)**: a catalogue of every contract RatSOL has proved, with its specification, its verdict and the proof behind it.
 
 ## What comes next
 
-Three parts of this site are being built on top of RatSOL 1.0:
+After milestone 4, the work moves to where people write code:
 
-- **[MCP server](/mcp)** (soon): call RatSOL from any MCP client, so an agent can verify a contract, read its counterexamples and try again without leaving its tools.
-- **[Playground](/playground)** (soon): edit an example contract or its specification in the browser and watch the verdict change.
-- **[Explore](/explore)** (soon): a catalogue of every contract RatSOL has proved, with its specification, its verdict and the proof behind it.
+1. **IDE extension.** Specifications checked as you type, with highlighting and errors at the line. Verify the contract you are editing without leaving the editor, and see each counterexample and open goal at the clause it breaks, with the approval status of the specification beside it.
+2. **Online web IDE.** A whole project in the browser, contracts, specifications and proof files together, proved on RatSOL's servers in a sandbox with nothing to install. Where the Playground edits the examples, the web IDE takes your own contracts.
+3. **GitHub App.** Verification on every pull request: a status check that blocks the merge unless every contract is `PROVED`, counterexamples posted as review comments on the failing line, and any change to a specification held until a code owner approves it.
 
-Work being considered after that, in no fixed order and without dates:
+### Later work on the language and the model
+
+Being considered, in no fixed order and without dates:
 
 - Events and revert data in specifications. Contracts may emit events today, but a specification cannot mention them, and it says whether a call reverts but not with what data.
 - Loops, with loop invariants in the specification.
@@ -65,8 +71,6 @@ Which of these comes first depends on what people verifying real contracts need.
 
 Some things RatSOL will not do, by design:
 
-- **Create a new programming language.** Contracts stay ordinary Solidity.
-- **Replace, fork or modify `solc`.** RatSOL checks what `solc` produces instead.
 - **Prove that a specification is right.** RatSOL proves that code meets its specification; people decide what the specification should say.
 - **Replace testing, fuzzing, audits or monitoring.** A proof covers the properties you wrote down, under the assumptions stated in every report. Everything else still needs the usual care.
 - **Count a solver's answer as a proof.** An SMT solver's `UNSAT` is a hint until Lean has rebuilt the proof and the kernel has checked it.

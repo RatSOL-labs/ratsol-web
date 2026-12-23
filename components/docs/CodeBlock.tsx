@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import { highlight } from "@/lib/highlight";
+import { CopyButton } from "./CopyButton";
 
 /** The names shown over a code block, by the language its fence names. */
 const LANGUAGES: Record<string, string> = {
@@ -13,8 +14,17 @@ const LANGUAGES: Record<string, string> = {
   yaml: "YAML",
   yul: "Yul",
   ebnf: "Grammar",
+  markdown: "Markdown",
+  codeowners: "CODEOWNERS",
   text: "Output",
+  synopsis: "Synopsis",
+  tree: "Files",
+  diagram: "Diagram",
+  plain: "Text",
 };
+
+/** Output, diagrams and the like are read, not run or pasted, so they have no copy button. */
+const NOT_COPIED = new Set(["text", "synopsis", "tree", "diagram", "plain"]);
 
 /** Fences the playground's highlighter understands: Solidity and the specification language. */
 const HIGHLIGHTED = new Set(["solidity", "spec"]);
@@ -24,7 +34,7 @@ type CodeChild = ReactElement<{ className?: string; children?: ReactNode }>;
 /**
  * A fenced code block from MDX: `pre` around a `code` whose class names the language. Solidity and
  * specifications are coloured with the playground's highlighter; other languages stay plain, which
- * is honest for output and shell.
+ * is honest for output and shell. Everything but output has a button that copies it.
  */
 export function CodeBlock({ children }: { children?: ReactNode }) {
   const code = children as CodeChild;
@@ -34,7 +44,10 @@ export function CodeBlock({ children }: { children?: ReactNode }) {
 
   return (
     <figure className="doc-code">
-      <figcaption>{label}</figcaption>
+      <figcaption>
+        <span>{label}</span>
+        {!NOT_COPIED.has(lang) && <CopyButton text={text} label={label === "Shell" ? "commands" : "code"} />}
+      </figcaption>
       <pre tabIndex={0}>
         <code>
           {HIGHLIGHTED.has(lang)

@@ -16,10 +16,10 @@ constructor(uint256 initialSupply) {
 That is the constructor of the `Token` example:
 
 ```solidity
-constructor(uint256 supply) {
-    totalSupply = supply;
-    balanceOf[msg.sender] = supply;
-}
+    constructor(uint256 supply) {
+        totalSupply = supply;
+        balanceOf[msg.sender] = supply;
+    }
 ```
 
 Parameter names in the specification need not match the source; their types and order must. A specification has at most one `constructor` block, and it may have one even when the contract declares no constructor (Solidity then supplies an empty one).

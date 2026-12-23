@@ -122,8 +122,7 @@ Functions
   disproved limit()
 
 Counterexample for increment(uint256), replayed on the Lean interpreter
-  violates   spec/Capped.spec:3  reverts_if count + by > limit;
-             the call reverted, but no reverts_if clause holds
+  violates   increment(uint256) reverted, but no reverts_if clause holds
   caller     0x0000000000000000000000000000000000000001
   value      1
   arguments  by = 0
@@ -206,7 +205,8 @@ ratsol spec approve spec/Capped.spec
 ```
 
 ```text
-spec/Capped.spec (sha256 …) has not been approved before.
+spec/Capped.spec (sha256 …)
+Not approved before.
 
 spec Capped {
   invariant within_limit: count <= limit;
@@ -224,7 +224,7 @@ ratsol spec status
 ```
 
 ```text
-approved   spec/Capped.spec    alice, 2026-12-20
+approved    spec/Capped.spec  alice, 2026-12-20
 ```
 
 ## Next

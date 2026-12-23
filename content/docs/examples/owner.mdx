@@ -77,6 +77,7 @@ Functions
   proved    setOwner(address)
   proved    owner()
 
+Specification  approval not required (sha256 …)
 Theorem   RatsolVerify.contractVerified
 Axioms    propext, Classical.choice, Quot.sound
 Bytecode  validated: creation and runtime bytecode are equivalent to the verified Yul
@@ -111,6 +112,8 @@ ratsol verify src/mutants/OwnerBuggy.sol --spec spec/Owner.spec
 ```
 
 ```text
+warning: spec/Owner.spec is named Owner, not OwnerBuggy; checking it against OwnerBuggy's interface
+
 OwnerBuggy (src/mutants/OwnerBuggy.sol) against spec/Owner.spec: DISPROVED
 
 Functions
@@ -122,9 +125,9 @@ Counterexample for setOwner(address), replayed on the Lean interpreter
   caller     0x0000000000000000000000000000000000001000
   value      0
   arguments  newOwner = 0x0000000000000000000000000000000000001000
-  storage    owner = 0x0000000000000000000000000000000000000001
+  storage    owner = 0x…0001
   outcome    returned normally
-  after      owner = 0x0000000000000000000000000000000000001000
+  after      owner = 0x…1000
 ```
 
 The getter is unchanged, so it is still proved. The counterexample was replayed on the Lean interpreter before it was reported, so it is a real run of the mutant's code. [Reading counterexamples](/docs/guides/counterexamples) shows how to replay it yourself and turn it into a Foundry test.

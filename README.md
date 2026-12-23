@@ -19,7 +19,9 @@ npm run build
 | `app/docs` | The documentation: `layout.tsx` (sidebar), `page.tsx` (the introduction at /docs) and `[...slug]/page.tsx` (every other page, prerendered) |
 | `content/docs/` | The documentation's text, one MDX file per page |
 | `lib/docs.ts` | The documentation's table of contents: titles, descriptions and order. A page exists only once it is listed here |
-| `components/docs/` | The documentation's sidebar, page frame, "On this page" list, headings, code blocks and notes |
+| `lib/doc-content.ts` | The MDX file of each listed page, kept apart from the list so that Proxy can read the list without bundling the pages |
+| `proxy.ts` | Answers an unknown /docs path with a real 404, which the streamed page could not set |
+| `components/docs/` | The documentation's sidebar, page frame, "On this page" list, headings, code blocks with a copy button, and notes |
 | `mdx-components.tsx` | How MDX elements render: headings with anchors, links, highlighted code, scrolling tables, and `<Note>` |
 | `app/mcp`, `app/explore`, `app/not-found.tsx` | "Coming soon" pages and the 404 |
 | `app/icon.png`, `app/apple-icon.png`, `app/opengraph-image.jpg` | Favicon and share card, picked up by Next.js file conventions |
@@ -37,6 +39,6 @@ Set `NEXT_PUBLIC_SITE_URL` when deploying, so the share card and metadata use ab
 
 ## Writing documentation
 
-Each page is an MDX file in `content/docs/`, listed in `lib/docs.ts`, which gives its title and description (so a page starts with a paragraph, not a `#` heading). Use `##` and `###` for sections: second-level headings appear under "On this page". Code fences take a language: `solidity` and `spec` are highlighted, and `bash`, `json`, `toml`, `lean`, `yaml`, `ebnf` and `text` are labelled. Asides are `<Note>` and `<Note kind="caution">`.
+Each page is an MDX file in `content/docs/`, listed in `lib/docs.ts`, which gives its title and description, and loaded in `lib/doc-content.ts` (so a page starts with a paragraph, not a `#` heading). Use `##` and `###` for sections: second-level headings appear under "On this page". Code fences take a language: `solidity` and `spec` are highlighted, and `bash`, `json`, `toml`, `lean`, `yaml`, `ebnf`, `markdown` and `codeowners` are labelled; all of these get a copy button. Use `text` for output, and `synopsis`, `tree`, `diagram` or `plain` for anything else that is read rather than pasted: those have no copy button. Asides are `<Note>` and `<Note kind="caution">`.
 
 The documentation is in English only, and it links only to public repositories and pages.

@@ -128,6 +128,6 @@ By default RatSOL verifies one contract at a time. `--jobs` (or `verify.jobs` in
 ratsol verify --jobs 4
 ```
 
-Each job runs its own Lean process. Owner, the smallest example, proves in about 9 seconds and uses up to 2.3 GB of memory, and larger contracts need more. Plan for 4 GB or more per job, and lower `--jobs` if the machine starts to swap: a proof that runs out of memory ends `UNKNOWN`, not `PROVED`.
+Each job runs its own Lean process. Owner, the smallest example, proves in about 9 seconds and uses up to 2.3 GB of memory, and larger contracts need more. Plan for 4 GB or more per job, and lower `--jobs` if the machine starts to swap: a Lean process that runs out of memory ends `ERROR`, which says nothing about the contract.
 
-The results are printed in the order of the contracts, whatever order they finish in, and the summary line counts them. The exit code is 0 only if every contract is `PROVED` (see [Exit codes](/docs/reference/cli#exit-codes)).
+The results are printed in a fixed order, whatever order they finish in: the `[[contract]]` entries of `ratsol.toml` as listed, then the contracts found by convention, in alphabetical order of name; and the summary line counts them. The exit code is 0 only if every contract is `PROVED` (see [Exit codes](/docs/reference/cli#exit-codes)).

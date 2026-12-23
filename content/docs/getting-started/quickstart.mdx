@@ -69,7 +69,7 @@ Functions
   proved    setOwner(address)
   proved    owner()
 
-Specification  sha256 …, approval not required
+Specification  approval not required (sha256 …)
 Theorem   RatsolVerify.contractVerified
 Axioms    propext, Classical.choice, Quot.sound
 Bytecode  validated: creation and runtime bytecode are equivalent to the verified Yul
@@ -84,7 +84,8 @@ Hashes
 This result relies on, without proof:
   - the specification spec/Owner.spec, which a person must review
   - the EVM semantics in Lean (RatSOL-labs/EVMYulLean, Cancun)
-  - the specification parser and translation, and the ABI encoding rules, in Lean
+  - the specification parser and translation in Lean
+  - the ABI encoding and storage layout rules in Lean, except for public variables, which getter lemmas cover
   - the Lean kernel and the axioms propext, Classical.choice and Quot.sound
   - …
 ```
@@ -130,6 +131,8 @@ ratsol verify src/mutants/OwnerBuggy.sol --contract OwnerBuggy --spec spec/Owner
 ```
 
 ```text
+warning: spec/Owner.spec is named Owner, not OwnerBuggy; checking it against OwnerBuggy's interface
+
 OwnerBuggy (src/mutants/OwnerBuggy.sol) against spec/Owner.spec: DISPROVED
 
 Functions
@@ -138,19 +141,19 @@ Functions
 
 Counterexample for setOwner(address), replayed on the Lean interpreter
   violates   spec/Owner.spec:10  reverts_if msg.value != 0 || msg.sender != owner;
-  caller     0x0000000000000000000000000000000000000002
+  caller     0x0000000000000000000000000000000000001000
   value      0
-  arguments  newOwner = 0x0000000000000000000000000000000000000002
-  storage    owner = 0x0000000000000000000000000000000000000001
+  arguments  newOwner = 0x0000000000000000000000000000000000001000
+  storage    owner = 0x…0001
   outcome    returned normally
-  after      owner = 0x0000000000000000000000000000000000000002
+  after      owner = 0x…1000
 ```
 
 The counterexample is a concrete call: an address that is not the owner calls `setOwner`, the specification says that call must revert, and the contract lets it through and hands over ownership. RatSOL reports `DISPROVED` only after replaying such a call on the Lean interpreter and confirming that it breaks the specification. `ratsol verify` exits with 1, so a script or CI job stops here.
 
 <Note>
 
-The specification is named `spec Owner`, but you passed it with `--spec`, so RatSOL checks it against `OwnerBuggy`, whose functions are the same. Without `--spec`, RatSOL would look for `spec/OwnerBuggy.spec`.
+The specification is named `spec Owner`, but you passed it with `--spec`, so RatSOL prints a warning that the names differ and checks it against the interface of `OwnerBuggy`, whose functions are the same. Without `--spec`, RatSOL would look for `spec/OwnerBuggy.spec`.
 
 </Note>
 
@@ -167,7 +170,8 @@ ratsol verify --jobs 2
 ```text
 Owner (src/Owner.sol) against spec/Owner.spec: PROVED
 …
-Range (src/Range.sol) against spec/Range.spec: PROVED
+Vault (src/Vault.sol) against spec/Vault.spec: PROVED
+…
 
 5 contracts: 5 PROVED
 ```

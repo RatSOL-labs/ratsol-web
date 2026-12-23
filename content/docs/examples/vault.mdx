@@ -123,6 +123,8 @@ The mutant's:
 Without the check, the unchecked subtraction wraps around. Withdrawing more than the balance succeeds and leaves a huge balance. The specification says such a call must revert:
 
 ```text
+warning: spec/Vault.spec is named Vault, not VaultBuggy; checking it against VaultBuggy's interface
+
 VaultBuggy (src/mutants/VaultBuggy.sol) against spec/Vault.spec: DISPROVED
 
 Functions
@@ -163,6 +165,8 @@ The mutant's:
 An addition that overflows now wraps around instead of reverting, so a deposit can lower the balance. The first clause of `deposit` catches it:
 
 ```text
+warning: spec/Vault.spec is named Vault, not VaultUncheckedDeposit; checking it against VaultUncheckedDeposit's interface
+
 VaultUncheckedDeposit (src/mutants/VaultUncheckedDeposit.sol) against spec/Vault.spec: DISPROVED
 
 Functions

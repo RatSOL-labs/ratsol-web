@@ -1177,6 +1177,10 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 :is(h2, h3):hover > .doc-anchor, .doc-anchor:focus-visible { opacity: 1; }
 .doc-body ul, .doc-body ol { padding-left: 1.4em; }
+/* Tailwind's reset removes list markers; running text needs them back. */
+.doc-body ul { list-style: disc; }
+.doc-body ol { list-style: decimal; }
+.doc-body li > ul { list-style: circle; }
 .doc-body li + li { margin-top: var(--space-3xs); }
 .doc-body li > ul, .doc-body li > ol { margin-top: var(--space-3xs); }
 .doc-body li::marker { color: var(--color-neutral); }
@@ -1200,13 +1204,31 @@ code, pre, kbd { font-family: var(--font-mono); }
   border-radius: var(--radius-xs);
 }
 .doc-code figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 2rem;
   font-family: var(--font-caps);
   font-size: var(--text-xs);
   letter-spacing: 0.1em;
   color: var(--color-muted);
-  padding: var(--space-3xs) var(--space-sm);
+  padding: var(--space-3xs) var(--space-3xs) var(--space-3xs) var(--space-sm);
   border-bottom: var(--rule-hair) solid var(--color-rule-soft);
 }
+.doc-copy {
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--color-muted);
+  background: transparent;
+  border: var(--rule-hair) solid var(--color-rule-soft);
+  border-radius: var(--radius-xs);
+  padding: 0.1rem var(--space-2xs);
+  cursor: pointer;
+  transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.doc-copy:hover { color: var(--color-accent-ink); border-color: var(--color-accent); }
+.doc-copy:active { transform: translateY(1px); }
 .doc-code pre {
   margin: 0;
   padding: var(--space-sm);
@@ -1281,3 +1303,5 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .doc-pager-title { font-family: var(--font-display); font-size: var(--text-xl); line-height: 1.15; }
 .doc-pager a:hover .doc-pager-title { color: var(--color-accent-ink); }
+/* Code in a heading is set in the heading's size, without the boxed look of code in running text. */
+.doc-body :is(h2, h3) code { font-size: 0.85em; background: none; border: 0; padding: 0; }

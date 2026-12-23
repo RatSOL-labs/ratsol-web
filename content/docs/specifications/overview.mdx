@@ -6,7 +6,7 @@ The language reads like Solidity. It has no statements, only clauses: conditions
 
 Each contract has its own file, `spec/<Contract>.spec`, next to `src/` in your project:
 
-```text
+```tree
 my-project/
 ├── foundry.toml
 ├── ratsol.toml        (optional)
@@ -17,7 +17,7 @@ my-project/
     └── Owner.spec
 ```
 
-`ratsol verify src/Owner.sol` looks for `spec/Owner.spec` when you do not pass `--spec`. In a Foundry project, `ratsol verify` with no arguments verifies every contract that has a specification. See [Foundry projects](/docs/guides/foundry) and [Configuration](/docs/reference/configuration) to change the folder or name files differently.
+`ratsol verify src/Owner.sol` looks for `spec/Owner.spec` when you do not pass `--spec`. Inside a project (a directory with a `foundry.toml` or `ratsol.toml`), `ratsol verify` with no arguments verifies every contract that has a specification, or the contracts `ratsol.toml` lists. See [Foundry projects](/docs/guides/foundry) and [Configuration](/docs/reference/configuration) to change the folder or name files differently.
 
 ## A first specification
 
@@ -59,7 +59,7 @@ contract Owner {
 
 ## The parts of a file
 
-A file holds one `spec` block, named after its contract: `spec Owner { … }`. When the contract being verified has another name, RatSOL prints a warning and goes on. That is how a mutant such as `OwnerBuggy` is checked against the specification of `Owner`.
+A file holds one `spec` block, named after its contract: `spec Owner { … }`. When the contract being verified has another name, RatSOL prints a warning and goes on: the specification is checked against the interface of the contract being verified, not against its name. That is how a mutant such as `OwnerBuggy` is checked against the specification of `Owner`.
 
 Inside the block, in any order:
 
@@ -114,7 +114,7 @@ fallback() {
 }
 ```
 
-A call with calldata shorter than four bytes, or with a selector the dispatcher does not know, goes to `fallback`. When the contract has neither function, RatSOL proves on its own that such calls revert; you do not write anything for them.
+A call with empty calldata goes to `receive`, or to `fallback` when the contract has no `receive`. A call with one to three bytes of calldata, or with a selector the dispatcher does not know, goes to `fallback`. When the contract has neither function, RatSOL proves on its own that such calls revert; you do not write anything for them.
 
 ## What a specification means
 
@@ -152,7 +152,7 @@ sha256 …
 A mistake is reported with its line and column:
 
 ```text
-spec/Owner.spec:4:39: error: unknown name `ownr`; state variables of Owner: owner
+spec/Owner.spec:10:48: error: unknown name `ownr`; state variables of Owner: owner
 ```
 
 To start a specification for an existing contract, `ratsol spec new <Contract>` writes a skeleton with one block per selected function. Then fill in the clauses described in [Clauses](/docs/specifications/clauses).

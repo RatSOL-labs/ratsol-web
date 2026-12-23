@@ -117,7 +117,9 @@ Functions
   proved    transfer(address,uint256)
   proved    balanceOf(address)
   proved    totalSupply()
+
 Constructor  proved
+
 Invariants
   proved    supply_matches
 …
@@ -152,12 +154,19 @@ The mutant's:
 The mutant reads both balances before it writes either. For a transfer between two addresses it behaves like the original. For a transfer to oneself, the second write uses the stale balance, and the caller's balance grows by `amount`. Tests that only transfer between two different accounts pass. The specification covers every `to`, the caller included:
 
 ```text
+warning: spec/Token.spec is named Token, not TokenBuggy; checking it against TokenBuggy's interface
+
 TokenBuggy (src/mutants/TokenBuggy.sol) against spec/Token.spec: DISPROVED
 
 Functions
   disproved transfer(address,uint256)
   proved    balanceOf(address)
   proved    totalSupply()
+
+Constructor  proved
+
+Invariants
+  disproved supply_matches
 
 Counterexample for transfer(address,uint256), replayed on the Lean interpreter
   violates   spec/Token.spec:30  ensures to == msg.sender ==> balanceOf[msg.sender] == old(balanceOf[msg.sender]);
@@ -169,7 +178,7 @@ Counterexample for transfer(address,uint256), replayed on the Lean interpreter
   after      balanceOf[0x…1000] = 2, totalSupply = 1
 ```
 
-The same call also breaks `supply_matches`: the balances now add up to 2 while the supply is 1. RatSOL reports the first clause the counterexample violates. Either clause alone would have caught the bug.
+The same call also breaks `supply_matches`: the balances now add up to 2 while the supply is 1. The invariant has its own status, so it is reported as disproved too, with a counterexample of its own (left out above). Either clause alone would have caught the bug.
 
 ## What the result assumes
 
