@@ -150,7 +150,7 @@ export function Playground() {
                 onKeyDown={(e) => onTabKey(e, t.id)}
               >
                 {t.label}
-                {t.id === "contract" && <span className="pg-tab-note">editable</span>}
+                {t.id === "contract" && <span className="pg-tab-note pg-tab-note--wide">editable</span>}
                 {t.id === "spec" && <span className="pg-tab-note">approved, read-only</span>}
                 {t.id === "changes" && changed > 0 && <span className="pg-tab-count">{changed}</span>}
               </button>
@@ -201,9 +201,6 @@ export function Playground() {
             <button type="button" className="pg-run pg-run--primary" disabled>
               Verify <span className="pg-soon">soon</span>
             </button>
-            <p className="pg-actions-note">
-              The specification stays as approved: only the contract can be edited.
-            </p>
           </div>
         </section>
 

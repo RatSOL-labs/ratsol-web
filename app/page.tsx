@@ -41,23 +41,6 @@ const FACETS = [
   },
 ] as const;
 
-const TRUSTED = [
-  ["The specification you approve", "RatSOL proves what it says; a person checks that it says the right thing. An AI may draft it, but only a person can approve it, and nothing changes it after approval."],
-  ["The Yul and EVM semantics", "A pinned fork of Nethermind’s EVMYulLean (Apache-2.0, commit 047f630), differentially tested against the EVM. Gas is not modelled."],
-  ["The Yul parser and the specification translation", "Written in Lean, and run by the kernel itself on solc’s text. The parsed tree must print back as that text, comments and spacing aside."],
-  ["ABI encoding and storage layout rules", "Defined in Lean, and cross-checked against solc’s own output on every compilation."],
-  ["The Lean kernel, and three axioms", "propext, Classical.choice and Quot.sound. Nothing else."],
-  ["keccak256 has no collisions on mapping slots", "Stated as an explicit hypothesis in each theorem that needs it, never added as an axiom."],
-] as const;
-
-const UNTRUSTED = [
-  ["solc’s step from Yul to bytecode", "Each compilation carries a Lean proof that its bytecode, optimizer included, is equivalent to the verified Yul."],
-  ["SMT solvers", "An answer counts only once its proof is rebuilt and checked in Lean."],
-  ["Tactics and proof automation", "A wrong step makes the proof fail."],
-  ["AI that writes code or proofs", "Welcome to try. The kernel checks the result like any other."],
-  ["The Rust command line", "Passes raw inputs to Lean, and never transforms anything that decides what is proved."],
-] as const;
-
 const WORKFLOW = [
   {
     title: "Write the contract, and what it must do",
@@ -172,7 +155,7 @@ export default function Home() {
         </section>
       </div>
 
-      {/* ---------- 1 · What RatSOL is, and what you must trust ---------- */}
+      {/* ---------- 1 · What RatSOL is ---------- */}
       <section id="what" className="wrap" aria-labelledby="what-title">
         <div className="sec-head sec-head--ornate reveal">
           <div className="sec-head-text">
@@ -190,34 +173,6 @@ export default function Home() {
             </li>
           ))}
         </ul>
-
-        <div id="trust" className="sec-head sec-head--sub reveal">
-          <h3>What you must trust, and what you need not.</h3>
-        </div>
-        <div className="ledger">
-          <div className="reveal">
-            <h4>Trusted</h4>
-            <ul>
-              {TRUSTED.map(([what, why]) => (
-                <li key={what}>
-                  <strong>{what}</strong>
-                  <span>{why}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="reveal" style={stagger(1)}>
-            <h4>Checked, not trusted</h4>
-            <ul>
-              {UNTRUSTED.map(([what, why]) => (
-                <li key={what}>
-                  <strong>{what}</strong>
-                  <span>{why}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
       </section>
 
       {/* ---------- Plate II · 2 · What you can do with it ---------- */}
