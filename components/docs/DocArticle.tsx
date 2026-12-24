@@ -4,13 +4,12 @@ import { docHref, findDoc } from "@/lib/docs";
 import { Toc } from "./Toc";
 
 /** One page of the documentation: its title, its text, what is on it, and the pages either side. */
-export async function DocArticle({ slug }: { slug: string }) {
+export function DocArticle({ slug }: { slug: string }) {
   const found = findDoc(slug);
   if (!found) return null;
   const { page, prev, next } = found;
-  const load = DOC_CONTENT[slug];
-  if (!load) throw new Error(`No content for the documentation page "${slug}"`);
-  const { default: Content } = await load();
+  const Content = DOC_CONTENT[slug];
+  if (!Content) throw new Error(`No content for the documentation page "${slug}"`);
 
   return (
     <article className="doc">

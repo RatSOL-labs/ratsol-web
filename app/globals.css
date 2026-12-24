@@ -1272,6 +1272,8 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .doc-head h1 { font-size: var(--text-3xl); }
 .doc-lede { font-size: var(--text-lg); line-height: 1.45; color: var(--color-muted); max-width: 40rem; font-style: italic; }
+/* While a page streams in after a client navigation: hold the space so the footer does not jump. */
+.doc[aria-busy="true"] { min-height: 100vh; }
 
 .doc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
 .doc-toc { display: none; }
