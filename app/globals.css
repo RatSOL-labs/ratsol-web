@@ -605,7 +605,7 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .colophon a { text-decoration-color: var(--color-rule); }
 
-/* ---------- Coming soon / not found ---------- */
+/* ---------- MCP / not found ---------- */
 
 .errand {
   padding-top: var(--space-xl);

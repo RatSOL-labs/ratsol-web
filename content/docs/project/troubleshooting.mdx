@@ -407,7 +407,7 @@ See [Incremental verification](/docs/guides/incremental-verification#a-reused-pr
 
 ## MCP server
 
-The MCP tools return the first three as tool errors, with `isError` set and the message in the text block. A verdict is never a tool error. See [MCP tools](/docs/reference/mcp-tools#conventions).
+The MCP tools return the first two as tool errors, with `isError` set and the message in the text block. A verdict is never a tool error. See [MCP tools](/docs/reference/mcp-tools#conventions).
 
 ### No RPC endpoint
 
@@ -415,7 +415,7 @@ The MCP tools return the first three as tool errors, with `isError` set and the 
 no RPC endpoint for mainnet: start ratsol mcp with --rpc-url mainnet=<url>, or set RATSOL_RPC_MAINNET
 ```
 
-**Cause.** `inspect_contract` or `verify_deployment` on the local server needs to read the chain.
+**Cause.** `inspect_contract` or `verify_deployment` needs to read the chain.
 
 **Fix.** Add the endpoint to the server's command in your MCP client. In Claude Code, replace the server:
 
@@ -426,37 +426,17 @@ claude mcp add ratsol -- ratsol mcp --rpc-url mainnet=https://rpc.example.org
 
 See [`ratsol mcp`](/docs/reference/cli#ratsol-mcp).
 
-### A hosted limit is reached
-
-```text
-rate limit: 2 proof jobs are already queued or running for this client; call get_verification and wait for one to finish
-```
-
-**Cause.** The hosted server allows each client 2 proof jobs queued or running at once and 20 an hour, and 30 checks a minute.
-
-**Fix.** Collect the running jobs before starting more. For more than the limits allow, use the local server. See [Hosted limits](/docs/guides/mcp#hosted-limits).
-
 ### The job id is unknown
 
 ```text
-unknown job id "vj_01HZX4K9Q2T7": a job is kept 24 hours after it finishes on the hosted server, and while the process runs on the local one
+unknown job id "vj_01HZX4K9Q2T7": a job is kept while the server process runs
 ```
 
-**Cause.** The job expired, or the local server was restarted.
+**Cause.** The server was restarted since the job started, or the id is mistyped.
 
-**Fix.** Call `verify_contract` again. A hosted result for unchanged input comes back at once from the cache. To replay later on the local server, save the `result` and pass it to `replay_counterexample`. See [Long proofs](/docs/guides/mcp#long-proofs).
+**Fix.** Call `verify_contract` again. Proofs of functions that did not change are reused from the cache. To replay later, save the `result` and pass it to `replay_counterexample`. See [Long proofs](/docs/guides/mcp#long-proofs).
 
-### The hosted server refuses a proof file
-
-```text
-the hosted server does not accept Lean proof files (proofs/Tally/add.lean); use the local server, ratsol mcp
-```
-
-**Cause.** Lean runs code while it checks a file, so the hosted server takes no `.lean` files. This is not a tool error: the proof runs without the file, the text above is the result's `note`, and a function the file was meant to prove stays `unknown`.
-
-**Fix.** Run the proof on the local server, which reads `proofs/` from your project. See [Two servers, one set of tools](/docs/guides/mcp#two-servers-one-set-of-tools).
-
-### The client cannot talk to the local server
+### The client cannot talk to the server
 
 There is no RatSOL message. The client reports invalid JSON, or that the server closed the connection.
 

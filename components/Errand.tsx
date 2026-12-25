@@ -10,7 +10,7 @@ type ErrandProps = {
   away: { href: string; label: string };
 };
 
-/** The page shown where a chapter is not written yet, and for pages that do not exist. */
+/** The page shown for pages that do not exist. */
 export function Errand({ title, children, away }: ErrandProps) {
   return (
     <main id="main" className="wrap errand">

@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { Heading } from "@/components/docs/Heading";
-import { McpConnect, McpUrl } from "@/components/docs/McpConnect";
 import { Note } from "@/components/docs/Note";
 import { ExternalLink } from "@/components/ExternalLink";
 
@@ -24,8 +23,6 @@ const components = {
     </div>
   ),
   Note,
-  McpConnect,
-  McpUrl,
 } satisfies MDXComponents;
 
 export function useMDXComponents(): MDXComponents {

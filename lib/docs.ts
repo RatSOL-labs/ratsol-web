@@ -153,7 +153,7 @@ export const DOCS: DocSection[] = [
       {
         slug: "guides/mcp",
         title: "MCP server",
-        description: "Connect an agent to RatSOL over the Model Context Protocol, locally or hosted.",
+        description: "Connect an agent to RatSOL over the Model Context Protocol, on your own machine.",
       },
       {
         slug: "guides/incremental-verification",

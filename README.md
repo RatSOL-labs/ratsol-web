@@ -1,6 +1,6 @@
 # ratsol-web
 
-The website of RatSOL: a landing page, the documentation and the Explore catalogue, with Playground and MCP to follow.
+The website of RatSOL: a landing page, the documentation, the Explore catalogue and a page on the MCP server, with Playground to follow.
 
 ## Running
 
@@ -24,7 +24,7 @@ npm run build
 | `components/docs/` | The documentation's sidebar, page frame, "On this page" list, headings, code blocks with a copy button, and notes |
 | `mdx-components.tsx` | How MDX elements render: headings with anchors, links, highlighted code, scrolling tables, and `<Note>` |
 | `app/explore`, `lib/explore.ts`, `components/ExploreIndex.tsx` | The Explore catalogue: its entries and use cases, and the search and filters |
-| `app/mcp`, `app/not-found.tsx` | The "coming soon" page and the 404 |
+| `app/mcp`, `app/not-found.tsx` | The page on the local MCP server, `ratsol mcp`, and the 404 |
 | `app/icon.png`, `app/apple-icon.png`, `app/opengraph-image.jpg` | Favicon and share card, picked up by Next.js file conventions |
 | `components/` | Masthead, plates, ornaments, colophon, links |
 | `lib/images.ts` | Every image on the site, with its caption and alt text |
@@ -40,6 +40,6 @@ Set `NEXT_PUBLIC_SITE_URL` when deploying, so the share card and metadata use ab
 
 ## Writing documentation
 
-Each page is an MDX file in `content/docs/`, listed in `lib/docs.ts`, which gives its title and description, and loaded in `lib/doc-content.ts` (so a page starts with a paragraph, not a `#` heading). Use `##` and `###` for sections: second-level headings appear under "On this page". Code fences take a language: `solidity` and `spec` are highlighted, and `bash`, `json`, `toml`, `lean`, `yaml`, `ebnf`, `markdown`, `codeowners` and `prompt` (a prompt for an agent) are labelled; all of these get a copy button. Use `text` for output, and `synopsis`, `tree`, `diagram` or `plain` for anything else that is read rather than pasted: those have no copy button. Asides are `<Note>` and `<Note kind="caution">`. `<McpUrl />` and `<McpConnect client="claude" />` (or `codex`, `json`, `curl`) print the hosted MCP server's address and how to connect to it, from `NEXT_PUBLIC_SITE_URL`, so no page spells out a domain.
+Each page is an MDX file in `content/docs/`, listed in `lib/docs.ts`, which gives its title and description, and loaded in `lib/doc-content.ts` (so a page starts with a paragraph, not a `#` heading). Use `##` and `###` for sections: second-level headings appear under "On this page". Code fences take a language: `solidity` and `spec` are highlighted, and `bash`, `json`, `toml`, `lean`, `yaml`, `ebnf`, `markdown`, `codeowners` and `prompt` (a prompt for an agent) are labelled; all of these get a copy button. Use `text` for output, and `synopsis`, `tree`, `diagram` or `plain` for anything else that is read rather than pasted: those have no copy button. Asides are `<Note>` and `<Note kind="caution">`.
 
 The documentation is in English only, and it links only to public repositories and pages.
