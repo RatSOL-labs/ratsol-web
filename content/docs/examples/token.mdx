@@ -1,4 +1,4 @@
-Token is a minimal ERC-20-style token: a balance per address, a total supply, and `transfer`. It brings in a `require` with a message, checked subtraction, and the case a test suite most often forgets, a transfer to oneself. Its specification also states an invariant over the whole mapping and specifies the constructor.
+Token is a minimal ERC-20-style token: a balance per address, a total supply, and `transfer`. It brings in a `require` with a message, checked subtraction, and the case a test suite most often forgets, a transfer to oneself. Its specification also states an invariant over the whole mapping.
 
 ## The contract
 
@@ -25,7 +25,7 @@ contract Token {
 }
 ```
 
-`balanceOf` is a mapping at slot 0 and `totalSupply` is slot 1. The `require` reverts with the encoding of `Error("insufficient balance")`. The subtraction and the addition are both checked, so an overflow reverts with `Panic(0x11)`. The example leaves out events, `approve` and `transferFrom` to stay small.
+`balanceOf` is a mapping at slot 0 and `totalSupply` is slot 1. The `require` reverts with the encoding of `Error("insufficient balance")`. The subtraction and the addition are both checked, so an overflow reverts with `Panic(0x11)`. The example leaves out events, `approve` and `transferFrom` to stay small. [ERC20](https://github.com/RatSOL-labs/ratsol-examples/blob/main/src/ERC20.sol), in the same repository, has them.
 
 ## The specification
 
@@ -35,19 +35,12 @@ contract Token {
 // Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a
 // call that does not (ensures). Unprefixed state variables in ensures are read after the call,
 // old(...) before it. Arithmetic is on integers: it does not wrap around. Calls are well-encoded:
-// arguments of the declared types, any caller, any msg.value and any storage where the invariant
-// holds.
+// arguments of the declared types, any caller, any msg.value and any storage in which the invariant
+// holds. A call that does not revert must keep the invariant; that the deployment establishes it is
+// a separate theorem in ratsol-lean. sum(m) adds up the values of the mapping m over every address.
 spec Token {
-  // The total supply is the sum of every balance, in every state the contract can reach.
-  invariant supply_matches: totalSupply == sum(balanceOf);
-
-  // The constructor mints the whole supply to the deployer, and is not payable.
-  constructor(uint256 supply) {
-    reverts_if msg.value != 0;
-    ensures totalSupply == supply;
-    ensures balanceOf[msg.sender] == supply;
-    ensures forall (address a) a != msg.sender ==> balanceOf[a] == 0;
-  }
+  // The balances add up to the total supply.
+  invariant sum(balanceOf) == totalSupply;
 
   // transfer moves amount from the caller to `to` and returns true. It needs enough balance, reverts
   // if the receiver's balance would overflow, and is not payable. A transfer to oneself changes
@@ -86,17 +79,15 @@ spec Token {
 
 ### The invariant
 
-`invariant supply_matches: totalSupply == sum(balanceOf);` says the total supply is the sum of all balances. `sum(balanceOf)` adds the balance of every address as an integer. An invariant is proved after the constructor and after every call that does not revert. It is assumed before each call, so every function is proved only from states the contract can reach. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
+`invariant sum(balanceOf) == totalSupply;` says the total supply is the sum of all balances. `sum(balanceOf)` adds the balance of every address as an integer. An invariant is proved after the constructor and after every call that does not revert, and it is assumed before each call. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
 
-### The constructor
-
-The constructor block says deployment reverts exactly when it carries ether, and that afterwards the supply is `supply`, all of it held by the deployer, and every other balance is zero. Storage starts at zero, so the block has no `old(...)`. These clauses are enough to prove the invariant for the first state. See [Constructors](/docs/specifications/constructors).
+The constructor puts `supply` in `totalSupply` and in the deployer's balance, and every other balance is zero, so the invariant holds after the deployment, for any `supply`. RatSOL proves that as a theorem of its own. See [Constructors](/docs/specifications/constructors).
 
 ### transfer
 
 - `reverts_if msg.value != 0;` It is not payable.
 - `reverts_if balanceOf[msg.sender] < amount;` It needs enough balance. The specification says only that the call reverts, not with what data. The `"insufficient balance"` message is the contract's business.
-- `reverts_if to != msg.sender && balanceOf[to] + amount > type(uint256).max;` The receiver's balance would overflow. Under the invariant this can never happen. The two balances are part of the same sum, and that sum is `totalSupply`, which fits in 256 bits. The clause stays as written. It is true, and the proof shows the panic branch is unreachable.
+- `reverts_if to != msg.sender && balanceOf[to] + amount > type(uint256).max;` The receiver's balance would overflow. In a state the contract can reach this never happens: the two balances are part of the same sum, and that sum is `totalSupply`, which fits in 256 bits. The clause is true all the same. Keep it: the automation does not derive from the invariant that one balance cannot overflow.
 - The first `ensures` covers a transfer to someone else: the caller loses `amount` and the receiver gains it. It is an implication that spans three lines.
 - `ensures to == msg.sender ==> balanceOf[msg.sender] == old(balanceOf[msg.sender]);` A transfer to oneself changes nothing.
 - The `forall` clause: every third party keeps its balance.
@@ -118,10 +109,8 @@ Functions
   proved    balanceOf(address)
   proved    totalSupply()
 
-Constructor  proved
-
-Invariants
-  proved    supply_matches
+Deployment
+  proved    establishes the invariant
 …
 ```
 
@@ -151,35 +140,37 @@ The mutant's:
     }
 ```
 
-The mutant reads both balances before it writes either. For a transfer between two addresses it behaves like the original. For a transfer to oneself, the second write uses the stale balance, and the caller's balance grows by `amount`. Tests that only transfer between two different accounts pass. The specification covers every `to`, the caller included:
+The mutant reads both balances before it writes either. For a transfer between two addresses it behaves like the original. For a transfer to oneself, the second write uses the stale balance, and the caller's balance grows by `amount`. Tests that only transfer between two different accounts pass. The specification covers every `to`, the caller included. It is checked only against the contract it is named after, so make a renamed copy first:
 
-```text
-warning: spec/Token.spec is named Token, not TokenBuggy; checking it against TokenBuggy's interface
-
-TokenBuggy (src/mutants/TokenBuggy.sol) against spec/Token.spec: DISPROVED
-
-Functions
-  disproved transfer(address,uint256)
-  proved    balanceOf(address)
-  proved    totalSupply()
-
-Constructor  proved
-
-Invariants
-  disproved supply_matches
-
-Counterexample for transfer(address,uint256), replayed on the Lean interpreter
-  violates   spec/Token.spec:30  ensures to == msg.sender ==> balanceOf[msg.sender] == old(balanceOf[msg.sender]);
-  caller     0x0000000000000000000000000000000000001000
-  value      0
-  arguments  to = 0x0000000000000000000000000000000000001000, amount = 1
-  storage    balanceOf[0x…1000] = 1, totalSupply = 1
-  outcome    returned 0x0000000000000000000000000000000000000000000000000000000000000001
-  after      balanceOf[0x…1000] = 2, totalSupply = 1
+```bash
+sed 's/^spec Token /spec TokenBuggy /' spec/Token.spec > TokenBuggy.spec
+ratsol verify src/mutants/TokenBuggy.sol --spec TokenBuggy.spec
 ```
 
-The same call also breaks `supply_matches`: the balances now add up to 2 while the supply is 1. The invariant has its own status, so it is reported as disproved too, with a counterexample of its own (left out above). Either clause alone would have caught the bug.
+```text
+TokenBuggy (src/mutants/TokenBuggy.sol) against TokenBuggy.spec: DISPROVED
+
+a call breaks the specification of 1 of 3 functions: transfer(address,uint256): reverts_if does not hold, but the call reverted
+
+Functions
+  open      transfer(address,uint256)
+            counterexample: reverts_if does not hold, but the call reverted
+              caller       0x0000000000000000000000000000000000000000
+              value        0
+              to           0x0000000000000000000000000000000000000000 (address)
+              amount       115792089237316195423570985008687907853269984665640564039457584007913129639935 (uint256)
+              storage      slot 1: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+                           mapping at slot 0, key 0: 115792089237316195423570985008687907853269984665640564039457584007913129639935
+                           every other slot: 0
+              revert data  0x4e487b710000000000000000000000000000000000000000000000000000000000000011
+            …
+  proved    balanceOf(address)
+  proved    totalSupply()
+…
+```
+
+The caller holds the whole supply, 2^256 - 1, and sends all of it to itself. The specification says that this changes nothing. The mutant adds `amount` to the stale balance, which overflows, so the call reverts with `Panic(0x11)`. With a smaller supply the same call mints, and breaks both an `ensures` clause and the invariant. The solver reports the first call it finds.
 
 ## What the result assumes
 
-Most of the `transfer` proof needs the caller's slot and the receiver's slot to differ whenever the two addresses differ. The same goes for every third party's slot. RatSOL proves this under the assumption that keccak256 gives different keys different slots, and the report lists it. See [Assumptions and limits](/docs/concepts/assumptions).
+Most of the `transfer` proof needs the caller's slot and the receiver's slot to differ whenever the two addresses differ. The same goes for every third party's slot. RatSOL proves this under the assumption that keccak256 gives different keys different slots, and the report lists it. See [Assumptions and limits](/docs/concepts/assumptions#keccak256).
