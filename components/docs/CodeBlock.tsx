@@ -30,6 +30,9 @@ const NOT_COPIED = new Set(["text", "synopsis", "tree", "diagram", "plain"]);
 /** Fences the playground's highlighter understands: Solidity and the specification language. */
 const HIGHLIGHTED = new Set(["solidity", "spec"]);
 
+/** Drawn with box-drawing characters, whose vertical lines only join when the lines of text touch. */
+const DRAWN = new Set(["tree", "diagram"]);
+
 type CodeChild = ReactElement<{ className?: string; children?: ReactNode }>;
 
 /**
@@ -54,7 +57,7 @@ export function CodeFigure({ lang, code }: { lang: string; code: string }) {
         <span>{label}</span>
         {!NOT_COPIED.has(lang) && <CopyButton text={text} label={label === "Shell" ? "commands" : "code"} />}
       </figcaption>
-      <pre tabIndex={0}>
+      <pre tabIndex={0} className={DRAWN.has(lang) ? "doc-code-drawn" : undefined}>
         <code>
           {HIGHLIGHTED.has(lang)
             ? highlight(text).map((line, i) => (

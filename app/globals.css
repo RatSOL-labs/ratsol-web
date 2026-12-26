@@ -82,7 +82,8 @@ a:hover { text-decoration-color: var(--color-accent); color: var(--color-accent-
   border-radius: var(--radius-xs);
 }
 
-code, pre, kbd { font-family: var(--font-mono); }
+/* No ligatures: a reader must see the characters to type, `<=` and not one sign for it */
+code, pre, kbd { font-family: var(--font-mono); font-variant-ligatures: none; }
 :not(pre) > code {
   font-size: 0.82em;
   padding: 0.05em 0.3em;
@@ -1416,6 +1417,7 @@ code, pre, kbd { font-family: var(--font-mono); }
   font-variant-ligatures: none;
   tab-size: 4;
 }
+.doc-code pre.doc-code-drawn { line-height: 1.32; }
 .doc-code-line { display: block; }
 
 /* The pipeline: what goes in, the steps, what comes out */
@@ -1461,6 +1463,8 @@ code, pre, kbd { font-family: var(--font-mono); }
   color: var(--color-muted);
   border-bottom-color: var(--color-ink);
 }
+/* A wide table scrolls; its code is not cut in the middle of a word */
+.doc-table :not(pre) > code { overflow-wrap: normal; }
 .doc-table td:first-child code { white-space: nowrap; }
 
 /* Asides */
