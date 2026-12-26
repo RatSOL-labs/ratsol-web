@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { CodeBlock } from "@/components/docs/CodeBlock";
 import { Heading } from "@/components/docs/Heading";
 import { Note } from "@/components/docs/Note";
+import { Pipeline } from "@/components/docs/Pipeline";
 import { ExternalLink } from "@/components/ExternalLink";
 
 /** Links inside the site go through next/link; links that leave it open in a new tab. */
@@ -23,6 +24,7 @@ const components = {
     </div>
   ),
   Note,
+  Pipeline,
 } satisfies MDXComponents;
 
 export function useMDXComponents(): MDXComponents {

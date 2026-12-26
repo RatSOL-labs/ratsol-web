@@ -2,27 +2,7 @@ RatSOL turns one question, "does this contract meet this specification?", into a
 
 ## The pipeline at a glance
 
-```diagram
-  Contract.sol ─┐
-                │   one solc 0.8.39 invocation (standard JSON, via IR, cancun)
-                ▼
-   AST · irOptimized Yul · storageLayout · methodIdentifiers · bytecode · metadata
-                │                                         Contract.spec
-                ▼                                               ▼
-   ┌──────────────────────── Lean core (ratsol-core) ──────────────────────┐
-   │ 1. check the input: compiler, settings, subset                        │
-   │ 2. cross-check storage layout and selectors against solc              │
-   │ 3. parse the Yul text                                                 │
-   │ 4. translate the specification into one statement per function        │
-   │ 5. run the Yul symbolically, and close the goals that remain          │
-   │ 6. the Lean kernel checks the theorem; the axioms are checked         │
-   │ 7. leanchecker replays the proof through the kernel                   │
-   │ 8. if a goal stays open: look for a counterexample and replay it      │
-   └───────────────────────────────────────────────────────────────────────┘
-                │
-                ▼
-   PROVED · DISPROVED · UNKNOWN · UNSUPPORTED · ERROR   (report, or JSON)
-```
+<Pipeline />
 
 | Stage | Trusted? | Fails as |
 |---|---|---|

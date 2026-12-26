@@ -1418,6 +1418,29 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .doc-code-line { display: block; }
 
+/* The pipeline: what goes in, the steps, what comes out */
+.pipeline {
+  margin-inline: 0;
+  margin-bottom: 0;
+  display: grid;
+  gap: var(--space-2xs);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.pipeline-box {
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-xs);
+  background: color-mix(in oklch, var(--color-paper-2) 70%, var(--color-paper));
+  padding: var(--space-xs) var(--space-sm);
+}
+.pipeline-inputs { display: grid; gap: var(--space-2xs); }
+@media (min-width: 640px) { .pipeline-inputs { grid-template-columns: 1fr 1fr; } }
+.doc-body .pipeline p { margin: 0; }
+.pipeline-title { font-family: var(--font-caps); font-size: var(--text-xs); letter-spacing: 0.1em; color: var(--color-muted); }
+.pipeline-arrow { display: block; justify-self: center; color: var(--color-muted); }
+.doc-body .pipeline ol { margin: var(--space-2xs) 0 0; padding-left: 1.6rem; display: grid; gap: var(--space-3xs); }
+.pipeline-verdicts { display: flex; flex-wrap: wrap; gap: var(--space-3xs) var(--space-sm); font-family: var(--font-mono); font-size: 0.8125rem; }
+
 /* Tables */
 .doc-table { overflow-x: auto; }
 .doc-table table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--color-ink); }
