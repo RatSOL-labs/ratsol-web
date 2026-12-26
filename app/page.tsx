@@ -13,8 +13,8 @@ const FACETS = [
     body: (
       <>
         Each function’s specification, when it reverts and what holds after it returns, becomes a
-        Lean theorem, proved for any caller, any input and any storage. A contract that falls short
-        gets a counterexample instead.
+        Lean theorem, proved for any caller, any input and any storage its invariants allow. If the
+        proof fails, RatSOL looks for a counterexample.
       </>
     ),
   },
@@ -47,8 +47,8 @@ const WORKFLOW = [
     body: (
       <>
         The contract, plus its specification in a separate file: when each function reverts, and
-        what holds after it returns. An AI agent may draft it; only a person
-        can approve it. The contract itself is not touched.
+        what holds after it returns. <code>ratsol spec new</code> writes the skeleton, and an AI agent
+        may draft the rest; a person has to approve it. The contract itself is not touched.
       </>
     ),
   },
@@ -77,21 +77,22 @@ const WORKFLOW = [
     ),
   },
   {
-    title: "Bring any project",
+    title: "Keep an invariant, from deployment on",
     body: (
       <>
-        RatSOL needs only your Solidity files and their specification, so it works with your
-        Solidity project. Proofs are reused between runs, so only what changed is checked again.
+        A specification can state what must always be true, such as balances that add up to the
+        total supply. RatSOL proves that the deployment establishes it and that every function keeps
+        it.
       </>
     ),
   },
   {
-    title: "Let an AI agent close the loop",
+    title: "Hand the result to an AI agent",
     body: (
       <>
-        The JSON report gives an agent counterexamples it can act on. It fixes the code, proposes
-        invariants and writes Lean proofs until the contract is <strong>PROVED</strong>. It can never
-        change a specification a person approved.
+        With <code>--json</code>, the report gives an agent counterexamples it can act on: it fixes
+        the code and runs the command again. The report records the specification’s hash, so you
+        can check that the rules stayed the same.
       </>
     ),
   },
