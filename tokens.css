@@ -24,7 +24,7 @@
   --font-display: var(--font-fell), "Iowan Old Style", Georgia, serif;
   --font-caps:    var(--font-fell-sc), "Iowan Old Style", Georgia, serif;
   --font-body:    var(--font-garamond), "Iowan Old Style", Georgia, serif;
-  --font-mono:    var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono:    var(--font-jetbrains-symbols), var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
 
   --text-xs:   0.8125rem;
   --text-sm:   0.9375rem;
