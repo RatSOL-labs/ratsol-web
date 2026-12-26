@@ -47,9 +47,7 @@ With `--json`, the goals are in `open` of each function (see [JSON output](/docs
 
 ## Give the proof more room
 
-When the report says that a proof ran out of heartbeats, try more first:
-
-This run was given a limit of 2,000 to show the message:
+When a proof runs out of heartbeats, the report says so. This run was given a limit of 2,000 to show the message:
 
 ```text
 Capped (src/Capped.sol) against spec/Capped.spec: UNKNOWN
@@ -64,6 +62,8 @@ Functions
   not tried count()
   not tried limit()
 ```
+
+Try a higher limit first:
 
 ```bash
 ratsol verify src/Tally.sol --max-heartbeats 20000000
