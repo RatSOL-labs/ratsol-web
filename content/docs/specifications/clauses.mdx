@@ -140,7 +140,7 @@ See [Expressions](/docs/specifications/expressions#arithmetic-never-wraps).
 
 ### Aliasing
 
-When two keys can be equal, say what happens when they are. A transfer to oneself is the classic case: the `Token` specification gives it its own clause, and that clause is what catches `TokenBuggy`, which mints on a self-transfer.
+When two keys can be equal, say what happens when they are. A transfer to oneself is the classic case: the `Token` specification gives it its own clause, and `TokenBuggy`, which mints on a self-transfer, does not meet it.
 
 ```spec
 ensures to != msg.sender ==>

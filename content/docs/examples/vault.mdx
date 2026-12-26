@@ -222,6 +222,8 @@ Functions
 
 The value is 2^256 - 1, and the caller already has a balance of 1.
 
+The `Deployment` line of this report is `open`, with an error about a string literal. That comes from the length of the mutant's name, not from the bug. See [Troubleshooting](/docs/project/troubleshooting#unknown-a-string-literal-has-more-than-32-bytes).
+
 The proof lets `msg.value` range over every 256-bit word, so it finds this case even though no account holds that much ether. A specification about the code should not depend on how much ether exists.
 
 ## What the result assumes
