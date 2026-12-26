@@ -2,14 +2,14 @@ This page opens up one run of `ratsol verify src/Owner.sol` and shows each proce
 
 ## The processes
 
-| # | Program | Language | What it does | Trusted? |
-|---|---|---|---|---|
-| 1 | `ratsol` | Rust | Finds `solc`, cvc5 and the Lean core, and checks them. Writes the `solc` input. Prints the result | To take the Yul and the bytecode from one `solc` run. It decides nothing about what is proved |
-| 2 | `solc --standard-json` | C++ | Compiles the contract once: AST, `irOptimized` Yul, storage layout, selectors, bytecode, metadata | For its step from Yul to bytecode |
-| 3 | `ratsol-core` | Lean, compiled | Checks the input, cross-checks the layout and selectors, writes the theorem as a Lean file, starts `lean` on it, replays counterexamples | To write that file, to report what Lean said about it, and to replay a counterexample as Lean defines it |
-| 4 | `lean --json` | Lean | Elaborates the generated file, which runs the proof automation, and the kernel checks the result | The kernel is. Everything else is checked by it |
-| 5 | `leanchecker` | Lean | Replays a finished proof through the kernel, without the solver's library loaded | It is the kernel again |
-| 6 | `cvc5` | C++ | If goals stay open, proposes values for a counterexample | No: each one is replayed |
+| Program | Language | What it does | Trusted? |
+|---|---|---|---|
+| `ratsol` | Rust | Finds `solc`, cvc5 and the Lean core, and checks them. Writes the `solc` input. Prints the result | To take the Yul and the bytecode from one `solc` run. It decides nothing about what is proved |
+| `solc --standard-json` | C++ | Compiles the contract once: AST, `irOptimized` Yul, storage layout, selectors, bytecode, metadata | For its step from Yul to bytecode |
+| `ratsol-core` | Lean, compiled | Checks the input, cross-checks the layout and selectors, writes the theorem as a Lean file, starts `lean` on it, replays counterexamples | To write that file, to report what Lean said about it, and to replay a counterexample as Lean defines it |
+| `lean --json` | Lean | Elaborates the generated file, which runs the proof automation, and the kernel checks the result | The kernel is. Everything else is checked by it |
+| `leanchecker` | Lean | Replays a finished proof through the kernel, without the solver's library loaded | It is the kernel again |
+| `cvc5` | C++ | If goals stay open, proposes values for a counterexample | No: each one is replayed |
 
 cvc5 appears twice. As a library inside `lean`, it helps close goals, and its proofs are rebuilt in Lean. As a separate program, it proposes counterexamples.
 
