@@ -3,7 +3,7 @@ import { ExternalLink } from "@/components/ExternalLink";
 import { Ornament } from "@/components/Ornament";
 import { Plate } from "@/components/Plate";
 import { ornaments, plates } from "@/lib/images";
-import { GITHUB_ORG } from "@/lib/site";
+import { GITHUB_ORG, RELEASE } from "@/lib/site";
 import { stagger } from "@/lib/stagger";
 
 const FACETS = [
@@ -144,6 +144,11 @@ export default function Home() {
             <p className="muted">
               Tests show the code worked on the cases someone tried. A mathematical proof shows it
               works on all of them. Whether a person or an AI wrote the code, it meets the same proof.
+            </p>
+            <p className="beta-note">
+              <strong>Public {RELEASE}.</strong> It proves self-contained contracts in a small subset
+              of Solidity, and does not replace an audit.{" "}
+              <Link href="#beta">What the beta covers</Link>
             </p>
             <div className="links">
               <ExternalLink href={GITHUB_ORG} className="tlink tlink--primary">

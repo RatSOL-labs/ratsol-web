@@ -3,6 +3,9 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:30
 
 export const GITHUB_ORG = "https://github.com/RatSOL-labs";
 
+/** The release the site describes, without its patch number. */
+export const RELEASE = "beta 0.1";
+
 export const SITE_TITLE = "RatSOL: Solidity, with a proof attached";
 export const SITE_DESCRIPTION =
   "RatSOL proves that the Yul solc produces from a Solidity contract meets its specification, and reports PROVED only when the Lean 4 kernel accepts the proof. In public beta.";

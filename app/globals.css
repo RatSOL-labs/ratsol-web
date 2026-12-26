@@ -308,6 +308,11 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .hero-copy p { font-size: var(--text-lg); line-height: 1.5; }
 @media (min-width: 900px) { .hero-copy { padding-top: var(--space-xs); } }
+.hero-copy .beta-note {
+  font-size: var(--text-base);
+  padding-block: var(--space-xs);
+  border-block: var(--rule-hair) solid var(--color-rule);
+}
 
 .links {
   display: flex;
