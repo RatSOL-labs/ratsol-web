@@ -50,7 +50,7 @@ contract Range {
 | `keeper` | `address` | 1 | 0 | 20 |
 | `frozen` | `bool` | 1 | 20 | 1 |
 
-To write one field, `solc` reads the whole slot, clears the field with a mask, and puts the shifted value in. Only the mask keeps the other field of the slot intact, so a mask that is one bit wrong corrupts the neighbouring variable. The specification reads each packed variable as its own field. RatSOL computes this layout in Lean and checks it against the `storageLayout` that `solc` reports for the same compilation. Because all four variables are `public`, a getter lemma per variable also ties each field to what the contract itself returns. See [Trusted computing base](/docs/concepts/trusted-computing-base).
+To write one field, `solc` reads the whole slot, clears the field with a mask, and puts the shifted value in. Only the mask keeps the other field of the slot intact, so a mask that is one bit wrong corrupts the neighbouring variable. The specification reads each packed variable as its own field. RatSOL computes this layout in Lean and checks it against the `storageLayout` that `solc` reports for the same compilation. See [Trusted computing base](/docs/concepts/trusted-computing-base).
 
 The `if/else` becomes a Yul `switch` with `case 0` and a `default`. The `assert` becomes an inline block that reverts with `Panic(0x01)`.
 
@@ -62,19 +62,11 @@ The `if/else` becomes a Yul `switch` with `case 0` and a `default`. The `assert`
 // Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a
 // call that does not (ensures). Unprefixed state variables in ensures are read after the call,
 // old(...) before it. Calls are well-encoded: arguments of the declared types, any caller, any
-// msg.value and any storage where the invariant holds.
+// msg.value and any storage in which the invariant holds. A call that does not revert must keep the
+// invariant; that the deployment establishes it is a separate theorem in ratsol-lean.
 spec Range {
-  // The range is never empty: low never exceeds high. The constructor starts with low == high, and
-  // include keeps it, so the assert in include never fails.
-  invariant ordered: low <= high;
-
-  // The constructor starts the range at `start` and makes the deployer the keeper. It is not
-  // payable.
-  constructor(uint128 start) {
-    reverts_if msg.value != 0;
-    ensures low == start && high == start;
-    ensures keeper == msg.sender && !frozen;
-  }
+  // The range is never empty. From a storage that breaks this, include's assert can panic.
+  invariant low <= high;
 
   // include(x) widens [low, high] to contain x: low becomes the smaller of x and low, high the
   // larger of x and high. It reverts when frozen, and is not payable.
@@ -123,13 +115,9 @@ spec Range {
 
 ### The invariant
 
-`invariant ordered: low <= high;` The range is never empty. RatSOL proves it after the constructor and after every call that does not revert, and it assumes it before each call. From any state that meets the invariant, `include` never reaches a failing `assert`. The proof shows that branch is dead.
+`invariant low <= high;` The range is never empty. RatSOL proves it after the constructor, which sets both to `start`, and after every call that does not revert, and it assumes it before each call. From any state that meets the invariant, `include` never reaches a failing `assert`: if it could, the call would revert where the specification says it does not.
 
-An earlier version of this specification stated `low <= high` as `requires low <= high;` on `include`. That form assumes the property for one function and proves nothing about it. The invariant is the current way to say it. It is proved for deployment and for every function, so it rests on nothing you have to take on trust.
-
-### The constructor
-
-Deployment reverts exactly when it carries ether. Afterwards the range is `[start, start]`, the deployer is the keeper, and the flag is clear. `!frozen` reads the `bool` as "is false". These clauses are what prove `ordered` for the first state.
+The property could also be written as `requires low <= high;` on `include`. That form assumes it for one function and proves nothing about it. The invariant rests on nothing you have to take on trust. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
 
 ### include
 
@@ -161,10 +149,8 @@ Functions
   proved    keeper()
   proved    frozen()
 
-Constructor  proved
-
-Invariants
-  proved    ordered
+Deployment
+  proved    establishes the invariant
 …
 ```
 
@@ -190,38 +176,39 @@ The mutant's:
         }
 ```
 
-The `else` branch no longer compares `x` with `high`. Including a value inside the range lowers `high` to it:
+The `else` branch no longer compares `x` with `high`. Including a value inside the range lowers `high` to it. A specification is checked only against the contract it is named after, so make a renamed copy first:
+
+```bash
+sed 's/^spec Range /spec RangeBuggy /' spec/Range.spec > RangeBuggy.spec
+ratsol verify src/mutants/RangeBuggy.sol --spec RangeBuggy.spec
+```
 
 ```text
-warning: spec/Range.spec is named Range, not RangeBuggy; checking it against RangeBuggy's interface
+RangeBuggy (src/mutants/RangeBuggy.sol) against RangeBuggy.spec: DISPROVED
 
-RangeBuggy (src/mutants/RangeBuggy.sol) against spec/Range.spec: DISPROVED
+a call breaks the specification of 1 of 6 functions: include(uint128): reverts_if does not hold and the call returned, but ensures does not hold
 
 Functions
-  disproved include(uint128)
+  open      include(uint128)
+            counterexample: reverts_if does not hold and the call returned, but ensures does not hold
+              caller       0x0000000000000000000000000000000000000000
+              value        0
+              x            1 (uint128)
+              storage      slot 0: 115792089237316195423570985008687907852929702298719625575994209400481361428480
+                           every other slot: 0
+            …
   proved    setFrozen(bool)
   proved    low()
   proved    high()
   proved    keeper()
   proved    frozen()
-
-Constructor  proved
-
-Invariants
-  proved    ordered
-
-Counterexample for include(uint128), replayed on the Lean interpreter
-  violates   spec/Range.spec:25  ensures high == (x > old(high) ? x : old(high));
-  caller     0x0000000000000000000000000000000000001000
-  value      0
-  arguments  x = 2
-  storage    low = 1, high = 3, keeper = 0x…1000, frozen = false
-  outcome    returned normally
-  after      low = 1, high = 2, keeper = 0x…1000, frozen = false
+…
 ```
+
+A counterexample gives storage as whole slots. Slot 0 is 2^256 - 2^128: `low`, its lower half, is 0, and `high`, its upper half, is 2^128 - 1. The range is as wide as it can be, and including 1 shrinks it to [0, 1].
 
 The invariant does not catch this bug. After the call, `low <= high` still holds, because `x` is never below `low` in the `else` branch. The `ensures` clause about `high` catches it. An invariant says which states are allowed. It does not say which state a call must lead to. A specification needs both.
 
 ## What the result assumes
 
-Range has no mapping, so its proof needs no assumption about keccak256. Its storage layout is computed in Lean, checked against `solc`'s, and tied to the contract's getters, so a mistake in the layout would make the proof fail rather than prove something about the wrong bits.
+Range has no mapping, so its functions need no assumption about keccak256. Its storage layout is computed in Lean and checked against `solc`'s on every run. See [Trusted computing base](/docs/concepts/trusted-computing-base).
