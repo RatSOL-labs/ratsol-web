@@ -8,7 +8,7 @@ import { Ornament } from "./Ornament";
 const NAV = [
   { href: "/docs", label: "Docs", soon: false },
   { href: "/playground", label: "Playground", soon: true },
-  { href: "/mcp", label: "MCP", soon: false },
+  { href: "/mcp", label: "MCP", soon: true },
   { href: "/explore", label: "Explore", soon: false },
 ] as const;
 
