@@ -58,8 +58,6 @@ Functions
 
 Deployment
   proved    establishes the invariant
-
-Compiler  solc 0.8.39+commit.ce47f2c8, via IR, optimizer on (200 runs), EVM version cancun
 …
 ```
 
@@ -70,6 +68,7 @@ Read it from the top:
 - **caller, value** and one line for each argument, with its type. The transaction.
 - **Ghost variables**, marked `(ghost)`: their values before the call.
 - **storage.** The storage before the call, by slot. Here every slot is 0, so the caller's balance is 0.
+- **witnesses**, which this report does not have. If a `forall` fails, they are values it was tried on besides the caller, the arguments and the keys in the storage.
 - **The open goals.** What Lean could not prove, in Lean's syntax. With a counterexample in hand you can skip them. [When a proof is not found](/docs/guides/unknown-results#reading-the-open-goals) shows how to read them.
 
 So a caller with a balance of 0 withdraws 1, and the contract lets it. Fixing the code, by putting the `require` back, makes the result `PROVED`.
@@ -100,7 +99,7 @@ For a reverted call, the report has a line `revert data`. `0x4e487b71…11` is `
 |---|---|
 | `reverts_if holds, but the call did not revert` | The specification says the call reverts, and it went through |
 | `reverts_if does not hold, but the call reverted` | The specification gives no reason to revert, and it reverted |
-| `reverts_if does not hold, but the call failed without reverting` | The same, with an exception such as `invalid` instead of a revert |
+| `reverts_if does not hold, but the call failed without reverting (an exception other than revert)` | The same, with an exception such as `invalid` instead of a revert |
 | `reverts_if does not hold and the call returned, but ensures does not hold` | An `ensures` clause is false after the call |
 | `reverts_if does not hold and the call returned, but the invariant does not hold after it` | The call broke an invariant |
 | `reverts_if does not hold, but the call did not return a value of type T` | The type in `returns (T)` is not what the contract returns |
