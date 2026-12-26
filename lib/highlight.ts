@@ -28,8 +28,8 @@ const KEYWORDS = new Set([
   "new", "delete", "external", "public", "internal", "private", "view", "pure", "payable",
   "memory", "storage", "calldata", "constant", "immutable", "override", "virtual", "true", "false",
   // The specification language
-  "spec", "requires", "reverts_if", "ensures", "forall", "invariant", "ghost", "define", "updates",
-  "uses",
+  "spec", "requires", "reverts_if", "ensures", "forall", "invariant", "ghost", "define", "update",
+  "updates", "uses",
 ]);
 
 const BUILTINS = new Set([
