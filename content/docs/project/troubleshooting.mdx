@@ -276,6 +276,19 @@ ratsol verify src/Tally.sol --max-heartbeats 20000000
 
 See [Give the proof more room](/docs/guides/unknown-results#give-the-proof-more-room).
 
+### UNKNOWN: a string literal has more than 32 bytes
+
+```text
+Deployment
+  open      establishes the invariant
+            the proof stopped with an error:
+              yul_creation%: a string literal used as a value has more than 32 bytes
+```
+
+**Cause.** This is a limit of the beta. `solc` names the deployed code after the contract, with a number and `_deployed` added, and the proof about the deployment cannot handle a name of more than 32 bytes. It only affects specifications with an invariant, and contracts whose name is longer than about 18 characters.
+
+**Fix.** Give the contract a shorter name. The specification and its file must be renamed with it.
+
 ### UNKNOWN: the deployment is not proved
 
 ```text
