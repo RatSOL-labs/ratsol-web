@@ -1,4 +1,4 @@
-A function block holds four kinds of clauses. `requires` states what you assume before the call, `reverts_if` states exactly when it reverts, `ensures` states what holds after a call that does not revert, and `updates` changes a ghost variable. This page covers each one, how they combine, and the mistakes people make most often.
+A function block holds four kinds of clauses. `requires` states what you assume before the call, `reverts_if` states exactly when it reverts, `ensures` states what holds after a call that does not revert, and `update` changes a ghost variable. This page covers each one, how they combine, and the mistakes people make most often.
 
 ```spec
 function withdraw(uint256 amount) {
@@ -11,7 +11,7 @@ function withdraw(uint256 amount) {
 
 ## requires
 
-`requires e;` is an assumption about the state and the inputs before the call. The statement covers only calls where `e` holds, and says nothing about the others.
+`requires e;` is an assumption about the state and the inputs before the call. The statement covers only calls where `e` holds, and says nothing about the others. A specification of `Range` could assume that its range is not empty:
 
 ```spec
 function include(uint128 x) {
@@ -42,11 +42,11 @@ That cuts both ways. Both of these break the statement:
 
 A function that never reverts has no `reverts_if` clause, or the clause `reverts_if false;` if you want to say so explicitly.
 
-`reverts_if` is about whether the call reverts, not about why. Revert data, such as the message of `require(…, "frozen")` or a `Panic(0x11)` code, cannot be specified yet. Two `require` statements with different messages are, for the specification, one condition joined by `||`.
+`reverts_if` is about whether the call reverts, not about why. Revert data, such as the message of `require(…, "frozen")` or a `Panic(0x11)` code, cannot be specified. Two `require` statements with different messages are, for the specification, one condition joined by `||`.
 
 ## ensures
 
-`ensures e;` holds after every call that does not revert. Several `ensures` clauses are joined with `&&`, so splitting a long condition into several clauses changes nothing but readability, and it makes a counterexample point at the exact clause that fails.
+`ensures e;` holds after every call that does not revert. Several `ensures` clauses are joined with `&&`, so splitting a long condition into several clauses changes nothing but readability.
 
 In `ensures`, a state variable written plainly is its value **after** the call, and `old(e)` is the value of `e` **before** it. `result` is the return value. See [Expressions](/docs/specifications/expressions) for the full list.
 
@@ -58,29 +58,29 @@ function owner() returns (address) {
 }
 ```
 
-`ensures` says nothing about calls that revert, and it does not need to. A reverted call leaves storage as it was, and the semantics proves that for every call.
+`ensures` says nothing about calls that revert, and it does not need to: a reverted call leaves the storage as it was.
 
-## updates
+## update
 
-`updates g = e;` gives a ghost variable `g` its value after the call. `e` is read like an `ensures` clause: names written plainly are values after the call, and `old(…)` gives values before it, the ghost's own included. A ghost that counts calls reads:
+`update g = e;` gives a ghost variable `g` its value after the call. State variables in `e` are read as in an `ensures` clause: written plainly, after the call, and inside `old(…)`, before it. A ghost variable in `e` is always its value before the call, without `old`. The specification of `Vault` counts what was deposited:
 
 ```spec
-updates transfers = old(transfers) + 1;
+update deposited = deposited + msg.value;
 ```
 
-A ghost that a function does not update keeps its value. `updates` applies only to calls that do not revert, and it only changes the specification's bookkeeping, never the contract. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
+A ghost variable that a function does not update keeps its value, and a function updates each one at most once. `update` applies only to calls that do not revert, and it only changes the specification's bookkeeping, never the contract. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
 
 ## How the clauses combine
 
-For a function with clauses `requires R`, `reverts_if V₁ … Vₙ`, `ensures E₁ … Eₘ` and invariants `I`, the statement RatSOL proves reads:
+For a function with clauses `requires R`, `reverts_if V₁`, `V₂`, …, `ensures E₁`, `E₂`, … and invariants `I`, the statement RatSOL proves reads:
 
 ```plain
 R ∧ I  (before the call)
-  ⟹  ( call reverts  ⟺  V₁ ∨ … ∨ Vₙ )
-     ∧ ( call does not revert  ⟹  E₁ ∧ … ∧ Eₘ ∧ I (after the call) )
+  ⇒  ( call reverts  ⇔  V₁ ∨ V₂ ∨ … )
+     ∧ ( call does not revert  ⇒  E₁ ∧ E₂ ∧ … ∧ I (after the call) )
 ```
 
-The clauses inside a block may appear in any order. By convention, write `requires` first, then `reverts_if`, then `ensures`, then `updates`.
+The clauses inside a block may appear in any order. By convention, write `requires` first, then `reverts_if`, then `ensures`, then `update`.
 
 ## Common mistakes
 
@@ -95,7 +95,7 @@ function setOwner(address newOwner) {
 }
 ```
 
-Leave out `msg.value != 0` and the result is `DISPROVED`, with a counterexample that sends one wei and shows the call reverting where the specification said it would not. Getters are never payable, so every getter block needs this line too.
+Leave out `msg.value != 0` and the result is `DISPROVED`, with a counterexample that sends ether and shows the call reverting where the specification said it would not. Getters are never payable, so every getter block needs this line too.
 
 ### Saying what does not change
 
@@ -134,11 +134,13 @@ Arithmetic in a specification never wraps, so `balances[msg.sender] + msg.value`
 reverts_if balances[msg.sender] + msg.value > type(uint256).max;
 ```
 
+If an [invariant](/docs/specifications/invariants-and-ghosts) rules the overflow out, keep the clause. It is still true, and the automation does not derive from a `sum` that one balance cannot overflow.
+
 See [Expressions](/docs/specifications/expressions#arithmetic-never-wraps).
 
 ### Aliasing
 
-When two keys can be equal, say what happens when they are. A transfer to oneself is the classic case: the `Token` specification gives it its own clause, and that clause is what catches `TokenBuggy`, which mints on a self-transfer.
+When two keys can be equal, say what happens when they are. A transfer to oneself is the classic case: the `Token` specification gives it its own clause, and `TokenBuggy`, which mints on a self-transfer, does not meet it.
 
 ```spec
 ensures to != msg.sender ==>

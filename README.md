@@ -42,4 +42,6 @@ Set `NEXT_PUBLIC_SITE_URL` when deploying, so the share card and metadata use ab
 
 Each page is an MDX file in `content/docs/`, listed in `lib/docs.ts`, which gives its title and description, and loaded in `lib/doc-content.ts` (so a page starts with a paragraph, not a `#` heading). Use `##` and `###` for sections: second-level headings appear under "On this page". Code fences take a language: `solidity` and `spec` are highlighted, and `bash`, `json`, `toml`, `lean`, `yaml`, `ebnf`, `markdown`, `codeowners` and `prompt` (a prompt for an agent) are labelled; all of these get a copy button. Use `text` for output, and `synopsis`, `tree`, `diagram` or `plain` for anything else that is read rather than pasted: those have no copy button. Asides are `<Note>` and `<Note kind="caution">`.
 
+The documentation describes the released version of RatSOL. A page for a feature no release has gets `waitsFor`, with the feature's name, in `lib/docs.ts`: it then has no sidebar entry and its URL answers 404. No other page may link to it. Remove the marker in the release that brings the feature.
+
 The documentation is in English only, and it links only to public repositories and pages.

@@ -1,4 +1,4 @@
-Vault keeps a ledger of deposits, one balance per address, in a mapping. It is the first example whose storage slots are not fixed numbers: `solc` computes them with keccak256. The properties are about accounting. A deposit credits exactly what was sent. A withdrawal needs enough balance. Neither one touches anyone else's balance.
+Vault keeps a ledger of deposits, one balance per address, in a mapping. It is the first example whose storage slots are not fixed numbers: `solc` computes them with keccak256. The properties are about accounting. A deposit credits exactly what was sent. A withdrawal needs enough balance. Neither one touches anyone else's balance. And the balances add up to what was deposited and not withdrawn.
 
 ## The contract
 
@@ -25,7 +25,7 @@ contract Vault {
 
 `balances[a]` lives at `keccak256(abi.encode(a, uint256(0)))`. In its Yul, `solc` computes that slot with `mstore(0, a)`, `mstore(32, 0)` and `keccak256(0, 64)`. `deposit` adds with checked arithmetic, so a sum that does not fit in 256 bits reverts with `Panic(0x11)`. `withdraw` checks the balance first, so its subtraction can be `unchecked`.
 
-`withdraw` only debits the ledger. It sends no ether back, and the ether deposited stays in the contract. The example was written to show mappings, not ether transfers. To specify a vault that pays out, which makes an external call, see [External calls](/docs/specifications/external-calls).
+`withdraw` only debits the ledger. It sends no ether back, and the ether deposited stays in the contract. The example was written to show mappings, and a contract that sends ether is outside the [supported subset](/docs/solidity/supported-subset#other-contracts) of the beta.
 
 ## The specification
 
@@ -35,13 +35,26 @@ contract Vault {
 // Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a
 // call that does not (ensures). Unprefixed state variables in ensures are read after the call,
 // old(...) before it. Arithmetic is on integers: it does not wrap around. Calls are well-encoded:
-// arguments of the declared types, any caller, any msg.value and any storage.
+// arguments of the declared types, any caller, any msg.value, and any storage and values of the
+// ghost variables for which the invariant holds. A call that does not revert must keep the
+// invariant; that the deployment establishes it is a separate theorem in ratsol-lean. sum(m) adds up
+// the values of the mapping m over every address.
+//
+// Ghost variables are not in the contract's storage: they start at the value given and change as
+// each function's update says, and only the invariant and the updates read them.
 spec Vault {
+  // What was deposited and what was withdrawn since the deployment, and the balances are what was
+  // deposited and not withdrawn.
+  ghost uint256 deposited = 0;
+  ghost uint256 withdrawn = 0;
+  invariant sum(balances) + withdrawn == deposited;
+
   // A deposit credits msg.value to the caller; it reverts only if the balance would overflow.
   function deposit() {
     reverts_if balances[msg.sender] + msg.value > type(uint256).max;
     ensures balances[msg.sender] == old(balances[msg.sender]) + msg.value;
     ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+    update deposited = deposited + msg.value;
   }
 
   // A withdrawal debits the caller's balance and nobody else's; it needs enough balance and is
@@ -51,6 +64,7 @@ spec Vault {
     reverts_if balances[msg.sender] < amount;
     ensures balances[msg.sender] == old(balances[msg.sender]) - amount;
     ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+    update withdrawn = withdrawn + amount;
   }
 
   // The getter of the public mapping.
@@ -63,6 +77,11 @@ spec Vault {
 ```
 
 ## Clause by clause
+
+The invariant and its ghost variables:
+
+- `ghost uint256 deposited = 0;` and `withdrawn` are numbers the contract does not store. They start at 0 when the contract is deployed. `update deposited = deposited + msg.value;` in `deposit` and the `update` in `withdraw` count what goes in and what comes out.
+- `invariant sum(balances) + withdrawn == deposited;` The balances are exactly what was deposited and not yet withdrawn. It is proved for the deployment and for every call. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
 
 `deposit`:
 
@@ -92,10 +111,15 @@ Functions
   proved    deposit()
   proved    withdraw(uint256)
   proved    balances(address)
+
+Deployment
+  proved    establishes the invariant
 …
 ```
 
 ## The mutants
+
+A specification is checked only against the contract it is named after, so each mutant needs a renamed copy.
 
 ### VaultBuggy: no balance check
 
@@ -122,25 +146,32 @@ The mutant's:
 
 Without the check, the unchecked subtraction wraps around. Withdrawing more than the balance succeeds and leaves a huge balance. The specification says such a call must revert:
 
-```text
-warning: spec/Vault.spec is named Vault, not VaultBuggy; checking it against VaultBuggy's interface
+```bash
+sed 's/^spec Vault /spec VaultBuggy /' spec/Vault.spec > VaultBuggy.spec
+ratsol verify src/mutants/VaultBuggy.sol --spec VaultBuggy.spec
+```
 
-VaultBuggy (src/mutants/VaultBuggy.sol) against spec/Vault.spec: DISPROVED
+```text
+VaultBuggy (src/mutants/VaultBuggy.sol) against VaultBuggy.spec: DISPROVED
+
+a call breaks the specification of 1 of 3 functions: withdraw(uint256): reverts_if holds, but the call did not revert
 
 Functions
   proved    deposit()
-  disproved withdraw(uint256)
+  open      withdraw(uint256)
+            counterexample: reverts_if holds, but the call did not revert
+              caller       0x0000000000000000000000000000000000000000
+              value        0
+              amount       1 (uint256)
+              deposited    0 (ghost)
+              withdrawn    0 (ghost)
+              storage      every other slot: 0
+            …
   proved    balances(address)
-
-Counterexample for withdraw(uint256), replayed on the Lean interpreter
-  violates   spec/Vault.spec:19  reverts_if balances[msg.sender] < amount;
-  caller     0x0000000000000000000000000000000000001000
-  value      0
-  arguments  amount = 1
-  storage    balances[0x…1000] = 0
-  outcome    returned normally
-  after      balances[0x…1000] = 2^256 - 1
+…
 ```
+
+The storage is empty, so the caller has no balance, and withdraws 1.
 
 ### VaultUncheckedDeposit: the deposit can overflow
 
@@ -164,27 +195,37 @@ The mutant's:
 
 An addition that overflows now wraps around instead of reverting, so a deposit can lower the balance. The first clause of `deposit` catches it:
 
-```text
-warning: spec/Vault.spec is named Vault, not VaultUncheckedDeposit; checking it against VaultUncheckedDeposit's interface
+```bash
+sed 's/^spec Vault /spec VaultUncheckedDeposit /' spec/Vault.spec > VaultUncheckedDeposit.spec
+ratsol verify src/mutants/VaultUncheckedDeposit.sol --spec VaultUncheckedDeposit.spec
+```
 
-VaultUncheckedDeposit (src/mutants/VaultUncheckedDeposit.sol) against spec/Vault.spec: DISPROVED
+```text
+VaultUncheckedDeposit (src/mutants/VaultUncheckedDeposit.sol) against VaultUncheckedDeposit.spec: DISPROVED
+
+a call breaks the specification of 1 of 3 functions: deposit(): reverts_if holds, but the call did not revert
 
 Functions
-  disproved deposit()
+  open      deposit()
+            counterexample: reverts_if holds, but the call did not revert
+              caller       0x0000000000000000000000000000000000000000
+              value        115792089237316195423570985008687907853269984665640564039457584007913129639935
+              deposited    1 (ghost)
+              withdrawn    0 (ghost)
+              storage      mapping at slot 0, key 0: 1
+                           every other slot: 0
+            …
   proved    withdraw(uint256)
   proved    balances(address)
-
-Counterexample for deposit(), replayed on the Lean interpreter
-  violates   spec/Vault.spec:10  reverts_if balances[msg.sender] + msg.value > type(uint256).max;
-  caller     0x0000000000000000000000000000000000001000
-  value      1
-  storage    balances[0x…1000] = 2^256 - 1
-  outcome    returned normally
-  after      balances[0x…1000] = 0
+…
 ```
+
+The value is 2^256 - 1, and the caller already has a balance of 1.
+
+The `Deployment` line of this report is `open`, with an error about a string literal. That comes from the length of the mutant's name, not from the bug. See [Troubleshooting](/docs/project/troubleshooting#unknown-a-string-literal-has-more-than-32-bytes).
 
 The proof lets `msg.value` range over every 256-bit word, so it finds this case even though no account holds that much ether. A specification about the code should not depend on how much ether exists.
 
 ## What the result assumes
 
-Two of the clauses say that other users' balances do not change. They need the caller's slot to differ from every other user's slot. RatSOL proves them under the assumption that keccak256 gives different keys different slots, and the report lists it. The clauses that are only about the caller's own balance do not need it. See [Assumptions and limits](/docs/concepts/assumptions).
+Two of the clauses say that other users' balances do not change. They need the caller's slot to differ from every other user's slot. RatSOL proves them under the assumption that keccak256 gives different keys different slots, and the report lists it. See [Assumptions and limits](/docs/concepts/assumptions#keccak256).

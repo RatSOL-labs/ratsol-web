@@ -1,32 +1,30 @@
-RatSOL reads its settings from three places: `ratsol.toml` at the project root, `ratsol.lock` next to it, and a few environment variables. Every setting has a default, so a project needs neither file to start. [`ratsol init`](/docs/reference/cli#ratsol-init) writes a short `ratsol.toml` for you. It also reads `foundry.toml`, for the settings it shares with Foundry (see [Foundry projects](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml)).
+RatSOL reads its settings from command-line options, a few environment variables, an optional `ratsol.toml` and the project's `foundry.toml`. Every setting has a default, so a Foundry project with the pinned compiler settings needs no `ratsol.toml`.
 
 ## ratsol.toml
 
-`ratsol.toml` sits at the project root, which is the first directory, from the current one upwards, that holds a `ratsol.toml` or a `foundry.toml`. Paths in it are relative to the project root. A complete file, with every key. The values are the defaults, except the `[[contract]]` entry, which is an example, and `require_approval`, which is `true` by default only once `ratsol.lock` exists:
+`ratsol.toml` sits at the project root, which is the first directory, from the current one upwards, that holds a `ratsol.toml` or a `foundry.toml`. Paths in it are relative to the project root. A complete file, with every key. The values are the defaults, except the `[[contract]]` entry, which is an example:
 
 ```toml
 [project]
 src = "src"
 spec = "spec"
-proofs = "proofs"
 
 [verify]
-timeout = 600
-max_heartbeats = 4000000
-jobs = 1
-bytecode = "validate"
-require_approval = true
+max_heartbeats = 10000000
 
 [[contract]]
 name = "Vault"
 source = "src/Vault.sol"
 spec = "spec/Vault.spec"
-
-[cache]
-dir = ".ratsol/cache"
 ```
 
-An unknown key is an error, so a misspelled setting does not go unnoticed.
+An unknown key is an error, so a misspelled setting does not go unnoticed:
+
+```text
+ratsol.toml: TOML parse error at line 2, column 1
+…
+unknown field `timeout`, expected `max_heartbeats`
+```
 
 ### [project]
 
@@ -34,21 +32,16 @@ An unknown key is an error, so a misspelled setting does not go unnoticed.
 |---|---|---|---|
 | `src` | string | `src` from `foundry.toml`, else `"src"` | Where the contracts are |
 | `spec` | string | `"spec"` | Where the specifications are. Contract `C`'s is `<spec>/C.spec` unless a `[[contract]]` entry says otherwise |
-| `proofs` | string | `"proofs"` | Where proof files are read from (see [When a proof is not found](/docs/guides/unknown-results)) |
 
 ### [verify]
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `timeout` | integer, seconds | `600` | Time limit per contract. Functions not finished in time are `unknown` |
-| `max_heartbeats` | integer | `4000000` | Lean's heartbeat limit for each proof |
-| `jobs` | integer | `1` | Contracts verified in parallel. Plan for 4 GB of memory or more per job |
-| `bytecode` | `"validate"`, `"require"` or `"skip"` | `"validate"` | Whether to validate the bytecode against the verified Yul, and whether a failure to validate makes the run fail (see [Bytecode validation](/docs/guides/bytecode-validation)) |
-| `require_approval` | boolean | `true` once `ratsol.lock` exists, `false` before | Whether a specification that is not approved makes the run fail |
+| `max_heartbeats` | integer | `10000000` | Lean's heartbeat limit for a proof. `0` means no limit (see [When a proof is not found](/docs/guides/unknown-results#give-the-proof-more-room)) |
 
 ### [[contract]]
 
-Each entry names one contract to verify. When the file has at least one entry, project mode verifies the listed contracts and no others. Without any, it verifies every contract `C` with a specification at `spec/C.spec`.
+Each entry names one contract to verify. When the file has at least one entry, project mode verifies the listed contracts and no others, in that order. Without any, it verifies every contract `C` with a specification at `spec/C.spec`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -56,65 +49,21 @@ Each entry names one contract to verify. When the file has at least one entry, p
 | `source` | string | The file in `src` that declares the contract | Its source file. Needed only when two files declare contracts of the same name |
 | `spec` | string | `"<spec>/<name>.spec"` | Its specification |
 
-### [cache]
-
-| Key | Type | Default | Meaning |
-|---|---|---|---|
-| `dir` | string | `".ratsol/cache"` | Where proofs are kept between runs (see [Incremental verification](/docs/guides/incremental-verification)) |
-
 ## foundry.toml
 
-`ratsol verify` never writes `foundry.toml`. Only [`ratsol init`](/docs/reference/cli#ratsol-init) does, to add the pinned settings that are missing, and it never changes a value that is there. RatSOL reads `src`, `remappings` (and `remappings.txt`), `libs`, `optimizer` and `optimizer_runs` from the profile Foundry would use, and checks that `solc_version`, if set, is `0.8.39`, that `via_ir` is `true` and that `evm_version` is `"cancun"`. Any other value makes the result `ERROR`, and so does leaving `via_ir` or `evm_version` unset, since Foundry then builds with the legacy pipeline or another EVM version. [Compiler settings](/docs/solidity/compiler-settings) explains why these are pinned.
-
-## ratsol.lock
-
-`ratsol.lock` records which specifications a person has approved. Only `ratsol spec approve` writes it. Commit it, and review changes to it as you review the specifications themselves.
-
-```toml
-# Written by `ratsol spec approve`. Review changes to this file as you review the specifications.
-version = 1
-
-[[spec]]
-path = "spec/Vault.spec"
-sha256 = "…"
-approved_by = "alice"
-approved_at = "2026-12-20T10:14:03Z"
-
-[[spec]]
-path = "spec/Token.spec"
-sha256 = "…"
-approved_by = "bob"
-approved_at = "2026-12-21T16:02:47Z"
-```
-
-| Key | Type | Meaning |
-|---|---|---|
-| `version` | integer | The format of the file: `1` |
-| `spec[].path` | string | The specification, relative to the project root |
-| `spec[].sha256` | string | The SHA-256 of the file's bytes when it was approved, in lowercase hexadecimal. This is the `specification.sha256` of a result |
-| `spec[].approved_by` | string | Who approved it: `--by`, or git's `user.name` |
-| `spec[].approved_at` | string | When, in UTC (RFC 3339) |
-
-A specification is `approved` when its current hash is the one recorded, `changed` when it was recorded with another hash, and `unapproved` when it is not in the file. Any change to a specification's bytes, a comment included, changes its hash and needs approving again. The approval covers the exact text that was proved.
-
-<Note kind="caution">
-
-`ratsol.lock` is a plain file: anyone who can push to the repository can edit it. What makes approval mean something is review. Give `spec/` and `ratsol.lock` code owners, and require their review before a merge (see [Approving a specification](/docs/specifications/approval)).
-
-</Note>
+RatSOL never writes `foundry.toml`. It reads `src`, `remappings` (and `remappings.txt`), `libs`, `optimizer` and `optimizer_runs` from the profile Foundry would use, and checks that `solc_version`, if set, is `0.8.39`, that `via_ir` is `true` and that `evm_version` is `"cancun"`. Any other value makes the result `ERROR`, and so does leaving `via_ir` or `evm_version` unset, since Foundry then builds with the legacy pipeline or another EVM version. [Foundry projects](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml) lists every key, and [Compiler settings](/docs/solidity/compiler-settings) explains why these are pinned.
 
 ## Environment variables
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `RATSOL_HOME` | `~/.ratsol` | Where `ratsol setup` installs the Lean core, `solc` and cvc5, and where `ratsol` looks for them |
-| `RATSOL_LEAN_DIR` | The core in `RATSOL_HOME` | A ratsol-lean checkout with `ratsol-core` built (option `--lean-dir`) |
+| `RATSOL_LEAN_DIR` | The core in `RATSOL_HOME` | A built checkout of ratsol-lean (option `--lean-dir`) |
 | `RATSOL_SOLC` | The `solc` in `RATSOL_HOME` | The `solc` binary (option `--solc`). It must be the official 0.8.39 binary |
-| `RATSOL_CVC5` | The cvc5 in `RATSOL_HOME` | The cvc5 binary |
-| `RATSOL_CACHE_DIR` | `.ratsol/cache` | The proof cache (key `cache.dir`) |
-| `RATSOL_RPC_MAINNET`, `RATSOL_RPC_SEPOLIA` | unset | RPC endpoints for the chain tools of `ratsol mcp` (option `--rpc-url`) |
-| `NO_COLOR` | unset | When set, no colour in the output |
+| `RATSOL_CVC5` | The cvc5 in `RATSOL_HOME` | The cvc5 binary (option `--cvc5`). It must be the official 1.5.0 binary |
 | `FOUNDRY_PROFILE` | `default` | The Foundry profile whose settings RatSOL reads |
+
+An empty variable counts as unset.
 
 ## Precedence
 
@@ -125,5 +74,3 @@ When a setting is given in more than one place, the first of these wins:
 3. `ratsol.toml`;
 4. `foundry.toml`, for the settings RatSOL reads from it;
 5. the default.
-
-`ratsol verify --verbose` prints each setting it used and where it came from.

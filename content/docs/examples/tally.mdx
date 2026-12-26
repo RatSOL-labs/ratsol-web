@@ -50,8 +50,13 @@ You do not write anything about these functions. RatSOL's symbolic execution fol
 // Each function's clauses say when a call reverts (reverts_if: exactly then) and what holds after a
 // call that does not (ensures). Unprefixed state variables in ensures are read after the call,
 // old(...) before it. Arithmetic is on integers: it does not wrap around. Calls are well-encoded:
-// arguments of the declared types, any caller, any msg.value and any storage.
+// arguments of the declared types, any caller, any msg.value and any storage in which the invariant
+// holds. A call that does not revert must keep the invariant; that the deployment establishes it is
+// a separate theorem in ratsol-lean. sum(m) adds up the values of the mapping m over every address.
 spec Tally {
+  // The counts add up to the total.
+  invariant sum(counts) == total;
+
   // add(x) adds x, capped at cap, to the caller's count and to the total. It reverts if either sum
   // would overflow, and is not payable.
   function add(uint256 x) {
@@ -90,6 +95,8 @@ spec Tally {
 
 ## Clause by clause
 
+`invariant sum(counts) == total;` says that the counts add up to the total. After the constructor every count and the total are zero, and `add` raises one count and the total by the same amount. RatSOL proves both. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
+
 `add`:
 
 - `reverts_if msg.value != 0;` It is not payable.
@@ -116,10 +123,13 @@ Functions
   proved    counts(address)
   proved    total()
   proved    cap()
+
+Deployment
+  proved    establishes the invariant
 …
 ```
 
-The proof of `add` follows the checked additions to their end. It needs more heartbeats than Lean's own default, and RatSOL's default of 4000000 is enough. If you lower `--max-heartbeats`, expect `UNKNOWN`.
+The proof follows the checked additions to their end, on every path. It takes about two minutes.
 
 ## The mutant: `_min` returns the larger value
 
@@ -141,31 +151,37 @@ The mutant's:
     }
 ```
 
-One character changes, and `_min` becomes `max`. An addition above the cap now credits all of `x`. The bug lives in an internal function that no test calls directly. The specification still catches it, because it states what `add` must do:
+One character changes, and `_min` becomes `max`. An addition above the cap now credits all of `x`. The bug lives in an internal function that no test calls directly. The specification still catches it, because it states what `add` must do. A specification is checked only against the contract it is named after, so make a renamed copy first:
+
+```bash
+sed 's/^spec Tally /spec TallyBuggy /' spec/Tally.spec > TallyBuggy.spec
+ratsol verify src/mutants/TallyBuggy.sol --spec TallyBuggy.spec
+```
 
 ```text
-warning: spec/Tally.spec is named Tally, not TallyBuggy; checking it against TallyBuggy's interface
+TallyBuggy (src/mutants/TallyBuggy.sol) against TallyBuggy.spec: DISPROVED
 
-TallyBuggy (src/mutants/TallyBuggy.sol) against spec/Tally.spec: DISPROVED
+a call breaks the specification of 1 of 4 functions: add(uint256): reverts_if does not hold, but the call reverted
 
 Functions
-  disproved add(uint256)
+  open      add(uint256)
+            counterexample: reverts_if does not hold, but the call reverted
+              caller       0x0000000000000000000000000000000000000000
+              value        0
+              x            115792089237316195423570985008687907853269984665640564039457584007913129639935 (uint256)
+              storage      slot 1: 1
+                           mapping at slot 0, key 0: 1
+                           every other slot: 0
+              revert data  0x4e487b710000000000000000000000000000000000000000000000000000000000000011
+            …
   proved    counts(address)
   proved    total()
   proved    cap()
-
-Counterexample for add(uint256), replayed on the Lean interpreter
-  violates   spec/Tally.spec:14  ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap));
-  caller     0x0000000000000000000000000000000000001000
-  value      0
-  arguments  x = 2
-  storage    counts[0x…1000] = 0, total = 0, cap = 1
-  outcome    returned normally
-  after      counts[0x…1000] = 2, total = 2, cap = 1
+…
 ```
 
-The call does not revert, so this is a broken `ensures`: the count grew by 2 where the specification allows 1.
+The cap, in slot 2, is 0, so the specification says this call adds nothing. The mutant adds `x`, which is 2^256 - 1, to a count of 1. That overflows, and the call reverts with `Panic(0x11)`. A smaller `x` shows the bug without a revert, as a broken `ensures`. The solver reports the first call it finds.
 
 ## What the result assumes
 
-`counts` is a mapping, so the clauses that keep other counts unchanged assume that keccak256 gives different keys different slots. One more consequence of that assumption is used here. `total` is read after the caller's count is written, so the proof needs the caller's slot to differ from slot 1. It follows from the same assumption, because a mapping's slots never collide with the slots of the contract's own variables. See [Assumptions and limits](/docs/concepts/assumptions).
+`counts` is a mapping, so the clauses that keep other counts unchanged assume that keccak256 gives different keys different slots. One more consequence of that assumption is used here. `total` is read after the caller's count is written, so the proof needs the caller's slot to differ from slot 1. It follows from the same assumption, because a mapping's slots never collide with the slots of the contract's own variables. See [Assumptions and limits](/docs/concepts/assumptions#keccak256).

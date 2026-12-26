@@ -2,55 +2,55 @@ Short answers to the questions people ask first, each with a link to the page th
 
 ## Does RatSOL replace audits and tests?
 
-No. RatSOL proves the properties you wrote in a specification, under the assumptions every report lists. An audit asks whether those are the right properties and looks for everything else: economic attacks, governance, deployment, how the contract is used. Tests and fuzzing remain the fastest way to find mistakes while you write code. RatSOL is strongest as the last check: once a contract is `PROVED`, no input breaks the specification.
+No. RatSOL proves the properties you wrote in a specification, under the assumptions every report lists. An audit asks whether those are the right properties and looks for everything else: economic attacks, governance, deployment, how the contract is used with others. Tests and fuzzing remain the fastest way to find mistakes while you write code. A proof adds what neither can give: for the properties you wrote down, it covers every input the model covers.
+
+## Can I rely on the beta?
+
+RatSOL is young. A `PROVED` result rests on the parts listed in the [trusted computing base](/docs/concepts/trusted-computing-base), and the step from Yul to bytecode is one of them. Use it next to tests and an audit, not instead of them. Commands, the specification language and the JSON format may still change between 0.x releases.
 
 ## Do I need to know Lean?
 
-Not to use RatSOL. You write specifications in a language close to Solidity, and the automation finds most proofs on its own. Lean appears only when a proof is not found (`UNKNOWN`): then you, or an AI agent, can write the missing proof in a Lean file. See [When a proof is not found](/docs/guides/unknown-results).
+No. You write specifications in a language close to Solidity, and the automation looks for the proof on its own. Lean shows only in the open goals of a result that is not proved. See [When a proof is not found](/docs/guides/unknown-results).
 
 ## Do I have to change my contract?
 
-No. Specifications live in separate `.spec` files, and RatSOL proves the code `solc` produces from your source. You may need to change the compiler settings: RatSOL requires `solc` 0.8.39 with the via-IR pipeline and the Cancun EVM version. See [Compiler settings](/docs/solidity/compiler-settings).
+Maybe. Specifications live in separate `.spec` files, and RatSOL needs no annotations in the code. But the contract must be in the [supported subset](/docs/solidity/supported-subset), which leaves out much of what larger contracts use, and compile with `solc` 0.8.39, the via-IR pipeline and the Cancun EVM version. See [Compiler settings](/docs/solidity/compiler-settings).
 
 ## Why Lean?
 
-Because a result should not depend on trusting the tool that found it. Every `PROVED` is a Lean theorem checked by Lean's kernel, a small program that checks proofs step by step. The SMT solver, the tactics and any AI that helped find the proof are outside the trusted computing base: if they make a mistake, the proof fails to check. See [How RatSOL works](/docs/concepts/how-it-works).
+Because a result should not depend on trusting the tool that found it. Every `PROVED` is a Lean theorem checked by Lean's kernel, a small program that checks proofs step by step. The SMT solver and the tactics that help find the proof are outside the trusted computing base: if they make a mistake, the proof fails to check. See [How RatSOL works](/docs/concepts/how-it-works).
 
 ## Why verify Yul and not the Solidity source?
 
-Because the Yul is what `solc` actually compiles to bytecode. A proof about the source would have to trust `solc`'s translation of it, including the optimizer. RatSOL proves the specification against `solc`'s optimized Yul, then proves that the bytecode behaves as that Yul. See [Bytecode validation](/docs/guides/bytecode-validation).
+Because the Yul is what `solc` actually compiles to bytecode. A proof about the source would have to trust `solc`'s translation of it to Yul. RatSOL proves the specification against `solc`'s optimized Yul, and trusts only the step from there to bytecode. See [How RatSOL works](/docs/concepts/how-it-works#why-yul-and-why-iroptimized).
 
 ## Is my deployed contract proved?
 
-The bytecode in the report is, if its status is `validated`. To check that the code at an address is that bytecode, compare the keccak256 hash of the code on chain with the runtime bytecode hash in the report. RatSOL does not check what was deployed where; that is up to you.
+The proof is about the Yul. The bytecode `solc` made from it in the same run is trusted to behave the same. To check that the code at an address is that bytecode, compare its keccak256 hash with the runtime bytecode hash in the report. See [Checking the deployed code](/docs/concepts/trusted-computing-base#checking-the-deployed-code).
 
 ## What does UNKNOWN mean? Is my contract wrong?
 
-`UNKNOWN` means RatSOL found neither a proof nor a confirmed counterexample. It says nothing either way. The report lists the goals left open for each function, and a timeout or a resource limit also ends in `UNKNOWN`. See [Verdicts](/docs/concepts/verdicts) and [When a proof is not found](/docs/guides/unknown-results).
+`UNKNOWN` means RatSOL found neither a proof nor a confirmed counterexample. It says nothing either way. The report lists the goals left open for each function. See [Verdicts](/docs/concepts/verdicts) and [When a proof is not found](/docs/guides/unknown-results).
 
-## Can an AI agent cheat?
+## Can an AI agent use RatSOL?
 
-Not without a person noticing. An agent can change the contract and write proofs, and both are checked: a wrong proof does not pass the kernel, and a proof that uses `sorry` or native evaluation is never `PROVED`. The one thing that decides what is proved is the specification, and RatSOL records the hash of each approved specification in `ratsol.lock`. If the text changes, the report says so. Protect `spec/` and `ratsol.lock` with code review. See [Working with AI agents](/docs/guides/ai-agents).
-
-## Is a Lean proof file safe to run?
-
-Treat it as code. Lean runs code while it elaborates a file, so a proof file can do anything a program on your machine can. Review proof files an agent wrote as you would review its other code, and verify files you do not trust only in a sandbox.
+Yes, as it uses any other command: `ratsol verify` has exit codes and `--json`. An agent that changes the contract cannot make a wrong claim pass, since the kernel checks the proof. An agent that changes the *specification* changes what is proved, so review every change to `spec/` yourself. An MCP server and a way to record approved specifications are planned. See [Roadmap and status](/docs/project/roadmap).
 
 ## Which Solidity can RatSOL verify?
 
-A defined subset, which covers value types, mappings, inheritance, modifiers, `require`, `assert`, custom errors and external calls. Loops, structs, arrays, `string`, `bytes`, signed integers, inline assembly and `delegatecall` are not supported yet. A contract outside the subset is reported as `UNSUPPORTED`, with the construct and its line. See [Supported subset](/docs/solidity/supported-subset).
+A defined subset, which covers value types, mappings, modifiers, `require`, `assert`, custom errors, events and internal functions. Loops, inheritance, structs and arrays in storage, `immutable`, `block.timestamp` and calls to other contracts are not supported yet. A contract outside the subset is reported as `UNSUPPORTED`, with the construct and its line. See [Supported subset](/docs/solidity/supported-subset).
 
 ## Does RatSOL say anything about gas?
 
-No. The model does not cover out-of-gas behaviour. A `PROVED` result describes every transaction that does not run out of gas. See [Assumptions and limits](/docs/concepts/assumptions).
+No. A `PROVED` result describes every transaction that does not run out of gas. See [Assumptions and limits](/docs/concepts/assumptions#gas).
 
 ## Can RatSOL verify contracts that call each other?
 
-Yes. A specification can declare that an address holds a contract meeting another specification, and RatSOL uses that specification for calls to it. Calls to any other address are treated as calls to arbitrary code that may reenter. See [External calls](/docs/specifications/external-calls).
+Not yet. A contract that calls another one is `UNSUPPORTED`. It is planned for phase 3. See [Roadmap and status](/docs/project/roadmap).
 
 ## How long does a proof take?
 
-It depends on the contract. The Owner example takes about 9 seconds and up to 2.3 GB of memory. Later runs reuse proofs of functions that did not change. See [Incremental verification](/docs/guides/incremental-verification).
+It depends on the contract. The Owner example takes about 20 seconds and 4 GB of memory, the ERC-20 example about 6 minutes and 6 GB. Each run finds every proof again.
 
 ## Is there a hosted version or an MCP server?
 

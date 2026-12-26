@@ -3,52 +3,40 @@ This page lists the messages RatSOL prints when something goes wrong, grouped by
 Two rules hold throughout:
 
 - An `ERROR` or `UNSUPPORTED` result says nothing about the contract. Fix the input and verify again.
-- For `ratsol verify`, exit code 1 means a result is not `PROVED` or a requirement is not met. For other commands, such as `ratsol doctor` or `ratsol replay`, it means the command failed. Exit code 2 means the command line itself was wrong. See [Exit codes](/docs/reference/cli#exit-codes).
+- For `ratsol verify`, exit code 1 means that a result is not `PROVED`. For other commands, such as `ratsol doctor`, it means the command failed. Exit code 2 means the command line itself was wrong. See [Exit codes](/docs/reference/cli#exit-codes).
 
 ## Installation and setup
 
 `ratsol doctor` checks every dependency and exits with 1 if one is missing or wrong. A healthy installation looks like this:
 
 ```text
-ratsol     1.0.0
-lean core  ~/.ratsol/lean/1.0.0        1.0.0                   built
-lean       ~/.elan/bin/lean            4.37.1
+ratsol 0.1.0
+lean core  ~/.ratsol/lean/0.1.0        be633ae                 built
+lean       ~/.elan/bin/lean            4.37.1                  the version the core needs
 solc       ~/.ratsol/solc/0.8.39/solc  0.8.39+commit.ce47f2c8  sha256 ok
-cvc5       ~/.ratsol/bin/cvc5          pinned release          sha256 ok
-foundry    forge found on PATH
+cvc5       ~/.ratsol/bin/cvc5          1.5.0                   sha256 ok
+foundry    ~/.foundry/bin/forge        -                       forge found on PATH
 ```
 
-Compare each line of yours with it.
+Compare each line of yours with it. If something is missing or wrong, the output ends with what it is and how to fix it.
 
 ### elan not found on PATH
 
 ```text
-error: elan not found on PATH; install it from https://github.com/leanprover/elan and run ratsol setup again
+elan not found on PATH; install it from https://github.com/leanprover/elan and run ratsol setup again
 ```
 
-**Cause.** `ratsol setup` builds the Lean core with elan, Lean's toolchain manager, and cannot find it.
+**Cause.** `ratsol setup` builds the Lean core with elan, Lean's toolchain manager, and cannot find it. The same message exists for `git` and `curl`.
 
-**Fix.** Install elan, put `~/.elan/bin` on `PATH` (a new shell does it for you), and run setup again:
+**Fix.** Install elan, put `~/.elan/bin` on `PATH` (a new shell does it for you), and run `ratsol setup` again. See [Installation](/docs/getting-started/installation#requirements).
 
-```bash
-curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
-export PATH="$HOME/.elan/bin:$PATH"
-ratsol setup
-```
-
-See [Installation](/docs/getting-started/installation#requirements).
-
-### The Lean core is missing or does not match
+### No Lean core found
 
 ```text
-lean core  ~/.ratsol/lean/1.0.0        missing                 run ratsol setup
+no Lean core found: run `ratsol setup`, or pass --lean-dir or set RATSOL_LEAN_DIR to a checkout of ratsol-lean built with `ratsol setup --lean-dir`
 ```
 
-```text
-lean core  ~/.ratsol/lean/0.9.0        0.9.0                   does not match ratsol 1.0.0
-```
-
-**Cause.** The core was never built, the build was interrupted, or `ratsol` was upgraded without running setup. The command and the core must be the same version.
+**Cause.** The core was never installed, the build was interrupted, or `ratsol` was upgraded without running setup. Each version of the command has its own core.
 
 **Fix.** Run setup. It redoes only what is missing or wrong:
 
@@ -56,70 +44,69 @@ lean core  ~/.ratsol/lean/0.9.0        0.9.0                   does not match ra
 ratsol setup
 ```
 
-If `RATSOL_LEAN_DIR` or `--lean-dir` points at your own checkout, check out the tag that matches `ratsol --version` and build `ratsol-core` in it. See [`ratsol setup`](/docs/reference/cli#ratsol-setup).
+### The core is not at the right commit
 
-### solc has the wrong version or checksum
+`ratsol doctor` says `built, not the commit this ratsol is made for`.
+
+**Cause.** `RATSOL_LEAN_DIR` or `--lean-dir` points at your own checkout of ratsol-lean, and it is at another commit.
+
+**Fix.** Unset the variable to use the installed core. If you mean to use the checkout, run `ratsol setup --lean-dir <dir>` after each change to it.
+
+### Not the official binary
 
 ```text
-solc       /usr/local/bin/solc         0.8.28+commit.7893614a  wrong version: need 0.8.39+commit.ce47f2c8
+/usr/local/bin/solc is not the official solc 0.8.39 binary for macos: its SHA-256 is …, expected …
 ```
 
-```text
-solc       /usr/local/bin/solc         0.8.39+commit.ce47f2c8  sha256 mismatch: not the official binary
-```
-
-**Cause.** `RATSOL_SOLC` or `--solc` points at a `solc` that is not the official 0.8.39 binary. A build from source, a package manager's build or another version all fail the check, even with the right version string.
+**Cause.** `RATSOL_SOLC` or `--solc` points at a `solc` that is not the official 0.8.39 binary. A build from source, a package manager's build or another version all fail the check. cvc5 has the same check and the same message.
 
 **Fix.** Unset the override and use the copy setup installed:
 
 ```bash
-unset RATSOL_SOLC
+unset RATSOL_SOLC RATSOL_CVC5
 ratsol setup
 ratsol doctor
 ```
 
-In a verification, the same problem gives an `ERROR` result whose reason names the binary. See [Using your own copies](/docs/getting-started/installation#using-your-own-copies).
+See [Using your own copies](/docs/getting-started/installation#using-your-own-copies).
 
-### cvc5 is missing
-
-```text
-cvc5       ~/.ratsol/bin/cvc5          missing                 run ratsol setup
-```
-
-**Cause.** cvc5 was not installed, was deleted, or `RATSOL_CVC5` points at a file that does not exist.
-
-**Fix.** Run `ratsol setup`, or point `RATSOL_CVC5` at the pinned cvc5 binary. Without cvc5, `ratsol verify` gives `ERROR`:
+### No counterexample was looked for
 
 ```text
-Vault (src/Vault.sol) against spec/Vault.spec: ERROR
-
-  cvc5 not found at ~/.ratsol/bin/cvc5: run ratsol setup or set RATSOL_CVC5
+no counterexample was looked for: no cvc5 1.5.0 found: run `ratsol setup`, pass --cvc5, set RATSOL_CVC5, or put the official binary on PATH
 ```
+
+**Cause.** RatSOL found no cvc5 binary. Proofs do not need it, so the contract can still be `PROVED`, but one that is not proved ends as `UNKNOWN`, never as `DISPROVED`.
+
+**Fix.** Run `ratsol setup`.
 
 ## Compiling
 
-### solc reported an error
+### solc reported errors
 
 ```text
-Vault (src/Vault.sol) against spec/Vault.spec: ERROR
-
-  solc reported 1 error:
-  src/Vault.sol:12:27: TypeError: Built-in binary operator + cannot be applied to types uint256 and address.
+solc reported errors:
+DeclarationError: Undeclared identifier. Did you mean "unlockAt"?
+ --> src/Lock.sol:8:35:
 ```
 
 **Cause.** The contract does not compile. RatSOL prints `solc`'s own message.
 
-**Fix.** Fix the code until `forge build` succeeds with the same settings. If imports fail only in CI, check out the git submodules in `lib/`: without them the remappings point nowhere. See [Imports and libraries](/docs/guides/foundry#imports-and-libraries).
+**Fix.** Fix the code until `forge build` succeeds with the same settings. If an import is not found, check out the git submodules in `lib/`: without them the remappings point nowhere. See [Imports and libraries](/docs/guides/foundry#imports-and-libraries).
 
 ### A compiler setting RatSOL does not verify
 
 ```text
-Vault (src/Vault.sol) against spec/Vault.spec: ERROR
-
-  foundry.toml sets via_ir = false; RatSOL verifies only the via-IR pipeline (via_ir = true)
+foundry.toml does not set via_ir; ratsol verify needs via_ir = true, since it proves properties of the Yul solc produces
 ```
 
-The same reason form is used for `solc_version` and `evm_version`, for example `foundry.toml sets evm_version = "prague"; RatSOL verifies only evm_version = "cancun"`.
+```text
+foundry.toml sets evm_version = "prague"; ratsol verify needs evm_version = "cancun", the version its semantics models
+```
+
+```text
+foundry.toml sets solc_version = "0.8.28"; ratsol verify needs "0.8.39"
+```
 
 **Cause.** `foundry.toml` asks for a compiler version, pipeline or EVM version that RatSOL does not verify. A missing `via_ir` or `evm_version` is rejected too, since Foundry then builds with the legacy pipeline or its own default EVM version.
 
@@ -134,51 +121,46 @@ evm_version = "cancun"
 
 See [What RatSOL reads from foundry.toml](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml) and [Compiler settings](/docs/solidity/compiler-settings).
 
-### ratsol init warns about foundry.toml
+### An unknown field in ratsol.toml
 
 ```text
-warning: foundry.toml sets via_ir = false; ratsol verify needs via_ir = true and gives ERROR until it is changed
+ratsol.toml: TOML parse error at line 2, column 1
+…
+unknown field `timeout`, expected `max_heartbeats`
 ```
 
-**Cause.** `ratsol init` adds the pinned settings that are missing from `foundry.toml`, but it never changes a value you set. This one is set to a value RatSOL rejects.
+**Cause.** `ratsol.toml` has a key RatSOL does not know. It refuses it, so a misspelled setting does not go unnoticed.
 
-**Fix.** Edit the key `ratsol init` names, as in the entry above. See [`ratsol init`](/docs/reference/cli#ratsol-init).
+**Fix.** Use one of the keys on [Configuration](/docs/reference/configuration#ratsol-toml).
 
 ### The hashes differ from your build
 
 There is no message. The runtime bytecode hash in the report differs from the one `forge build` produces, or from the code on chain.
 
-**Cause.** `solc` writes each source unit's path into the Yul and the metadata, and the metadata is part of the bytecode. Running RatSOL from another directory, or with another path to the file, changes the hashes. Different optimizer settings change them too.
+**Cause.** The optimizer settings differ, or another setting that goes into the metadata, such as `bytecode_hash`. The metadata is part of the bytecode. So is the name of the source file.
 
-**Fix.** Run from the project root, with paths relative to it:
-
-```bash
-cd my-project
-ratsol verify src/Vault.sol
-```
-
-Then compare the `Compiler` line of the report with your deployment's settings. See [Run from the project root](/docs/solidity/compiler-settings#run-from-the-project-root).
+**Fix.** Compare the `Compiler` line of the report with your build's settings, and verify inside the project, so that RatSOL reads its `foundry.toml` and names sources from its root. See [Source names and hashes](/docs/solidity/compiler-settings#source-names-and-hashes).
 
 ### A construct outside the subset
 
 ```text
-Pool (src/Pool.sol) against spec/Pool.spec: UNSUPPORTED
+Lock (src/Lock.sol) against spec/Lock.spec: UNSUPPORTED
 
-  src/Pool.sol:18: a for loop is outside the supported subset
+the contract uses what ratsol verify does not support: `block.timestamp` (src/Lock.sol:8)
 ```
 
-**Cause.** The contract uses something RatSOL does not model. Only the first such construct is reported. A construct found only in the Yul is reported with its line in `solc`'s Yul output.
+**Cause.** The contract uses something RatSOL does not model.
 
-**Fix.** Rewrite it within the subset, then verify again to find the next one. Keep the Yul with `--keep-work-dir` to read a Yul line. See [Staying inside the subset](/docs/solidity/supported-subset#staying-inside-the-subset).
+**Fix.** Rewrite it within the subset, then verify again: there may be another one. See [Staying inside the subset](/docs/solidity/supported-subset#staying-inside-the-subset).
 
 ## Specifications
 
-`ratsol spec check` reports the errors in the first three entries without proving anything, so run it first. In `ratsol verify` they make the result `ERROR`, with the same text as the reason.
+An error in a specification makes the result `ERROR` within seconds, before any proof starts. The reason begins with `the specification does not check`, and gives the line and column.
 
 ### A syntax error
 
 ```text
-spec/Vault.spec:7:23: error: expected `;` after the clause
+the specification does not check: line 4, column 5: expected ';', found 'ensures'
 ```
 
 **Cause.** The file does not parse. Line and column point at the first token that does not fit.
@@ -188,304 +170,176 @@ spec/Vault.spec:7:23: error: expected `;` after the clause
 ### An unknown name
 
 ```text
-spec/Owner.spec:10:48: error: unknown name `ownr`; state variables of Owner: owner
+the specification does not check: line 3, column 5: unknown name 'balance'
 ```
 
-**Cause.** The name is not a state variable, a parameter, a `define`, a ghost or a builtin. The message lists the state variables the contract has.
+**Cause.** The name is not a state variable, a parameter or a ghost variable. The names of the contract's constants are not known either.
 
-**Fix.** Correct the spelling, or use one of the names the message lists. See [Expressions](/docs/specifications/expressions).
+**Fix.** Correct the spelling. For a constant, write its value. See [Expressions](/docs/specifications/expressions#values).
 
 ### A function is missing or specified twice
 
 ```text
-spec/Vault.spec: error: function balances(address) is selected by the dispatcher but not specified
+the function balances(address) has no specification
 ```
 
 ```text
-spec/Vault.spec:21:3: error: function withdraw(uint256) is specified twice (first at line 12)
+the function balances(address) is specified twice
 ```
 
-**Cause.** A specification must cover every function the dispatcher selects exactly once. Getters of `public` variables count, and so do `receive` and `fallback`.
+**Cause.** A specification must cover every function a call can select exactly once. Getters of `public` variables count.
 
-**Fix.** Add the missing block, or merge the two. For a new contract, `ratsol spec new` lists every selected function:
+**Fix.** Add the missing block, or merge the two. For a new contract, `ratsol spec new` lists every function:
 
 ```bash
 ratsol spec new Vault
 ```
 
-See [Specifications overview](/docs/specifications/overview).
+See [Specifications overview](/docs/specifications/overview#every-function-exactly-once).
 
 ### The specification has another contract's name
 
 ```text
-warning: spec/Vault.spec is named Vault, not VaultBuggy; checking it against VaultBuggy's interface
+this specification is for 'Owner', but the contract is 'OwnerBuggy'
 ```
 
-**Cause.** `--spec` gave a specification written for another contract. This is how a variant, such as a mutant, is checked against the original's specification.
+**Cause.** The name after `spec` must be the contract's.
 
-**Fix.** Nothing, if that is what you meant. The specification is checked against the contract's interface, so a variant with the same functions works. Otherwise, pass the right file.
+**Fix.** Pass the right file. To check a variant of a contract against the original's specification, make a renamed copy:
 
-### The skeleton from ratsol spec new was verified as it is
+```bash
+sed 's/^spec Owner /spec OwnerBuggy /' spec/Owner.spec > OwnerBuggy.spec
+ratsol verify src/mutants/OwnerBuggy.sol --spec OwnerBuggy.spec
+```
+
+### No specification found
 
 ```text
-Capped (src/Capped.sol) against spec/Capped.spec: DISPROVED
-
-Functions
-  disproved increment(uint256)
-  disproved count()
-  disproved limit()
-
-Counterexample for increment(uint256), replayed on the Lean interpreter
-  violates   increment(uint256) reverted, but no reverts_if clause holds
+Vault has no specification at spec/Vault.spec: write one, or pass --spec
 ```
 
-**Cause.** The `// TODO` lines are comments, so the skeleton is a valid specification that says too much: a function with no `reverts_if` claims it never reverts. Every non-payable function reverts when sent ether, so the skeleton is `DISPROVED`.
+**Cause.** You named a source file, and there is no `spec/<Contract>.spec` for it.
 
-**Fix.** Replace each `// TODO` with real clauses. Start every non-payable function with `reverts_if msg.value != 0`. See [Your first specification](/docs/getting-started/first-specification#fix-the-specification).
+**Fix.** Start one with `ratsol spec new Vault`, or give its path with `--spec`.
 
 ### A specification without a contract
 
 ```text
-spec/Pool.spec: ERROR
+spec/Old.spec: ERROR
 
-  no contract named Pool in src/; rename the specification or add a [[contract]] entry to ratsol.toml
+no contract Old in src
 ```
 
 **Cause.** In project mode, each `spec/C.spec` needs a contract `C` in the source directory. A renamed or deleted contract leaves its specification behind.
 
-**Fix.** Rename the file and its `spec` name to match the contract, delete it, or name the source in `ratsol.toml`. See [Project mode](/docs/guides/foundry#project-mode).
+**Fix.** Rename the file and its `spec` name to match the contract, or delete it. See [Project mode](/docs/guides/foundry#project-mode).
+
+### The skeleton was verified as it is
+
+**Cause.** The `// TODO` lines are comments, so the skeleton `ratsol spec new` writes is a valid specification that says too much: a function with no `reverts_if` claims it never reverts. Every function that is not payable reverts when sent ether, so the skeleton is `DISPROVED`.
+
+**Fix.** Replace each `// TODO` with real clauses. Start every function that is not payable with `reverts_if msg.value != 0;`. See [Your first specification](/docs/getting-started/first-specification#fix-the-specification).
 
 ## Proving
 
 ### UNKNOWN: a goal is left open
 
-```text
-Open goals
-  add(uint256), ensures (spec/Tally.spec:14)
-    …
-    ⊢ (s.counts caller + min x.toNat s.cap.toNat) % 2 ^ 256 = s.counts caller + min x.toNat s.cap.toNat
+The report lists a function as `open` with its goals, and no counterexample.
 
-  To write this proof yourself: ratsol proof new Tally "add(uint256)"
-```
+**Cause.** The automation found neither a proof nor a counterexample that replays. Products of two unknown numbers and facts about `sum(…)` are the usual reasons.
 
-**Cause.** The automation found neither a proof nor a counterexample that replays. Non-linear arithmetic and facts about `sum(...)` are the usual reasons.
+**Fix.** Read the goal. If it looks false, test its values with Foundry. If it is true, simplify the code or the clause. See [When a proof is not found](/docs/guides/unknown-results#reading-the-open-goals).
 
-**Fix.** Read the goal. If it is true, write the missing step with the command the report gives. If it looks false, test its values with Foundry first. See [When a proof is not found](/docs/guides/unknown-results#reading-the-open-goals).
-
-### UNKNOWN: out of heartbeats or time
+### UNKNOWN: out of heartbeats
 
 ```text
-Open goals
-  add(uint256): stopped after 4000000 heartbeats (--max-heartbeats)
+Capped (src/Capped.sol) against spec/Capped.spec: UNKNOWN
+
+3 of 3 functions not proved: increment(uint256), count(), limit()
+
+Functions
+  open      increment(uint256)
+            the proof stopped with an error:
+              (deterministic) timeout at `whnf`, maximum number of heartbeats (2000) has been reached
+              …
+  not tried count()
+  not tried limit()
 ```
 
-```text
-Open goals
-  add(uint256): stopped at the time limit of 600 seconds (--timeout)
-```
+**Cause.** Lean stopped the proof at its heartbeat limit. Functions after the one that ran out are `not tried`.
 
-**Cause.** Lean's heartbeat limit stops one proof. The timeout stops the whole contract, and every function not finished by then is `unknown`.
-
-**Fix.** Give the proof more room. If doubling the limits changes nothing, write the proof instead:
+**Fix.** Give the proof more room:
 
 ```bash
-ratsol verify src/Tally.sol --max-heartbeats 16000000 --timeout 1800
+ratsol verify src/Tally.sol --max-heartbeats 20000000
 ```
 
 See [Give the proof more room](/docs/guides/unknown-results#give-the-proof-more-room).
 
-### ERROR: out of memory
+### UNKNOWN: a string literal has more than 32 bytes
 
 ```text
-Vault (src/Vault.sol) against spec/Vault.spec: ERROR
-
-  the Lean process ran out of memory while proving withdraw(uint256)
+Deployment
+  open      establishes the invariant
+            the proof stopped with an error:
+              yul_creation%: a string literal used as a value has more than 32 bytes
 ```
 
-**Cause.** Each contract is proved by its own Lean process. Owner, the smallest example, uses up to 2.3 GB, and larger contracts need more. Several parallel jobs multiply that.
+**Cause.** This is a limit of the beta. `solc` names the deployed code after the contract, with a number and `_deployed` added, and the proof about the deployment cannot handle a name of more than 32 bytes. It only affects specifications with an invariant, and contracts whose name is longer than about 18 characters.
 
-**Fix.** Lower `--jobs` (or `jobs` under `[verify]` in `ratsol.toml`, which the option overrides), or use a machine or runner with more memory. Plan for 4 GB or more per job:
+**Fix.** Give the contract a shorter name. The specification and its file must be renamed with it.
 
-```bash
-ratsol verify --jobs 1
-```
-
-See [Parallel jobs](/docs/guides/foundry#parallel-jobs) and [Memory and time](/docs/guides/continuous-integration#memory-and-time).
-
-### A proof file does not count
+### UNKNOWN: the deployment is not proved
 
 ```text
-Open goals
-  add(uint256): proofs/Tally/add.lean uses sorry (sorryAx)
+every function keeps the invariant, but that the deployment establishes it is not proved: …
 ```
 
-```text
-Open goals
-  add(uint256): proofs/Tally/add.lean depends on axiom add_bound, which is not one of propext, Classical.choice, Quot.sound
-```
+**Cause.** The constructor leaves a state in which the invariant is false, RatSOL could not prove that it does not, or a constructor parameter is not of a value type. No counterexample is looked for in a deployment.
 
-```text
-Open goals
-  add(uint256): proofs/Tally/add.lean:14:2: error: unsolved goals
-```
+**Fix.** Check the invariant against the constructor by hand, for every argument. See [Constructors](/docs/specifications/constructors#when-the-deployment-is-not-proved).
 
-**Cause.** A proof file is checked like any other proof. One that uses `sorry`, declares an axiom, uses native evaluation or fails to elaborate leaves the function `unknown`.
+### The machine runs out of memory
 
-**Fix.** Finish the proof until Lean accepts it with the standard axioms alone. The file must keep the theorem RatSOL expects, with the statement it generated. See [What still has to hold](/docs/guides/unknown-results#what-still-has-to-hold).
+**Cause.** Each contract is proved by a Lean process. Owner, the smallest example, uses up to 4 GB, and larger contracts need more. A process the system kills gives a result that is not `PROVED`, which says nothing about the contract.
 
-## Approval
-
-### A specification is changed or unapproved
-
-```text
-Specification  changed since alice approved it on 2026-12-02 (sha256 …)
-```
-
-```text
-Specification  unapproved (sha256 …)
-```
-
-**Cause.** Approval is required, which is the default once `ratsol.lock` exists, and the file's hash is not the approved one. The verdict is still printed, but the run exits with 1 and the JSON has `"ok": false`.
-
-**Fix.** A person reviews the specification and approves it:
-
-```bash
-ratsol spec status
-ratsol spec approve spec/Vault.spec
-```
-
-An agent must never run this. To keep an unapproved specification from failing the run while it is still being written, use `--no-require-approval` for one run. See [Requiring approval](/docs/specifications/approval#requiring-approval).
-
-## Replay
-
-### The files changed since the result
-
-```text
-error: spec/Vault.spec has changed since result.json was written (sha256 differs); verify again and replay the new result
-```
-
-**Cause.** `ratsol replay` checks the hashes of the contract and the specification against the saved result, and stops if either differs.
-
-**Fix.** Verify again with `--json` and replay the new result:
-
-```bash
-ratsol verify src/mutants/VaultBuggy.sol --spec spec/Vault.spec --json > result.json
-ratsol replay result.json
-```
-
-See [Replay](/docs/guides/counterexamples#replay).
-
-## Bytecode validation
-
-### The bytecode is not validated
-
-```text
-Bytecode  not-validated (runtime): the equivalence proof did not close at a jump the
-          optimizer introduced
-```
-
-**Cause.** The validator could not relate the optimizer's bytecode to the verified Yul, or ran out of time or heartbeats. The proof about the Yul still holds. With `--bytecode require`, the run exits with 1.
-
-**Fix.** Try another optimizer setting, and deploy with the same one. For a time or heartbeat limit, raise `--timeout` or `--max-heartbeats`. See [When the bytecode is not validated](/docs/guides/bytecode-validation#when-the-bytecode-is-not-validated).
-
-## Cache
-
-### A run is slow even with the cache
-
-There is no message. Functions you did not change show no `(reused)` in the report.
-
-**Cause.** A cached proof is reused only if its key is the same, and only after the kernel checks it again. A cache from another machine with a different core, a change to a shared helper, or new compiler settings invalidates entries. A failed check discards the entry and the proof is searched again. A damaged cache costs time, never correctness.
-
-**Fix.** Check where the cache is and what it holds, and rule it out with `--no-cache` if a result looks wrong:
-
-```bash
-ratsol cache info
-ratsol verify --no-cache
-```
-
-See [Incremental verification](/docs/guides/incremental-verification#a-reused-proof-is-checked-again).
-
-## MCP server
-
-The MCP tools return the first two as tool errors, with `isError` set and the message in the text block. A verdict is never a tool error. See [MCP tools](/docs/reference/mcp-tools#conventions).
-
-### No RPC endpoint
-
-```text
-no RPC endpoint for mainnet: start ratsol mcp with --rpc-url mainnet=<url>, or set RATSOL_RPC_MAINNET
-```
-
-**Cause.** `inspect_contract` or `verify_deployment` needs to read the chain.
-
-**Fix.** Add the endpoint to the server's command in your MCP client. In Claude Code, replace the server:
-
-```bash
-claude mcp remove ratsol
-claude mcp add ratsol -- ratsol mcp --rpc-url mainnet=https://rpc.example.org
-```
-
-See [`ratsol mcp`](/docs/reference/cli#ratsol-mcp).
-
-### The job id is unknown
-
-```text
-unknown job id "vj_01HZX4K9Q2T7": a job is kept while the server process runs
-```
-
-**Cause.** The server was restarted since the job started, or the id is mistyped.
-
-**Fix.** Call `verify_contract` again. Proofs of functions that did not change are reused from the cache. To replay later, save the `result` and pass it to `replay_counterexample`. See [Long proofs](/docs/guides/mcp#long-proofs).
-
-### The client cannot talk to the server
-
-There is no RatSOL message. The client reports invalid JSON, or that the server closed the connection.
-
-**Cause.** Something besides `ratsol mcp` writes to standard output: a wrapper script, or a shell profile that prints a greeting. `ratsol mcp` itself prints only MCP messages on standard output, and its log on standard error.
-
-**Fix.** Start `ratsol` directly in the client's configuration, not through a script, and run it once in a terminal to see its log:
-
-```bash
-ratsol mcp --project /path/to/your/project
-```
+**Fix.** Close other programs, or use a machine with more memory. Allow 8 GB of free memory.
 
 ## Usage errors
 
-### An unknown option or a missing file
+### An unknown option
 
 ```text
-error: unknown option '--timout'
-  tip: a similar option exists: '--timeout'
-
-Usage: ratsol verify [<source.sol>] [options]
+error: unexpected argument '--timout' found
 ```
+
+**Cause.** The command line is wrong. The command exits with 2, and nothing is verified.
+
+**Fix.** `ratsol verify --help` lists the options. See [Command line](/docs/reference/cli).
+
+### Not in a project
 
 ```text
-error: src/Vualt.sol: no such file
+error: there is no foundry.toml or ratsol.toml in this directory or above it: run ratsol verify in a project, or give it a source file
 ```
 
-**Cause.** The command line is wrong. These exit with 2, and nothing is verified.
+**Cause.** `ratsol verify` without a source file needs a project.
 
-**Fix.** Check the spelling, and the path relative to the working directory:
-
-```bash
-ratsol verify --help
-```
-
-See [Command line](/docs/reference/cli).
+**Fix.** Change to a directory inside your project, or name the source file.
 
 ## Still stuck
 
 Collect more information, in this order:
 
 1. `ratsol doctor` rules out the toolchain.
-2. `--verbose` prints each step: compiling, checking, proving each function, validating bytecode.
-3. `--json` gives the full result. A function's `error` field holds the error its proof stopped with.
-4. `--keep-work-dir` keeps `solc`'s output and the generated Lean files, and prints where they are.
+2. `--json` gives the full result. A function's `error` field holds the error its proof stopped with.
+3. `--keep-work-dir` keeps `solc`'s output and the generated Lean file, and prints where they are.
 
 ```bash
 ratsol doctor
-ratsol verify src/Vault.sol --verbose --keep-work-dir
-ratsol verify src/Vault.sol --json > result.json
+ratsol verify src/Vault.sol --json --keep-work-dir > result.json
 ```
 
-If it still looks wrong, open an issue on the [ratsol-cli issue tracker](https://github.com/RatSOL-labs/ratsol-cli) with the output of `ratsol doctor`, `result.json`, and the contract and specification if you can share them. Never include a private key, an RPC URL with a key in it, or other secrets.
+If it still looks wrong, open an issue on the [ratsol-cli issue tracker](https://github.com/RatSOL-labs/ratsol-cli/issues) with the output of `ratsol doctor`, `result.json`, and the contract and specification if you can share them. Never include a private key or other secrets.
+
+The most valuable report is a wrong verdict: a `PROVED` for a contract that breaks its specification, or a `DISPROVED` whose counterexample does not happen on the EVM.

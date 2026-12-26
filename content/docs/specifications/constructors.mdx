@@ -1,55 +1,82 @@
-A constructor runs once, when the contract is deployed, and it decides the first state every later call starts from. A `constructor` block specifies it, and it is where every [invariant](/docs/specifications/invariants-and-ghosts) begins.
+A constructor runs once, when the contract is deployed, and it decides the first state every later call starts from. A specification has no block for the constructor. What it can say about the deployment is an [invariant](/docs/specifications/invariants-and-ghosts): a property that holds right after it.
 
-## The constructor block
+## Without an invariant
 
-A `constructor` block has the constructor's parameters, and `reverts_if` and `ensures` clauses with the same meaning as in a function block:
+The specification is about the deployed code only. Each function's statement starts from any storage at all, including storage no constructor would leave, so it holds whatever the constructor did. Nothing is claimed about the constructor itself.
+
+`Owner` is such a case. Its constructor makes the deployer the owner, and `spec/Owner.spec` says nothing about it.
+
+## With an invariant
+
+RatSOL proves a second theorem about the deployment: for every deployer, value and argument, a deployment that does not revert leaves a storage in which the invariant holds. Storage starts at zero, so every variable the constructor does not write is zero, `false` or the zero address. Ghost variables start at their declared values.
 
 ```spec
-constructor(uint256 initialSupply) {
-  reverts_if msg.value != 0;
-  ensures totalSupply == initialSupply;
-  ensures balanceOf[msg.sender] == initialSupply;
-  ensures forall (address a) a != msg.sender ==> balanceOf[a] == 0;
+spec Tally {
+  invariant sum(counts) == total;
+  // …
 }
 ```
 
-That is the constructor of the `Token` example:
-
 ```solidity
-    constructor(uint256 supply) {
-        totalSupply = supply;
-        balanceOf[msg.sender] = supply;
+    constructor(uint256 cap_) {
+        cap = cap_;
     }
 ```
 
-Parameter names in the specification need not match the source; their types and order must. A specification has at most one `constructor` block, and it may have one even when the contract declares no constructor (Solidity then supplies an empty one).
+The constructor writes only `cap`, so every count and the total are zero, and the invariant holds. The report has a section for it, and a second theorem:
 
-## What is different from a function
+```text
+Deployment
+  proved    establishes the invariant
 
-- **No `old(…)`.** There is no state before deployment to refer to. Storage starts at zero: every state variable is zero, `false` or the zero address, and every mapping entry is zero. An `ensures` clause states the values after the constructor directly.
-- **No `result`.** A constructor returns the contract's code, not a value.
-- **No `requires` and no `updates`.** A constructor block cannot assume anything about its inputs, and ghost variables get their initial values from their declarations.
-- **`msg.sender` is the deployer** and `this` is the address of the new contract. `balance(this)` is at least `msg.value`: ether can be sent to an address before code is deployed there.
+Theorem   RatsolVerify.contractVerified: Ratsol.Spec.Verified contractInterface contractYul contractSpec
+Axioms    propext, Classical.choice, Quot.sound
+Theorem   RatsolVerify.contractDeploys: Ratsol.Spec.DeploymentEstablishes contractInterface [Ratsol.Abi.SolType.uint 256] contractYul contractCreation contractRuntime contractSpec
+Axioms    propext, Classical.choice, Quot.sound
+```
 
-The constructor's arguments are assumed to be well encoded, as a function's are. A constructor that is not `payable` reverts when deployed with ether, so, as for functions, `reverts_if msg.value != 0;` belongs in the block.
+The result is `PROVED` only if both are.
 
-## Invariants start at deployment
+This holds for a contract without a constructor too, and for initial values such as `uint256 public limit = 100;`, which `solc` writes in the creation code.
 
-An invariant is proved by induction: it holds after the constructor, and every call keeps it. The first step is always proved, whether or not the specification has a `constructor` block:
+## Saying what the constructor sets
 
-- **With a block**, RatSOL proves the block's clauses and every invariant, for every argument, deployer and value.
-- **Without a block**, the constructor is not specified: nothing is claimed about what it does. Every invariant is still proved to hold after it, because otherwise the invariant would be assumed about states the contract never promised.
+A property of the first state that stays true can be an invariant. A value the constructor sets and later calls change cannot be stated: there is no way to write "after deployment, the owner is the deployer". Test it with Foundry.
 
-For `Token`, the invariant `totalSupply == sum(balanceOf)` holds after the constructor because exactly one balance holds `initialSupply` and every other is zero. For `Range`, `low <= high` holds because the constructor sets both to `start`.
+## When the deployment is not proved
 
-If an invariant does not hold after the constructor, the result is `DISPROVED` with a counterexample that names the constructor arguments and the deployer. A common cause is an invariant that depends on the arguments: `invariant positive_cap: cap > 0;` fails for `Tally`, whose constructor accepts a `cap_` of zero. Either the constructor should reject it, or the invariant is not one.
+RatSOL looks for counterexamples in calls, not in deployments, so a deployment that is not proved gives `UNKNOWN`. This is the contract of [Your first specification](/docs/getting-started/first-specification), with `invariant limit > 0;`:
+
+```text
+Capped (src/Capped.sol) against spec/Capped.spec: UNKNOWN
+
+every function keeps the invariant, but that the deployment establishes it is not proved: a deployment that ends normally must leave the invariant true (1 goal left open)
+
+Functions
+  proved    increment(uint256)
+  proved    count()
+  proved    limit()
+
+Deployment
+  open      establishes the invariant
+            a deployment that ends normally must leave the invariant true; 1 goal left open:
+              caller : EvmYul.AccountAddress
+              value : ℕ
+              hvalue : value < 2 ^ 256
+              arg0 : ℕ
+              harg0 : arg0 < 2 ^ 256
+              vc_0 : value = 0
+              ⊢ 0 < arg0
+```
+
+This is what a constructor that breaks the invariant looks like. Here, the constructor accepts a limit of zero. Either the constructor should reject it, or the invariant is not one. The report's goal shows what was left to prove.
+
+The deployment is also not proved when a parameter of the constructor is not of a value type, such as a `string`. The report then says `not tried`.
 
 ## Which code is proved
 
-A function's statement is about the runtime code, the code stored at the contract's address. A constructor's statement is about the creation code: the part of `solc`'s Yul that runs once, writes the initial storage and returns the runtime code. Both come from the same `solc` run.
+A function's statement is about the runtime code, the code stored at the contract's address. The deployment's theorem is about the creation code: the part of `solc`'s Yul that runs once and writes the initial storage. Both come from the same `solc` run. That the creation code returns the runtime bytecode is trusted.
 
-With [bytecode validation](/docs/guides/bytecode-validation), the creation bytecode is proved equivalent to the verified creation Yul, as the runtime bytecode is to the runtime Yul. The report shows the two results separately.
+## What it does not cover
 
-## What the constructor block does not cover
-
-The constructor's statement covers one deployment, on an address with empty storage. It does not show that the contract you are calling was deployed with the arguments you expect, or by whom. That is a fact about the chain: compare the runtime bytecode hash in the report with the code at the address, and read the deployment transaction.
+The theorem is about any deployment of this code on an address with empty storage. It does not show that the contract you are calling was deployed with the arguments you expect, or by whom. That is a fact about the chain: compare the runtime bytecode hash in the report with the code at the address, and read the deployment transaction.
