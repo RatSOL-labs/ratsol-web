@@ -146,6 +146,34 @@ const WORKFLOW = [
   },
 ] as const;
 
+const PHASES = [
+  {
+    title: "Verification core",
+    status: "Done, in the beta",
+    body: "Self-contained contracts, proved in Lean from one command, with counterexamples for the ones that fall short.",
+  },
+  {
+    title: "Real projects and AI agents",
+    status: "In progress",
+    body: "Whole projects in one run, specifications that only a person can approve, an MCP server for agents, and much more of Solidity.",
+  },
+  {
+    title: "External calls",
+    status: "Planned",
+    body: "Contracts that call tokens, oracles and each other, reentrancy included, with every assumption stated.",
+  },
+  {
+    title: "Production DeFi",
+    status: "Planned, then stable release 1.0",
+    body: "Lending, exchanges, staking and upgradeable contracts, with verdicts that developers and auditors can rely on.",
+  },
+  {
+    title: "Bytecode validation",
+    status: "Planned, after 1.0",
+    body: "A proof for each compilation that the bytecode behaves as the verified Yul, so solc no longer has to be trusted.",
+  },
+] as const;
+
 /* Taken from each tool's own documentation and repository, December 2026. */
 const COMPARE = [
   ["RatSOL", "The Yul solc produces; the step from there to bytecode is trusted", "A separate specification file, in Solidity terms", "A proof checked by the Lean kernel, with three standard axioms"],
@@ -312,6 +340,27 @@ export default function Home() {
           </div>
           <Ornament src={ornaments.pillar} className="orn-pillar reveal" sizes="15rem" />
         </div>
+      </section>
+
+      {/* ---------- 5 · Roadmap ---------- */}
+      <section id="roadmap" className="wrap" aria-labelledby="roadmap-title">
+        <div className="sec-head reveal">
+          <h2 id="roadmap-title">The road to 1.0, and after.</h2>
+          <p>
+            Five phases, in order and without dates. Releases stay in beta, as 0.x, until the fourth
+            is done. <Link href="/docs/project/roadmap">Read the full roadmap</Link>
+          </p>
+        </div>
+        <ol className="stages">
+          {PHASES.map((p, i) => (
+            <li key={p.title} className="stage reveal" style={stagger(i % 3)}>
+              <h3>
+                {p.title} <span className="stage-status">{p.status}</span>
+              </h3>
+              <p>{p.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <div className="wrap plate-wrap arcade-wrap">

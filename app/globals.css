@@ -423,6 +423,12 @@ code, pre, kbd { font-family: var(--font-mono); }
   align-items: baseline;
   gap: var(--space-2xs) var(--space-sm);
 }
+.stage-status {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
 .stage p { color: var(--color-ink); max-width: var(--measure); }
 @media (min-width: 900px) {
   .stage {
