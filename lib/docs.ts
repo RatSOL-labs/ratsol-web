@@ -243,7 +243,7 @@ export const DOCS: DocSection[] = [
       {
         slug: "project/roadmap",
         title: "Roadmap and status",
-        description: "The four milestones, all delivered, and what comes next.",
+        description: "The five phases, from the public beta to the stable release and after.",
       },
       {
         slug: "project/troubleshooting",
