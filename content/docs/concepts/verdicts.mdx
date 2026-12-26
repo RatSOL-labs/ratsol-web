@@ -1,22 +1,18 @@
-Every contract RatSOL checks ends with exactly one verdict. This page shows what each verdict looks like in the report and in the JSON, what it claims, what it does not, and what to do next. A result also carries a status for each function, a bytecode status and an approval status, covered at the end.
+Every contract RatSOL checks ends with exactly one verdict. This page says what each one claims, what it does not, what it looks like in the report, and what to do next.
 
 ## The five verdicts
 
-| Verdict | Claims | Exit code | Next step |
-|---|---|---|---|
-| `PROVED` | The Lean kernel accepted the theorem that the contract meets its specification, using the standard axioms only | `0`, if the approval and bytecode requirements are met | Review the specification, then ship |
-| `DISPROVED` | A concrete call breaks the specification, and replaying it on the Lean semantics confirmed it | `1` | Read the counterexample, fix the code or the specification |
-| `UNKNOWN` | Nothing, either way. No proof and no confirmed counterexample was found | `1` | Read the open goals: raise the limits, simplify the code, or write the proof |
-| `UNSUPPORTED` | Nothing. The contract, or the Yul `solc` made from it, is outside the supported subset | `1` | Rewrite the construct the reason names |
-| `ERROR` | Nothing. The input cannot be verified as given, or a tool failed | `1` | Fix what the reason names |
+| Verdict | Claims | Next step |
+|---|---|---|
+| `PROVED` | The Lean kernel accepted the theorem that the contract meets its specification, using the standard axioms only | Review the specification: the claim is only as good as what it says |
+| `DISPROVED` | A concrete call breaks the specification, and replaying it on the Lean semantics confirmed it | Read the counterexample, fix the code or the specification |
+| `UNKNOWN` | Nothing, either way. No proof and no confirmed counterexample was found | Read the open goals; simplify the code or the specification, or raise the limit |
+| `UNSUPPORTED` | Nothing. The contract is outside the supported subset | Rewrite the construct the reason names |
+| `ERROR` | Nothing. The input cannot be verified as given, or a tool failed | Fix what the reason names |
 
-Every example below is trimmed to the fields that matter. The full formats are in [JSON output](/docs/reference/json-output).
+Only `PROVED` gives exit code 0. The [JSON result](/docs/reference/json-output) has the same information as the report, in fields.
 
-### PROVED
-
-```bash
-ratsol verify src/Owner.sol
-```
+## PROVED
 
 ```text
 Owner (src/Owner.sol) against spec/Owner.spec: PROVED
@@ -25,244 +21,117 @@ Functions
   proved    setOwner(address)
   proved    owner()
 
-Specification  approval not required (sha256 …)
-Theorem   RatsolVerify.contractVerified
+Theorem   RatsolVerify.contractVerified: Ratsol.Spec.Verified contractInterface contractYul contractSpec
 Axioms    propext, Classical.choice, Quot.sound
-Bytecode  validated: creation and runtime bytecode are equivalent to the verified Yul
+…
 ```
 
-```json
-{
-  "contract": { "name": "Owner", "source": "src/Owner.sol" },
-  "status": "PROVED",
-  "reason": null,
-  "theorem": {
-    "name": "RatsolVerify.contractVerified",
-    "statement": "Ratsol.Spec.Verified contractInterface contractYul contractSpec",
-    "axioms": ["propext", "Classical.choice", "Quot.sound"]
-  },
-  "functions": [
-    { "signature": "setOwner(address)", "status": "proved", "goals": [], "counterexample": null },
-    { "signature": "owner()", "status": "proved", "goals": [], "counterexample": null }
-  ],
-  "bytecode": { "status": "validated", "creation": "validated", "runtime": "validated" }
-}
-```
-
-`PROVED` requires all three:
+`PROVED` requires all of these:
 
 - Lean exited successfully and reported no error.
-- Every function, the [constructor](/docs/specifications/constructors) if the specification has a constructor block, and every [invariant](/docs/specifications/invariants-and-ghosts) is proved.
-- The theorem depends on `propext`, `Classical.choice` and `Quot.sound`, and on no other axiom.
+- Every function of the specification is proved.
+- If the specification has an [invariant](/docs/specifications/invariants-and-ghosts), the theorem that the deployment establishes it is proved too. The report then has a `Deployment` section and a second theorem.
+- Each theorem depends on `propext`, `Classical.choice` and `Quot.sound`, and on no other axiom. One that uses `sorry` or native evaluation is never `PROVED`.
+- `leanchecker` accepted the proof again when it replayed it through the kernel, in a process without the SMT solver.
 
-A theorem that uses `sorry` (the axiom `sorryAx`) or native evaluation (`native_decide`, `bv_decide`, or `Lean.ofReduceBool` in older Lean versions) is never `PROVED`. That holds for proofs you or an agent wrote too.
+`PROVED` does not claim that the specification says what you meant. It says nothing about running out of gas, and nothing about what the [trusted computing base](/docs/concepts/trusted-computing-base) and the [assumptions](/docs/concepts/assumptions) leave out. The report lists what it relies on under "This result relies on, without proof".
 
-`PROVED` does not claim that the specification says what you meant, anything about out-of-gas behaviour, or anything the [trusted computing base](/docs/concepts/trusted-computing-base) and the [assumptions](/docs/concepts/assumptions) leave out. The report lists both under "This result relies on, without proof".
+<Note kind="caution">
 
-### DISPROVED
+A `PROVED` contract can still lose money: the specification may miss a property, and economic attacks, governance and the contracts around it are outside the proof. RatSOL does not replace an audit.
 
-```bash
-ratsol verify src/mutants/VaultBuggy.sol --spec spec/Vault.spec
-```
+</Note>
+
+## DISPROVED
 
 ```text
-warning: spec/Vault.spec is named Vault, not VaultBuggy; checking it against VaultBuggy's interface
+VaultBuggy (src/mutants/VaultBuggy.sol) against VaultBuggy.spec: DISPROVED
 
-VaultBuggy (src/mutants/VaultBuggy.sol) against spec/Vault.spec: DISPROVED
+a call breaks the specification of 1 of 3 functions: withdraw(uint256): reverts_if holds, but the call did not revert
 
 Functions
   proved    deposit()
-  disproved withdraw(uint256)
+  open      withdraw(uint256)
+            counterexample: reverts_if holds, but the call did not revert
+              caller       0x0000000000000000000000000000000000000000
+              value        0
+              amount       1 (uint256)
+              deposited    0 (ghost)
+              withdrawn    0 (ghost)
+              storage      every other slot: 0
+            when reverts_if holds, the call must revert; 1 goal left open:
+              …
   proved    balances(address)
-
-Counterexample for withdraw(uint256), replayed on the Lean interpreter
-  violates   spec/Vault.spec:19  reverts_if balances[msg.sender] < amount;
-  caller     0x0000000000000000000000000000000000001000
-  value      0
-  arguments  amount = 1
-  storage    balances[0x…1000] = 0
-  outcome    returned normally
-  after      balances[0x…1000] = 2^256 - 1
+…
 ```
 
-```json
-{
-  "contract": { "name": "VaultBuggy", "source": "src/mutants/VaultBuggy.sol" },
-  "status": "DISPROVED",
-  "reason": null,
-  "functions": [
-    {
-      "signature": "withdraw(uint256)",
-      "status": "disproved",
-      "counterexample": {
-        "violation": "missing-revert",
-        "clause": { "text": "reverts_if balances[msg.sender] < amount;", "file": "spec/Vault.spec", "line": 19 },
-        "caller": "0x0000000000000000000000000000000000001000",
-        "value": "0",
-        "arguments": [{ "name": "amount", "type": "uint256", "value": "1" }],
-        "outcome": { "kind": "return", "data": "0x" },
-        "replayed": true
-      }
-    }
-  ],
-  "bytecode": { "status": "skipped", "reason": "the result is not PROVED" }
-}
-```
+A counterexample is a concrete call: caller, value, arguments and the storage before the call. RatSOL ran it on the executable Lean semantics and saw the specification fail. A contract can be `DISPROVED` with some functions proved: the verdict says that at least one of them breaks its specification.
 
-A counterexample is a concrete call: caller, value, arguments, the storage before the call and, for contracts that make external calls, what each callee did. RatSOL ran it on the executable Lean semantics and saw the specification fail. The report names the failing clause and its line.
+The counterexample is about the Yul as modelled. To check it on the EVM itself, [write it as a Foundry test](/docs/guides/counterexamples#turn-it-into-a-foundry-test).
 
-The counterexample is evidence about the Yul as modelled. To check it on the EVM itself, turn it into a Foundry test with [`ratsol replay --forge-test`](/docs/guides/counterexamples).
+RatSOL needs the cvc5 binary to look for counterexamples. Without it, a contract that is not proved is always `UNKNOWN`, and the command says so.
 
-### UNKNOWN
+## UNKNOWN
 
-```text
-Tally (src/Tally.sol) against spec/Tally.spec: UNKNOWN
-
-Functions
-  unknown   add(uint256)
-  proved    counts(address)
-  proved    total()
-  proved    cap()
-
-Open goals
-  add(uint256), ensures (spec/Tally.spec:14)
-    s : Storage
-    caller : Address
-    x : UInt256
-    h₁ : s.counts caller + min x.toNat s.cap.toNat ≤ 2 ^ 256 - 1
-    h₂ : s.total + min x.toNat s.cap.toNat ≤ 2 ^ 256 - 1
-    ⊢ (s.counts caller + min x.toNat s.cap.toNat) % 2 ^ 256 = s.counts caller + min x.toNat s.cap.toNat
-
-  To write this proof yourself: ratsol proof new Tally "add(uint256)"
-```
-
-```json
-{
-  "contract": { "name": "Tally", "source": "src/Tally.sol" },
-  "status": "UNKNOWN",
-  "reason": null,
-  "functions": [
-    {
-      "signature": "add(uint256)",
-      "status": "unknown",
-      "goals": [
-        "s : Storage\ncaller : Address\nx : UInt256\nh₁ : s.counts caller + min x.toNat s.cap.toNat ≤ 2 ^ 256 - 1\nh₂ : s.total + min x.toNat s.cap.toNat ≤ 2 ^ 256 - 1\n⊢ (s.counts caller + min x.toNat s.cap.toNat) % 2 ^ 256 = s.counts caller + min x.toNat s.cap.toNat"
-      ],
-      "error": null,
-      "counterexample": null
-    }
-  ]
-}
-```
-
-This example is made up: the real Tally is `PROVED` with the default limits. `UNKNOWN` is not a weak `DISPROVED`. The automation stopped without a proof and without a counterexample that replays. The usual causes:
+`UNKNOWN` is not a weak `DISPROVED`. The automation stopped without a proof and without a call that breaks the specification. The usual causes:
 
 | Cause | Where it shows |
 |---|---|
-| A goal the tactics and the solver could not close | `goals` lists it, `error` is `null` |
-| The heartbeat limit (4,000,000 by default) | `error` says the proof ran out of heartbeats |
-| The timeout (600 seconds per contract by default) | `error` says the contract ran out of time, for every function not finished |
-| A solver counterexample that did not replay | Discarded; the goal stays in `goals` |
+| A goal the tactics and the solver could not close | Under the function, with the goal |
+| The heartbeat limit (10,000,000 by default) | Under the function, as the error its proof stopped with. Later functions are `not tried` |
+| It is not proved that the deployment establishes the invariant | In the reason and the `Deployment` section. A constructor that breaks the invariant ends here, not as `DISPROVED` |
+| No cvc5 binary to look for a counterexample | A line on standard error |
 
-[When a proof is not found](/docs/guides/unknown-results) shows how to close the goals, with more room or with a proof file.
+[When a proof is not found](/docs/guides/unknown-results) shows how to read the goals and what helps.
 
-### UNSUPPORTED
+## UNSUPPORTED
 
 ```text
-Pool (src/Pool.sol) against spec/Pool.spec: UNSUPPORTED
+Lock (src/Lock.sol) against spec/Lock.spec: UNSUPPORTED
 
-  src/Pool.sol:18: a for loop is outside the supported subset
+the contract uses what ratsol verify does not support: `block.timestamp` (src/Lock.sol:8)
+…
 ```
 
-```json
-{
-  "contract": { "name": "Pool", "source": "src/Pool.sol" },
-  "status": "UNSUPPORTED",
-  "reason": "src/Pool.sol:18: a for loop is outside the supported subset",
-  "theorem": null,
-  "functions": []
-}
-```
+The contract uses something RatSOL does not model. The reason names the construct with its file and line. Nothing is claimed about the contract. See [Supported subset](/docs/solidity/supported-subset).
 
-RatSOL met a construct it does not model, in the Solidity declarations or in the Yul. The reason names the construct and, where it can, the line. A construct found only in the Yul is reported with its line in `solc`'s Yul output: run with `--keep-work-dir` to keep that file. Nothing is claimed about the contract. See [Supported subset](/docs/solidity/supported-subset).
-
-### ERROR
+## ERROR
 
 ```text
 Vault (src/Vault.sol) against spec/Vault.spec: ERROR
 
-  foundry.toml sets evm_version = "prague"; RatSOL verifies only evm_version = "cancun"
+the specification does not check: line 3, column 5: unknown name 'balance'
+…
 ```
 
-```json
-{
-  "contract": { "name": "Vault", "source": "src/Vault.sol" },
-  "status": "ERROR",
-  "reason": "foundry.toml sets evm_version = \"prague\"; RatSOL verifies only evm_version = \"cancun\"",
-  "theorem": null,
-  "functions": []
-}
-```
-
-The input could not be verified as given. The reason says why. Typical reasons:
+The input could not be verified as given. Typical reasons:
 
 - `solc` reported a compile error.
-- The compiler is not the official `solc` 0.8.39 binary, or the settings are not via IR for Cancun.
+- `foundry.toml` asks for another compiler version, the legacy pipeline or another EVM version.
 - The specification does not parse, or does not check against the contract's interface: a function missing or specified twice, an unknown name, a type error.
 - Lean's storage layout or selectors disagree with `solc`'s.
-- A tool could not be found or started, or a Lean process ran out of memory.
+- A tool could not be found or started, or is not the pinned binary.
 
-When the `ratsol` command cannot reach the Lean core at all, it writes an `ERROR` result of its own, with the reason and an empty `trusted` list, since that list comes from the core. [Troubleshooting](/docs/project/troubleshooting) lists the common reasons with their fixes.
+When the `ratsol` command gets no result from the Lean core, it writes an `ERROR` result of its own, with the reason and an empty `trusted` list, since that list comes from the core. [Troubleshooting](/docs/project/troubleshooting) lists the common reasons with their fixes.
 
 ## Function statuses
 
-Each function the dispatcher selects has its own status:
+Each function of the specification has its own status in the report:
 
-| Status | Meaning |
-|---|---|
-| `proved` | Its statement was proved |
-| `disproved` | A replayed counterexample breaks its statement |
-| `unknown` | Neither. Its open goals are listed |
-
-The contract's verdict follows from them:
-
-- `PROVED` only if every function, the constructor and every invariant is proved;
-- `DISPROVED` if any of them is disproved;
-- `UNKNOWN` otherwise.
-
-Each function also has `reused`: `true` when its proof came from the cache. A reused proof is checked again by the kernel in this run, so `reused` changes how long the run took, never what it claims. See [Incremental verification](/docs/guides/incremental-verification).
-
-## Bytecode status
-
-Reported beside the verdict, not folded into it:
-
-| Status | Meaning |
-|---|---|
-| `validated` | A kernel-checked proof shows that the creation and runtime bytecode behave as the verified Yul |
-| `not-validated` | Validation was attempted and did not succeed. The reason is given |
-| `skipped` | Not attempted: `--bytecode skip`, or the verdict is not `PROVED` |
-
-A `PROVED` contract whose bytecode is not validated is still proved, about the Yul. Its report then lists three more trusted components: the Yul semantics, the Yul-to-bytecode step inside `solc`, and the binding of the Yul to the bytecode. With `--bytecode require`, `not-validated` makes the exit code 1. See [Bytecode validation](/docs/guides/bytecode-validation).
-
-## Approval status
-
-Whether a person approved this exact specification text:
-
-| Status | Report line | Meaning |
+| Report | JSON | Meaning |
 |---|---|---|
-| `approved` | `approved by alice on 2026-12-20` | Its SHA-256 is recorded in `ratsol.lock` |
-| `changed` | `changed since alice approved it on 2026-12-02` | It was approved once, and its text has changed since |
-| `unapproved` | `unapproved` | It has never been approved |
-| `not-required` | `approval not required` | Approval is not required, and the project has no `ratsol.lock` |
+| `proved` | `proved` | Its statement was proved |
+| `open` | `open` | A goal is left open, or its proof stopped with an error. If a counterexample was found, it is listed under the function |
+| `not tried` | `notTried` | An earlier function's proof ran out of heartbeats |
 
-Approval never changes the verdict: a proof against an unapproved specification is still a proof. It changes the exit code when approval is required. See [Approving a specification](/docs/specifications/approval).
+The `Deployment` line uses the same words. There, `not tried` means that the constructor has a parameter that is not of a value type, such as a `string`.
 
 ## Exit codes
 
 | Code | When |
 |---|---|
-| `0` | Every contract is `PROVED`, and the approval and bytecode requirements in force are met |
-| `1` | A result is not `PROVED` (`ERROR` included), a specification is `unapproved` or `changed` while approval is required, or the bytecode is not validated with `--bytecode require` |
-| `2` | A usage error: an unknown option, a missing argument, a file that does not exist |
+| `0` | Every result is `PROVED` |
+| `1` | At least one result is not `PROVED`, or there is no result at all |
+| `2` | A usage error: an unknown option, a missing argument, or no project to verify |
 
-With `--json`, `ok` is `true` exactly when the exit code is 0. The [command line reference](/docs/reference/cli#exit-codes) lists every option that affects it.
+Contracts of a project that have no specification are listed at the end of the report. They do not change the exit code.
