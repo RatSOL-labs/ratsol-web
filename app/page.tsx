@@ -24,8 +24,8 @@ const FACETS = [
     body: (
       <>
         One pinned <code>solc</code> compilation gives the Yul and the bytecode. RatSOL proves that
-        the Yul meets the specification under a formal semantics of Yul, then proves the bytecode
-        equivalent to that Yul. The Lean kernel checks every proof.
+        the Yul meets the specification under a formal semantics of Yul, and the Lean kernel checks
+        every proof. The step from that Yul to the bytecode is still trusted to <code>solc</code>.
       </>
     ),
   },
@@ -61,8 +61,8 @@ const WORKFLOW = [
     body: (
       <>
         One pinned <code>solc</code> compilation (via-IR) yields the Yul, the bytecode, the storage
-        layout and the selectors. RatSOL proves the specification against the Yul, and proves the
-        bytecode equivalent to that Yul.
+        layout and the selectors. RatSOL proves that the Yul meets the specification, or looks for a
+        call that breaks it.
       </>
     ),
   },
@@ -108,7 +108,7 @@ const WORKFLOW = [
 
 /* Taken from each tool's own documentation and repository, December 2026. */
 const COMPARE = [
-  ["RatSOL", "The Yul solc produces, and the bytecode, by a proof of equivalence", "A separate specification file, in Solidity terms", "A proof checked by the Lean kernel, with three standard axioms"],
+  ["RatSOL", "The Yul solc produces; the step from there to bytecode is trusted", "A separate specification file, in Solidity terms", "A proof checked by the Lean kernel, with three standard axioms"],
   ["Slither", "Solidity and Vyper source, through its own IR, SlithIR", "About a hundred built-in detectors; custom ones in Python", "Pattern-based findings, with no claim of soundness"],
   ["solc SMTChecker", "Solidity source, inside the compiler", "Assertions in the source, plus built-in targets such as overflow and division by zero", "Answers from Horn (CHC) solvers such as z3 and Eldarica"],
   ["Halmos", "EVM bytecode", "Foundry-style tests in Solidity", "An SMT solver, yices by default; loops are unrolled to a bound"],
@@ -236,8 +236,9 @@ export default function Home() {
             <p>
               With the other five, a clean result rests on the tool and the solvers it calls; none
               documents a proof certificate that is checked independently. RatSOL backs every{" "}
-              <strong>PROVED</strong> with a proof the Lean kernel checks, about the Yul and the
-              bytecode <code>solc</code> actually produced, whether a solver or an AI found it.
+              <strong>PROVED</strong> with a proof the Lean kernel checks, about the Yul{" "}
+              <code>solc</code> actually produced. Halmos, Kontrol and the Certora Prover read the
+              bytecode itself; RatSOL still trusts <code>solc</code> for that last step.
             </p>
             <p className="muted">
               RatSOL does not replace testing, fuzzing, audits or static analysis. It adds a proof where

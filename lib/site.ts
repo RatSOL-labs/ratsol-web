@@ -5,4 +5,4 @@ export const GITHUB_ORG = "https://github.com/RatSOL-labs";
 
 export const SITE_TITLE = "RatSOL: Solidity, with a proof attached";
 export const SITE_DESCRIPTION =
-  "RatSOL proves that the code solc produces, down to the bytecode, meets an approved specification, and reports PROVED only when the Lean 4 kernel accepts the proof.";
+  "RatSOL proves that the Yul solc produces from a Solidity contract meets its specification, and reports PROVED only when the Lean 4 kernel accepts the proof. In public beta.";
