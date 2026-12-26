@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { EB_Garamond, IM_Fell_English, IM_Fell_English_SC, JetBrains_Mono } from "next/font/google";
 import { Colophon } from "@/components/Colophon";
 import { Masthead } from "@/components/Masthead";
+import { SupportBanner } from "@/components/SupportBanner";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a className="skip-link" href="#main">
           Skip to content
         </a>
+        <SupportBanner />
         <Masthead />
         {children}
         <Colophon />

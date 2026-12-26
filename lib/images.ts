@@ -3,7 +3,6 @@
  * statically, so Next.js knows their size, makes a blur placeholder, and serves them under a
  * content-hashed URL that browsers may cache for good.
  */
-import arcade from "@/assets/images/ornaments/arcade.webp";
 import crest from "@/assets/images/ornaments/crest.webp";
 import fountain from "@/assets/images/ornaments/fountain.webp";
 import pillar from "@/assets/images/ornaments/pillar.webp";
@@ -71,4 +70,4 @@ export const plates = {
 } satisfies Record<string, PlateData>;
 
 /** Cut-out engravings set on the paper. Decorative only, so they carry no text alternative. */
-export const ornaments = { arcade, crest, fountain, pillar, urn };
+export const ornaments = { crest, fountain, pillar, urn };

@@ -80,72 +80,6 @@ const BETA = [
   },
 ] as const;
 
-const WORKFLOW = [
-  {
-    title: "Write the contract, and approve what it must do",
-    body: (
-      <>
-        The contract, plus its specification in a separate file: when each function reverts, and
-        what holds after it returns. <code>ratsol spec new</code> writes the skeleton, and an AI agent
-        may draft the rest; a person should read and approve it. The contract itself is not touched.
-      </>
-    ),
-  },
-  {
-    title: (
-      <>
-        Run <code>ratsol verify</code>
-      </>
-    ),
-    body: (
-      <>
-        One pinned <code>solc</code> compilation (via-IR) yields the Yul, the bytecode, the storage
-        layout and the selectors. RatSOL proves that the Yul meets the specification, or looks for a
-        call that breaks it.
-      </>
-    ),
-  },
-  {
-    title: "Read the verdict",
-    body: (
-      <>
-        <strong>PROVED</strong>: the Lean kernel accepted the theorem, with Lean’s three standard
-        axioms only. <strong>DISPROVED</strong>: a counterexample, replayed in Lean. Anything else
-        is reported as unknown, unsupported or an error, with the reason.
-      </>
-    ),
-  },
-  {
-    title: "Keep an invariant, from deployment on",
-    body: (
-      <>
-        A specification can state what must always be true, such as balances that add up to the
-        total supply. RatSOL proves that the deployment establishes it and that every function keeps
-        it.
-      </>
-    ),
-  },
-  {
-    title: "Hand the result to an AI agent",
-    body: (
-      <>
-        With <code>--json</code>, the report gives an agent counterexamples it can act on: it fixes
-        the code and runs the command again. The report records the specification’s hash, so you
-        can check that the rules stayed the same.
-      </>
-    ),
-  },
-  {
-    title: "Keep the record",
-    body: (
-      <>
-        Every report records the compiler version and options, the axioms used, and the hashes of
-        the specification, the Yul and the bytecode, so anyone can check the same result again.
-      </>
-    ),
-  },
-] as const;
-
 const PHASES = [
   {
     title: "Verification core",
@@ -254,26 +188,12 @@ export default function Home() {
         </ul>
       </section>
 
-      {/* ---------- Plate II · 2 · What you can do with it ---------- */}
+      {/* ---------- Plate II ---------- */}
       <div className="wrap plate-wrap">
         <Plate data={plates.reader} />
       </div>
 
-      <section id="use" className="wrap" aria-labelledby="use-title">
-        <div className="sec-head reveal">
-          <h2 id="use-title">What you can do with RatSOL.</h2>
-        </div>
-        <ol className="stages">
-          {WORKFLOW.map((s, i) => (
-            <li key={i} className="stage reveal" style={stagger(i % 3)}>
-              <h3>{s.title}</h3>
-              <p>{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* ---------- 3 · What the beta covers ---------- */}
+      {/* ---------- 2 · What the beta covers ---------- */}
       <section id="beta" className="wrap" aria-labelledby="beta-title">
         <div className="sec-head reveal">
           <h2 id="beta-title">What the beta covers.</h2>
@@ -293,7 +213,7 @@ export default function Home() {
         </ul>
       </section>
 
-      {/* ---------- Plate III · 4 · How it compares ---------- */}
+      {/* ---------- Plate III · 3 · How it compares ---------- */}
       <div className="wrap plate-wrap">
         <Plate data={plates.procession} />
       </div>
@@ -329,25 +249,9 @@ export default function Home() {
             </tbody>
           </table>
         </div>
-        <div className="orn-row">
-          <div className="compare-note reveal">
-            <p>
-              With the other five, a clean result rests on the tool and the solvers it calls; none
-              documents a proof certificate that is checked independently. RatSOL backs every{" "}
-              <strong>PROVED</strong> with a proof the Lean kernel checks, about the Yul{" "}
-              <code>solc</code> actually produced. Halmos, Kontrol and the Certora Prover read the
-              bytecode itself; RatSOL still trusts <code>solc</code> for that last step.
-            </p>
-            <p className="muted">
-              RatSOL does not replace testing, fuzzing, audits or static analysis. It adds a proof where
-              one matters most, and the tools above stay useful beside it.
-            </p>
-          </div>
-          <Ornament src={ornaments.pillar} className="orn-pillar reveal" sizes="15rem" />
-        </div>
       </section>
 
-      {/* ---------- 5 · Roadmap ---------- */}
+      {/* ---------- 4 · Roadmap ---------- */}
       <section id="roadmap" className="wrap" aria-labelledby="roadmap-title">
         <div className="sec-head reveal">
           <h2 id="roadmap-title">The road to 1.0, and after.</h2>
@@ -367,10 +271,6 @@ export default function Home() {
           ))}
         </ol>
       </section>
-
-      <div className="wrap plate-wrap arcade-wrap">
-        <Ornament src={ornaments.arcade} className="orn-arcade reveal" sizes="(min-width: 76rem) 72rem, 94vw" />
-      </div>
 
       {/* ---------- Closing index ---------- */}
       <section className="wrap closing" aria-labelledby="closing-title">

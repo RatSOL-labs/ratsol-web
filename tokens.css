@@ -50,6 +50,9 @@
   --space-section: clamp(4.5rem, 2.6rem + 6vw, 7rem);
   --space-follow:  clamp(2.5rem, 1.6rem + 3.5vw, 4.5rem);
 
+  /* Height of the sticky support banner on one line; sticky and anchored content clears it. */
+  --support-h: 2rem;
+
   --page-gutter: clamp(1rem, 0.4rem + 3vw, 3rem);
   --measure: 64ch;
   --page-max: 76rem;

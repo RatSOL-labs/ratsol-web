@@ -26,9 +26,9 @@ npm run build
 | `app/explore`, `lib/explore.ts`, `components/ExploreIndex.tsx` | The Explore catalogue: its entries and use cases, and the search and filters |
 | `app/mcp`, `app/not-found.tsx` | The page announcing the local MCP server, which is not available yet, and the 404 |
 | `app/icon.png`, `app/apple-icon.png`, `app/opengraph-image.jpg` | Favicon and share card, picked up by Next.js file conventions |
-| `components/` | Masthead, plates, ornaments, colophon, links |
+| `components/` | Support banner, masthead, plates, ornaments, colophon, links |
 | `lib/images.ts` | Every image on the site, with its caption and alt text |
-| `lib/site.ts` | Site URL, the release the site describes, title, description, GitHub organisation |
+| `lib/site.ts` | Site URL, the release the site describes, title, description, GitHub organisation, and the address in the support banner |
 | `lib/playground.ts`, `lib/playground-sources.ts` | The playground's examples and their recorded verdicts (theorems in ratsol-lean), and the sources copied from ratsol-examples |
 | `components/Playground.tsx` | The playground's editor, tabs, changes view and verdict |
 | `lib/highlight.ts` | Syntax colours for Solidity and the specification language, in the playground and the documentation |

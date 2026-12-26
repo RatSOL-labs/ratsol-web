@@ -3,6 +3,9 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:30
 
 export const GITHUB_ORG = "https://github.com/RatSOL-labs";
 
+/** The address shown in the support banner. Placeholder: replace it with the full address before deploying. */
+export const SUPPORT_ADDRESS = "0x.....";
+
 /** The release the site describes, without its patch number. */
 export const RELEASE = "beta 0.1";
 

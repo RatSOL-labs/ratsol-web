@@ -16,7 +16,7 @@ html {
   background: var(--color-paper);
   color: var(--color-ink);
   scroll-behavior: smooth;
-  scroll-padding-top: var(--space-lg);
+  scroll-padding-top: calc(var(--support-h) + var(--space-lg));
   -webkit-text-size-adjust: 100%;
 }
 
@@ -103,6 +103,44 @@ code, pre, kbd { font-family: var(--font-mono); }
   transform: translateY(-200%);
 }
 .skip-link:focus-visible { transform: none; }
+
+/* Support banner, above the masthead. It stays in view; --support-h is the room it takes. */
+.support {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  min-height: var(--support-h);
+  padding: var(--space-3xs) var(--page-gutter);
+  background: var(--color-paper-3);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+/* On a narrow screen a full address wraps, to three lines at most: anchored content clears those too. */
+@media (max-width: 479px) {
+  html { scroll-padding-top: calc(4.5rem + var(--space-lg)); }
+}
+.support p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 var(--space-2xs);
+  margin: 0;
+}
+.support svg { flex: none; color: var(--color-accent); }
+.support code {
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .wrap {
   width: 100%;
@@ -281,7 +319,6 @@ code, pre, kbd { font-family: var(--font-mono); }
 .folio > :first-child { margin-top: var(--space-xl); }
 .folio > * + * { margin-top: var(--space-section); }
 .folio > .plate-wrap + * { margin-top: var(--space-follow); }
-.folio > .arcade-wrap { margin-top: var(--space-follow); }
 
 .lede-band {
   padding-top: var(--space-follow);
@@ -502,38 +539,12 @@ code, pre, kbd { font-family: var(--font-mono); }
   }
 }
 
-.compare-note { display: grid; gap: var(--space-sm); max-width: 46rem; }
-.compare-note p { font-size: var(--text-lg); line-height: 1.5; }
-
 /* ---------- Ornaments: cut-out engravings set on the paper ---------- */
 
 .ornament img {
   display: block;
   width: 100%;
   height: auto;
-}
-
-.orn-row {
-  margin-top: var(--space-xl);
-  display: grid;
-  gap: var(--space-lg);
-  align-items: end;
-}
-.orn-pillar { display: none; }
-@media (min-width: 900px) {
-  .orn-row { grid-template-columns: minmax(0, 52rem) minmax(0, 1fr); column-gap: var(--space-2xl); }
-  .orn-pillar {
-    display: block;
-    justify-self: center;
-    width: clamp(10rem, 15vw, 14rem);
-    /* stands on the same ground line as the text beside it */
-    margin-bottom: -4px;
-  }
-}
-
-.orn-arcade {
-  /* top and floor melt into the paper instead of ending on hard cut edges */
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 78%, transparent 100%);
 }
 
 .orn-fountain {
@@ -1226,9 +1237,9 @@ code, pre, kbd { font-family: var(--font-mono); }
   .docs-side {
     display: block;
     position: sticky;
-    top: var(--space-md);
+    top: calc(var(--support-h) + var(--space-md));
     align-self: start;
-    max-height: calc(100dvh - var(--space-lg));
+    max-height: calc(100dvh - var(--support-h) - var(--space-lg));
     overflow-y: auto;
     padding-right: var(--space-2xs);
     scrollbar-width: thin;
@@ -1293,10 +1304,10 @@ code, pre, kbd { font-family: var(--font-mono); }
   .doc-toc:not([hidden]) {
     display: block;
     position: sticky;
-    top: var(--space-md);
+    top: calc(var(--support-h) + var(--space-md));
     align-self: start;
     margin-top: var(--space-lg);
-    max-height: calc(100dvh - var(--space-lg));
+    max-height: calc(100dvh - var(--support-h) - var(--space-lg));
     overflow-y: auto;
   }
 }
