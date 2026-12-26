@@ -131,7 +131,7 @@ On a laptop:
 | Owner | about 20 seconds | about 4 GB |
 | Vault | about 50 seconds | about 4 GB |
 | Tally, with an invariant over a sum | about 2 minutes | about 4 GB |
-| ERC20, with nested mappings | about 6 minutes | about 5 GB |
+| ERC20, with nested mappings | about 6 minutes | about 6 GB |
 
 Nearly all of it is Lean's. Contracts are verified one after another, so the memory a project needs is that of its largest contract. Nothing is kept between runs: each run finds every proof again.
 
