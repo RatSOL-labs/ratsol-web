@@ -47,8 +47,8 @@ const BETA = [
     title: "Contracts that stand alone",
     body: (
       <>
-        Integers, addresses, booleans, fixed-size bytes and mappings keyed by address, with checked
-        arithmetic, constructors and invariants. One contract at a time, compiled with{" "}
+        Integers, addresses, booleans, fixed-size bytes and mappings from <code>address</code> to{" "}
+        <code>uint256</code>, with checked arithmetic, constructors and invariants. One contract at a time, compiled with{" "}
         <code>solc</code> 0.8.39 through via-IR.
       </>
     ),
@@ -87,7 +87,7 @@ const WORKFLOW = [
       <>
         The contract, plus its specification in a separate file: when each function reverts, and
         what holds after it returns. <code>ratsol spec new</code> writes the skeleton, and an AI agent
-        may draft the rest; a person has to approve it. The contract itself is not touched.
+        may draft the rest; a person should read and approve it. The contract itself is not touched.
       </>
     ),
   },
@@ -111,7 +111,7 @@ const WORKFLOW = [
       <>
         <strong>PROVED</strong>: the Lean kernel accepted the theorem, with Lean’s three standard
         axioms only. <strong>DISPROVED</strong>: a counterexample, replayed in Lean. Anything else
-        is reported as unknown or unsupported, with the reason.
+        is reported as unknown, unsupported or an error, with the reason.
       </>
     ),
   },
@@ -150,7 +150,7 @@ const PHASES = [
   {
     title: "Verification core",
     status: "Done, in the beta",
-    body: "Self-contained contracts, proved in Lean from one command, with counterexamples for the ones that fall short.",
+    body: "Self-contained contracts, proved in Lean from one command, with a counterexample when one is found for a contract that falls short.",
   },
   {
     title: "Real projects and AI agents",
@@ -170,7 +170,12 @@ const PHASES = [
   {
     title: "Bytecode validation",
     status: "Planned, after 1.0",
-    body: "A proof for each compilation that the bytecode behaves as the verified Yul, so solc no longer has to be trusted.",
+    body: (
+      <>
+        A proof for each compilation that the bytecode behaves as the verified Yul. For a contract
+        that passes, <code>solc</code> no longer has to be trusted.
+      </>
+    ),
   },
 ] as const;
 
@@ -206,7 +211,7 @@ export default function Home() {
               AI agents write smart contracts in minutes and run thousands of test scenarios. None of
               that proves the contract follows your business rules. RatSOL does: once the rules are
               written as a specification and approved, the Lean kernel checks a proof that the code
-              obeys them, for every caller, every input, every state.
+              obeys them, for every caller, every input and every state the contract can reach.
             </p>
             <p className="muted">
               Tests show the code worked on the cases someone tried. A mathematical proof shows it
