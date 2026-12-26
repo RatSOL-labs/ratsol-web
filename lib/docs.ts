@@ -40,7 +40,7 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "getting-started/first-specification",
         title: "Your first specification",
-        description: "Write a specification for a small contract, watch it fail, and fix the contract.",
+        description: "Write a specification for a small contract, watch it fail, and fix it.",
       },
     ],
   },
@@ -90,7 +90,7 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "specifications/expressions",
         title: "Expressions",
-        description: "Values, operators, old, result and forall.",
+        description: "Values, operators, old, result, forall and sum.",
       },
       {
         slug: "specifications/invariants-and-ghosts",
@@ -100,7 +100,7 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "specifications/constructors",
         title: "Constructors",
-        description: "Specifying deployment, and why invariants start there.",
+        description: "What a specification says about the deployment of a contract.",
       },
       {
         slug: "specifications/external-calls",
@@ -122,7 +122,7 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "solidity/supported-subset",
         title: "Supported subset",
-        description: "The Solidity that RatSOL verifies today, and what it rejects.",
+        description: "The Solidity that the beta verifies, and what it rejects.",
       },
       {
         slug: "solidity/compiler-settings",
@@ -142,12 +142,12 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "guides/counterexamples",
         title: "Reading counterexamples",
-        description: "Understand a DISPROVED result, replay it, and turn it into a Foundry test.",
+        description: "Understand a DISPROVED result, and turn it into a Foundry test.",
       },
       {
         slug: "guides/unknown-results",
         title: "When a proof is not found",
-        description: "Read the open goals of an UNKNOWN result and close them with Lean proofs.",
+        description: "Read the open goals of an UNKNOWN result, and what to do about them.",
       },
       {
         slug: "guides/ai-agents",
@@ -192,7 +192,7 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "reference/configuration",
         title: "Configuration",
-        description: "ratsol.toml, ratsol.lock and the environment variables RatSOL reads.",
+        description: "ratsol.toml, foundry.toml and the environment variables RatSOL reads.",
       },
       {
         slug: "reference/json-output",
@@ -218,7 +218,7 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "examples",
         title: "The examples",
-        description: "Five contracts, their specifications, and the bugs each specification catches.",
+        description: "Eight contracts, their specifications, and the bugs each specification catches.",
       },
       {
         slug: "examples/owner",
@@ -228,7 +228,7 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "examples/vault",
         title: "Vault",
-        description: "Deposits and withdrawals keep every balance right.",
+        description: "Deposits and withdrawals keep every balance right, and the ledger adds up.",
       },
       {
         slug: "examples/tally",
