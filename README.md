@@ -1,6 +1,6 @@
 # ratsol-web
 
-The website of RatSOL: a landing page, the documentation, the Explore catalogue and a page on the MCP server, with Playground to follow.
+The website of RatSOL: a landing page, the documentation, and the Explore catalogue, with Playground and the MCP server to follow.
 
 ## Running
 
@@ -24,11 +24,11 @@ npm run build
 | `components/docs/` | The documentation's sidebar, page frame, "On this page" list, headings, code blocks with a copy button, and notes |
 | `mdx-components.tsx` | How MDX elements render: headings with anchors, links, highlighted code, scrolling tables, and `<Note>` |
 | `app/explore`, `lib/explore.ts`, `components/ExploreIndex.tsx` | The Explore catalogue: its entries and use cases, and the search and filters |
-| `app/mcp`, `app/not-found.tsx` | The page on the local MCP server, `ratsol mcp`, and the 404 |
+| `app/mcp`, `app/not-found.tsx` | The page announcing the local MCP server, which is not available yet, and the 404 |
 | `app/icon.png`, `app/apple-icon.png`, `app/opengraph-image.jpg` | Favicon and share card, picked up by Next.js file conventions |
 | `components/` | Masthead, plates, ornaments, colophon, links |
 | `lib/images.ts` | Every image on the site, with its caption and alt text |
-| `lib/site.ts` | Site URL, title, description, GitHub organisation |
+| `lib/site.ts` | Site URL, the release the site describes, title, description, GitHub organisation |
 | `lib/playground.ts`, `lib/playground-sources.ts` | The playground's examples and their recorded verdicts (theorems in ratsol-lean), and the sources copied from ratsol-examples |
 | `components/Playground.tsx` | The playground's editor, tabs, changes view and verdict |
 | `lib/highlight.ts` | Syntax colours for Solidity and the specification language, in the playground and the documentation |

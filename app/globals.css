@@ -308,6 +308,11 @@ code, pre, kbd { font-family: var(--font-mono); }
 }
 .hero-copy p { font-size: var(--text-lg); line-height: 1.5; }
 @media (min-width: 900px) { .hero-copy { padding-top: var(--space-xs); } }
+.hero-copy .beta-note {
+  font-size: var(--text-base);
+  padding-block: var(--space-xs);
+  border-block: var(--rule-hair) solid var(--color-rule);
+}
 
 .links {
   display: flex;
@@ -417,6 +422,12 @@ code, pre, kbd { font-family: var(--font-mono); }
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2xs) var(--space-sm);
+}
+.stage-status {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
 }
 .stage p { color: var(--color-ink); max-width: var(--measure); }
 @media (min-width: 900px) {

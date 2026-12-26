@@ -3,7 +3,7 @@ import { ExternalLink } from "@/components/ExternalLink";
 import { Ornament } from "@/components/Ornament";
 import { Plate } from "@/components/Plate";
 import { ornaments, plates } from "@/lib/images";
-import { GITHUB_ORG } from "@/lib/site";
+import { GITHUB_ORG, RELEASE } from "@/lib/site";
 import { stagger } from "@/lib/stagger";
 
 const FACETS = [
@@ -13,8 +13,8 @@ const FACETS = [
     body: (
       <>
         Each function’s specification, when it reverts and what holds after it returns, becomes a
-        Lean theorem, proved for any caller, any input and any storage. A contract that falls short
-        gets a counterexample instead.
+        Lean theorem, proved for any caller, any input and any storage its invariants allow. If the
+        proof fails, RatSOL looks for a counterexample.
       </>
     ),
   },
@@ -24,8 +24,8 @@ const FACETS = [
     body: (
       <>
         One pinned <code>solc</code> compilation gives the Yul and the bytecode. RatSOL proves that
-        the Yul meets the specification under a formal semantics of Yul, then proves the bytecode
-        equivalent to that Yul. The Lean kernel checks every proof.
+        the Yul meets the specification under a formal semantics of Yul, and the Lean kernel checks
+        every proof. The step from that Yul to the bytecode is still trusted to <code>solc</code>.
       </>
     ),
   },
@@ -41,14 +41,53 @@ const FACETS = [
   },
 ] as const;
 
+const BETA = [
+  {
+    label: "What it covers",
+    title: "Contracts that stand alone",
+    body: (
+      <>
+        Integers, addresses, booleans, fixed-size bytes and mappings from <code>address</code> to{" "}
+        <code>uint256</code>, with checked arithmetic, constructors and invariants. One contract at a time, compiled with{" "}
+        <code>solc</code> 0.8.39 through via-IR.
+      </>
+    ),
+  },
+  {
+    label: "What it does not cover yet",
+    title: "Calls, structs, arrays, loops",
+    body: (
+      <>
+        Nor strings, ether balances, block data or proxies. A contract that needs one of them is
+        never reported as <strong>PROVED</strong> on a guess: the result is unsupported or unknown,
+        with the reason.
+      </>
+    ),
+  },
+  {
+    label: "What you still trust",
+    title: "The specification, the model, and solc",
+    body: (
+      <>
+        A proof is only as good as the specification a person reviewed. It covers the Yul, not the
+        step from there to bytecode, and says nothing about gas.{" "}
+        <ExternalLink href={`${GITHUB_ORG}/ratsol-lean/blob/main/docs/TRUSTED-BASE.md`}>
+          Read the full list
+        </ExternalLink>
+        .
+      </>
+    ),
+  },
+] as const;
+
 const WORKFLOW = [
   {
     title: "Write the contract, and approve what it must do",
     body: (
       <>
         The contract, plus its specification in a separate file: when each function reverts, and
-        what holds after it returns. An AI agent may draft it; only a person
-        can approve it. The contract itself is not touched.
+        what holds after it returns. <code>ratsol spec new</code> writes the skeleton, and an AI agent
+        may draft the rest; a person should read and approve it. The contract itself is not touched.
       </>
     ),
   },
@@ -61,8 +100,8 @@ const WORKFLOW = [
     body: (
       <>
         One pinned <code>solc</code> compilation (via-IR) yields the Yul, the bytecode, the storage
-        layout and the selectors. RatSOL proves the specification against the Yul, and proves the
-        bytecode equivalent to that Yul.
+        layout and the selectors. RatSOL proves that the Yul meets the specification, or looks for a
+        call that breaks it.
       </>
     ),
   },
@@ -72,26 +111,27 @@ const WORKFLOW = [
       <>
         <strong>PROVED</strong>: the Lean kernel accepted the theorem, with Lean’s three standard
         axioms only. <strong>DISPROVED</strong>: a counterexample, replayed in Lean. Anything else
-        is reported as unknown or unsupported, with the reason.
+        is reported as unknown, unsupported or an error, with the reason.
       </>
     ),
   },
   {
-    title: "Bring any project",
+    title: "Keep an invariant, from deployment on",
     body: (
       <>
-        RatSOL needs only your Solidity files and their specification, so it works with your
-        Solidity project. Proofs are reused between runs, so only what changed is checked again.
+        A specification can state what must always be true, such as balances that add up to the
+        total supply. RatSOL proves that the deployment establishes it and that every function keeps
+        it.
       </>
     ),
   },
   {
-    title: "Let an AI agent close the loop",
+    title: "Hand the result to an AI agent",
     body: (
       <>
-        The JSON report gives an agent counterexamples it can act on. It fixes the code, proposes
-        invariants and writes Lean proofs until the contract is <strong>PROVED</strong>. It can never
-        change a specification a person approved.
+        With <code>--json</code>, the report gives an agent counterexamples it can act on: it fixes
+        the code and runs the command again. The report records the specification’s hash, so you
+        can check that the rules stayed the same.
       </>
     ),
   },
@@ -106,9 +146,42 @@ const WORKFLOW = [
   },
 ] as const;
 
+const PHASES = [
+  {
+    title: "Verification core",
+    status: "Done, in the beta",
+    body: "Self-contained contracts, proved in Lean from one command, with a counterexample when one is found for a contract that falls short.",
+  },
+  {
+    title: "Real projects and AI agents",
+    status: "In progress",
+    body: "Whole projects in one run, specifications that only a person can approve, an MCP server for agents, and much more of Solidity.",
+  },
+  {
+    title: "External calls",
+    status: "Planned",
+    body: "Contracts that call tokens, oracles and each other, reentrancy included, with every assumption stated.",
+  },
+  {
+    title: "Production DeFi",
+    status: "Planned, then stable release 1.0",
+    body: "Lending, exchanges, staking and upgradeable contracts, with verdicts that developers and auditors can rely on.",
+  },
+  {
+    title: "Bytecode validation",
+    status: "Planned, after 1.0",
+    body: (
+      <>
+        A proof for each compilation that the bytecode behaves as the verified Yul. For a contract
+        that passes, <code>solc</code> no longer has to be trusted.
+      </>
+    ),
+  },
+] as const;
+
 /* Taken from each tool's own documentation and repository, December 2026. */
 const COMPARE = [
-  ["RatSOL", "The Yul solc produces, and the bytecode, by a proof of equivalence", "A separate specification file, in Solidity terms", "A proof checked by the Lean kernel, with three standard axioms"],
+  ["RatSOL", "The Yul solc produces; the step from there to bytecode is trusted", "A separate specification file, in Solidity terms", "A proof checked by the Lean kernel, with three standard axioms"],
   ["Slither", "Solidity and Vyper source, through its own IR, SlithIR", "About a hundred built-in detectors; custom ones in Python", "Pattern-based findings, with no claim of soundness"],
   ["solc SMTChecker", "Solidity source, inside the compiler", "Assertions in the source, plus built-in targets such as overflow and division by zero", "Answers from Horn (CHC) solvers such as z3 and Eldarica"],
   ["Halmos", "EVM bytecode", "Foundry-style tests in Solidity", "An SMT solver, yices by default; loops are unrolled to a bound"],
@@ -138,11 +211,16 @@ export default function Home() {
               AI agents write smart contracts in minutes and run thousands of test scenarios. None of
               that proves the contract follows your business rules. RatSOL does: once the rules are
               written as a specification and approved, the Lean kernel checks a proof that the code
-              obeys them, for every caller, every input, every state.
+              obeys them, for every caller, every input and every state the contract can reach.
             </p>
             <p className="muted">
               Tests show the code worked on the cases someone tried. A mathematical proof shows it
               works on all of them. Whether a person or an AI wrote the code, it meets the same proof.
+            </p>
+            <p className="beta-note">
+              <strong>Public {RELEASE}.</strong> It proves self-contained contracts in a small subset
+              of Solidity, and does not replace an audit.{" "}
+              <Link href="#beta">What the beta covers</Link>
             </p>
             <div className="links">
               <ExternalLink href={GITHUB_ORG} className="tlink tlink--primary">
@@ -195,7 +273,27 @@ export default function Home() {
         </ol>
       </section>
 
-      {/* ---------- Plate III · 3 · How it compares ---------- */}
+      {/* ---------- 3 · What the beta covers ---------- */}
+      <section id="beta" className="wrap" aria-labelledby="beta-title">
+        <div className="sec-head reveal">
+          <h2 id="beta-title">What the beta covers.</h2>
+          <p>
+            RatSOL is in public beta. The commands, the specification language and the JSON format
+            may still change before the stable release, 1.0.
+          </p>
+        </div>
+        <ul className="facets">
+          {BETA.map((b, i) => (
+            <li key={b.label} className="facet reveal" style={stagger(i)}>
+              <span className="facet-label">{b.label}</span>
+              <h3>{b.title}</h3>
+              <p>{b.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ---------- Plate III · 4 · How it compares ---------- */}
       <div className="wrap plate-wrap">
         <Plate data={plates.procession} />
       </div>
@@ -236,8 +334,9 @@ export default function Home() {
             <p>
               With the other five, a clean result rests on the tool and the solvers it calls; none
               documents a proof certificate that is checked independently. RatSOL backs every{" "}
-              <strong>PROVED</strong> with a proof the Lean kernel checks, about the Yul and the
-              bytecode <code>solc</code> actually produced, whether a solver or an AI found it.
+              <strong>PROVED</strong> with a proof the Lean kernel checks, about the Yul{" "}
+              <code>solc</code> actually produced. Halmos, Kontrol and the Certora Prover read the
+              bytecode itself; RatSOL still trusts <code>solc</code> for that last step.
             </p>
             <p className="muted">
               RatSOL does not replace testing, fuzzing, audits or static analysis. It adds a proof where
@@ -246,6 +345,27 @@ export default function Home() {
           </div>
           <Ornament src={ornaments.pillar} className="orn-pillar reveal" sizes="15rem" />
         </div>
+      </section>
+
+      {/* ---------- 5 · Roadmap ---------- */}
+      <section id="roadmap" className="wrap" aria-labelledby="roadmap-title">
+        <div className="sec-head reveal">
+          <h2 id="roadmap-title">The road to 1.0, and after.</h2>
+          <p>
+            Five phases, in order and without dates. Releases stay in beta, as 0.x, until the fourth
+            is done. <Link href="/docs/project/roadmap">Read the full roadmap</Link>
+          </p>
+        </div>
+        <ol className="stages">
+          {PHASES.map((p, i) => (
+            <li key={p.title} className="stage reveal" style={stagger(i % 3)}>
+              <h3>
+                {p.title} <span className="stage-status">{p.status}</span>
+              </h3>
+              <p>{p.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <div className="wrap plate-wrap arcade-wrap">

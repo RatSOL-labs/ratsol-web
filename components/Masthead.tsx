@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ornaments } from "@/lib/images";
-import { GITHUB_ORG } from "@/lib/site";
+import { GITHUB_ORG, RELEASE } from "@/lib/site";
 import { ExternalLink } from "./ExternalLink";
 import { NavLink } from "./NavLink";
 import { Ornament } from "./Ornament";
@@ -8,7 +8,7 @@ import { Ornament } from "./Ornament";
 const NAV = [
   { href: "/docs", label: "Docs", soon: false },
   { href: "/playground", label: "Playground", soon: true },
-  { href: "/mcp", label: "MCP", soon: false },
+  { href: "/mcp", label: "MCP", soon: true },
   { href: "/explore", label: "Explore", soon: false },
 ] as const;
 
@@ -23,7 +23,7 @@ export function Masthead() {
       <Ornament src={ornaments.pillar} className="mast-pillar mast-pillar--left" sizes="7rem" />
       <div className="mast-body">
         <p className="mast-line">
-          <span>Vol. I</span>
+          <span>Vol. I, {RELEASE}</span>
           <span>A folio of machine-checked proofs for Solidity</span>
           <span>Apache-2.0</span>
         </p>
