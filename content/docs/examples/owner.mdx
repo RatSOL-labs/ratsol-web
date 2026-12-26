@@ -76,15 +76,10 @@ Owner (src/Owner.sol) against spec/Owner.spec: PROVED
 Functions
   proved    setOwner(address)
   proved    owner()
-
-Specification  approval not required (sha256 …)
-Theorem   RatsolVerify.contractVerified
-Axioms    propext, Classical.choice, Quot.sound
-Bytecode  validated: creation and runtime bytecode are equivalent to the verified Yul
 …
 ```
 
-The proof runs the whole runtime code that `solc` produced: the selector `switch`, the `callvalue` check, ABI decoding with its check that the argument is a clean address, the access check, the storage write and the `return`. It takes about 9 seconds and up to 2.3 GB of memory.
+The proof runs the whole runtime code that `solc` produced: the selector `switch`, the `callvalue` check, ABI decoding with its check that the argument is a clean address, the access check, the storage write and the `return`. It takes about 20 seconds and up to 4 GB of memory.
 
 ## The mutant: no access check
 
@@ -105,35 +100,35 @@ The mutant's:
     }
 ```
 
-Anyone can now take the contract over. The first clause of `setOwner` says a call from anyone but the owner must revert, and in the mutant it does not:
+Anyone can now take the contract over. The first clause of `setOwner` says a call from anyone but the owner must revert, and in the mutant it does not. A specification is checked only against the contract it is named after, so make a renamed copy first:
 
 ```bash
-ratsol verify src/mutants/OwnerBuggy.sol --spec spec/Owner.spec
+sed 's/^spec Owner /spec OwnerBuggy /' spec/Owner.spec > OwnerBuggy.spec
+ratsol verify src/mutants/OwnerBuggy.sol --spec OwnerBuggy.spec
 ```
 
 ```text
-warning: spec/Owner.spec is named Owner, not OwnerBuggy; checking it against OwnerBuggy's interface
+OwnerBuggy (src/mutants/OwnerBuggy.sol) against OwnerBuggy.spec: DISPROVED
 
-OwnerBuggy (src/mutants/OwnerBuggy.sol) against spec/Owner.spec: DISPROVED
+a call breaks the specification of 1 of 2 functions: setOwner(address): reverts_if holds, but the call did not revert
 
 Functions
-  disproved setOwner(address)
+  open      setOwner(address)
+            counterexample: reverts_if holds, but the call did not revert
+              caller       0x0000000000000000000000000000000000000000
+              value        0
+              newOwner     0x0000000000000000000000000000000000000000 (address)
+              storage      slot 0: 1
+                           every other slot: 0
+            …
   proved    owner()
-
-Counterexample for setOwner(address), replayed on the Lean interpreter
-  violates   spec/Owner.spec:10  reverts_if msg.value != 0 || msg.sender != owner;
-  caller     0x0000000000000000000000000000000000001000
-  value      0
-  arguments  newOwner = 0x0000000000000000000000000000000000001000
-  storage    owner = 0x…0001
-  outcome    returned normally
-  after      owner = 0x…1000
+…
 ```
 
-The getter is unchanged, so it is still proved. The counterexample was replayed on the Lean interpreter before it was reported, so it is a real run of the mutant's code. [Reading counterexamples](/docs/guides/counterexamples) shows how to replay it yourself and turn it into a Foundry test.
+Slot 0 holds the owner, address `0x…01`, and the caller is address zero. The getter is unchanged, so it is still proved. The call was replayed on the Lean semantics before it was reported, so it is a real run of the mutant's code. [Reading counterexamples](/docs/guides/counterexamples) shows how to turn one into a Foundry test.
 
 ## What the result assumes
 
-Owner has no mapping, so its proof needs no assumption about keccak256. The rest is what every result relies on: the pinned compiler settings, the semantics, and the other items the report lists under "This result relies on, without proof". See [Trusted computing base](/docs/concepts/trusted-computing-base).
+Owner has no mapping, so its theorem needs no assumption about keccak256. The rest is what every result relies on: the pinned compiler settings, the semantics, and the other items the report lists under "This result relies on, without proof". See [Trusted computing base](/docs/concepts/trusted-computing-base).
 
-The specification covers well-encoded calls to `setOwner` and `owner()`. For this example, ratsol-lean also proves that calldata shorter than four bytes, an unknown selector, or an argument with a bit set above bit 159 makes the call revert. The constructor, which sets the owner to the deployer, is not specified here. See [Constructors](/docs/specifications/constructors) for how to specify it.
+The specification covers well-encoded calls to `setOwner` and `owner()`. For this example, ratsol-lean also proves that calldata shorter than four bytes, an unknown selector, or an argument with a bit set above bit 159 makes the call revert. The specification has no invariant, so it says nothing about the constructor, which makes the deployer the owner. See [Constructors](/docs/specifications/constructors).
