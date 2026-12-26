@@ -1,21 +1,4 @@
-Every proof is about a model, under some assumptions. RatSOL names them: each `PROVED` report lists the ones its theorem uses, and the JSON result carries them in `assumptions`. This page shows each one with the code where it matters, then what a specification cannot say.
-
-| Assumption | `id` in JSON | Listed when |
-|---|---|---|
-| [keccak256](#keccak256): different mapping keys get different slots | `keccak256-injective` | The contract has a mapping |
-| [Gas](#gas): the call does not run out of gas | `no-out-of-gas` | Always |
-| [Cancun](#cancun): the EVM follows the Cancun rules | `cancun` | Always |
-| [External callees](#external-callees) declared with `uses` meet their specification | `uses:<name>` | The callee's specification is not verified in the same run |
-
-The report prints them at the end, after the trusted components:
-
-```text
-This result relies on, without proof:
-  …
-  - keccak256 gives different mapping keys different storage slots
-  - the call does not run out of gas: nothing is claimed about calls that do
-  - the EVM follows the Cancun rules: nothing is claimed about later forks
-```
+Every proof is about a model, under some assumptions. This page shows each one with the code where it matters, then what the theorem does not cover and what a specification cannot say.
 
 ## keccak256
 
@@ -23,35 +6,20 @@ Solidity stores `m[k]` at a slot computed with keccak256 from `k` and the mappin
 
 Here is where that matters. Vault's specification says a withdrawal touches only the caller's balance:
 
-```solidity
-mapping(address => uint256) public balances;
-
-function withdraw(uint256 amount) external {
-    require(balances[msg.sender] >= amount);
-    unchecked {
-        balances[msg.sender] -= amount;
-    }
-}
-```
-
 ```spec
-function withdraw(uint256 amount) {
-  reverts_if msg.value != 0;
-  reverts_if balances[msg.sender] < amount;
-  ensures balances[msg.sender] == old(balances[msg.sender]) - amount;
-  ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
-}
+ensures balances[msg.sender] == old(balances[msg.sender]) - amount;
+ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
 ```
 
-To prove the last clause, the proof needs the slot of `balances[a]` to differ from the slot of `balances[msg.sender]` whenever `a != msg.sender`: `keccak256(abi.encode(a, uint256(0)))` against `keccak256(abi.encode(msg.sender, uint256(0)))`. Nothing in the model gives it that. So the theorem takes it as an explicit hypothesis: for the contract's mappings, different (mapping, key) pairs land on different slots, and none lands on a slot an ordinary state variable uses. No axiom is added, so the axiom policy is unchanged.
+To prove the second clause, the proof needs the slot of `balances[a]` to differ from the slot of `balances[msg.sender]` whenever `a != msg.sender`. Nothing in the model gives it that. So the theorem takes it as an explicit hypothesis: for the contract's mappings, different (mapping, address) pairs land on different slots, and none lands on a slot an ordinary state variable uses. It is not an axiom. It shows in the theorem's statement.
 
-The hypothesis is deliberately narrow. Stated for every possible input it would be false, since keccak256 maps unboundedly many inputs to 2^256 values, and a theorem assuming something false would hold for no reason. RatSOL proves that the narrow form is satisfiable, so it cannot be used to prove anything at all. A collision would mean breaking keccak256, which the whole of Ethereum also assumes cannot be done.
+The hypothesis is deliberately narrow. Stated for every possible input it would be false, since keccak256 maps unboundedly many inputs to 2^256 values, and a theorem that assumes something false says nothing. For an entry `m[a][b]` of a mapping inside a mapping, it is narrower still: it is about the entries the specification names. A counterexample to it would be a collision of keccak256, or a hash that is a very small number.
 
-The assumption is listed only for contracts whose storage has a mapping. Owner has none, so its report leaves it out.
+Owner has no mapping, so its theorem does not need the hypothesis. The report's list is the same for every contract, and names it all the same.
 
 ## Gas
 
-The Yul semantics does not model gas, and the theorem does not mention it. `PROVED` is a claim about every transaction that does not run out of gas.
+The semantics does not model gas, and the theorem does not mention it. `PROVED` is a claim about every transaction that does not run out of gas.
 
 Owner's specification says the owner, calling `setOwner` with no value, cannot be refused:
 
@@ -61,61 +29,48 @@ reverts_if msg.value != 0 || msg.sender != owner;
 
 That is proved. On chain, the same call sent with a gas limit too low for its `SSTORE` still fails. That is not a counterexample: it is outside what the theorem covers. RatSOL also says nothing about how much gas any call uses.
 
-[Bytecode validation](/docs/guides/bytecode-validation) is stated the same way: the bytecode behaves as the Yul in every transaction in which it does not run out of gas.
-
 ## Cancun
 
-The semantics models the EVM as of the Cancun upgrade: its opcodes and its rules. RatSOL therefore compiles with `evmVersion` set to `cancun` and rejects any other setting:
+The semantics models the EVM as of the Cancun upgrade: its opcodes and its rules. RatSOL therefore compiles with `evmVersion` set to `cancun` and rejects any other setting. It claims nothing about behaviour a later fork changed. See [Compiler settings](/docs/solidity/compiler-settings#evm-version-cancun).
 
-```toml
-[profile.default]
-evm_version = "cancun"   # anything else gives ERROR
-```
+## One contract, alone
 
-Code compiled for Cancun runs the same on later forks in most respects, but RatSOL claims nothing about behaviour a later fork changed. See [Compiler settings](/docs/solidity/compiler-settings#evm-version-cancun).
+The model holds one account and no surrounding world. A contract that reads the block, the transaction or a balance, or that calls another contract, is `UNSUPPORTED`, so no result depends on a guess about them. See [Supported subset](/docs/solidity/supported-subset).
 
 ## Calldata
 
-Each function's statement covers calls with that function's selector and well-encoded arguments of the declared types, from any caller, with any `msg.value`, on any storage. That is what a specification describes.
+Each function's statement covers calls whose calldata is that function's selector and its arguments, encoded as the ABI says, from any caller, with any `msg.value`, on any storage. That is what a specification describes.
 
-Other calldata is covered too, by separate theorems RatSOL proves for every contract:
+Other calldata is not covered by the theorem:
 
-| Calldata | Outcome the proof shows |
+| Calldata | What `solc`'s code does |
 |---|---|
-| An unknown selector, or one to three bytes | Reverts and changes nothing, unless the contract has a `fallback`, which then runs |
-| Empty | Runs `receive` if there is one, else `fallback`, else reverts |
-| A known selector, too short for the arguments | Reverts, through `solc`'s own decoding |
-| Badly encoded arguments: an `address` with dirty upper bits, a `bool` that is neither 0 nor 1 | Reverts, through `solc`'s own decoding |
+| Shorter than four bytes, or an unknown selector | Reverts, since a supported contract has no `receive` or `fallback` |
+| A known selector, too short for the arguments | Reverts |
+| Badly encoded arguments, such as an `address` with upper bits set | Reverts |
+| Extra bytes after the arguments | Ignored |
 
-For example, `setOwner(address)` called with `0x13af4035` followed by a 32-byte word whose upper 12 bytes are not zero reverts, and the proof says so.
+That behaviour is `solc`'s, and it is trusted. For the first five examples, separate theorems in ratsol-lean prove that an unknown selector and short calldata revert. A contract whose own source reads the calldata, with `msg.data` or in inline assembly, is `UNSUPPORTED`.
 
-## External callees
+## The deployment
 
-A contract that calls other contracts depends on what they do. RatSOL treats a callee in one of two ways.
-
-**A callee declared with `uses`.** The specification states that the address in a state variable is a contract meeting a named specification:
-
-```spec
-uses token: Token;
-```
-
-RatSOL assumes it. If a contract verified against `Token`'s specification in the same run is `PROVED`, the assumption is discharged and the report says `token: Token  discharged by Token (src/Token.sol), PROVED in this run`. Otherwise it is listed among the assumptions, with the `id` `uses:token`.
-
-**Any other callee.** It is arbitrary. It may revert, return any data, keep the ether it receives, and call back into any external function of your contract, with any arguments, any number of times. Your specification must hold whatever it does. The one allowance is in `reverts_if`: a function may also revert when one of its external calls fails (see [What reverts_if means here](/docs/specifications/external-calls#what-reverts-if-means-here)).
-
-See [External calls](/docs/specifications/external-calls).
+Without an invariant, a specification says nothing about the constructor: the theorem starts from any storage. With one, a second theorem says that every deployment leaves a storage in which the invariant holds. See [Constructors](/docs/specifications/constructors).
 
 ## What a specification cannot say
 
-Some properties cannot be stated in the specification language yet. A `PROVED` result is silent about them.
+A `PROVED` result is silent about these:
 
-| Property | Example | Status |
-|---|---|---|
-| Events | `emit Transfer(from, to, amount);` | The code may emit them, and bytecode validation shows the bytecode emits the same logs as the Yul. A specification cannot say which events a call emits |
-| Revert data | `require(balance >= amount, "insufficient balance");` | A specification says exactly when the call reverts, not with which message |
-| Gas | | See [Gas](#gas) |
-| Properties across transactions | "a withdrawal is only possible a day after the deposit" | Only through [invariants and ghost variables](/docs/specifications/invariants-and-ghosts). A specification describes single calls, plus properties that hold in every reachable state |
+| Property | Example |
+|---|---|
+| Events | `emit Transfer(from, to, amount);` A contract may emit events, but a contract that emits a wrong one, or none, meets the same specification |
+| Revert data | `require(balance >= amount, "insufficient balance");` A specification says when the call reverts, not with which message |
+| Several return values, or a returned `string`, `bytes` or array | The function can be specified, but not what it returns |
+| Some mappings | Only `mapping(address => uint256)` and `mapping(address => mapping(address => uint256))` can be read. A contract may have others, and a specification cannot say that they do not change |
+| Slots no state variable names | Inline assembly can write any slot. The proof says nothing about a slot the specification cannot name |
+| Properties across transactions | "A withdrawal is only possible after a deposit." Only through [invariants and ghost variables](/docs/specifications/invariants-and-ghosts) |
+
+The type in `returns (T)` is not compared with the contract's. A wrong type changes what the specification says about the returned value, so copy it from the contract.
 
 ## The specification itself
 
-One assumption no tool can remove: that the specification says what you meant. RatSOL proves the code meets the specification. It cannot tell you the specification is the right one. That is why specifications are short, written in Solidity terms, and [approved by a person](/docs/specifications/approval) before anything is proved against them.
+One assumption no tool can remove: that the specification says what you meant. RatSOL proves the code meets the specification. It cannot tell you the specification is the right one. That is why specifications are short and written in Solidity terms: a person has to read them.
