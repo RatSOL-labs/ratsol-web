@@ -8,15 +8,17 @@ export type DocPage = {
   title: string;
   /** One sentence under the title, also used as the page's meta description. */
   description: string;
+  /**
+   * The feature this page describes, while no release has it. Such a page is not in the sidebar, has
+   * no route and answers 404. Remove the marker in the release that brings the feature.
+   */
+  waitsFor?: string;
 };
 
 export type DocSection = { title: string; pages: DocPage[] };
 
-/**
- * The table of contents, in reading order. The sidebar, the previous and next links and the
- * prerendered routes all come from this list, so a page exists only once it is listed here.
- */
-export const DOCS: DocSection[] = [
+/** Every page that has been written, in reading order, including those that wait for a release. */
+const ALL_DOCS: DocSection[] = [
   {
     title: "Getting started",
     pages: [
@@ -104,11 +106,13 @@ export const DOCS: DocSection[] = [
         slug: "specifications/external-calls",
         title: "External calls",
         description: "Specifying contracts that call other contracts, reentrancy included.",
+        waitsFor: "External calls",
       },
       {
         slug: "specifications/approval",
         title: "Approving a specification",
         description: "How a person approves a specification, and why no agent can change it.",
+        waitsFor: "Specification approval",
       },
     ],
   },
@@ -149,26 +153,31 @@ export const DOCS: DocSection[] = [
         slug: "guides/ai-agents",
         title: "Working with AI agents",
         description: "Let an agent write the code and the proofs while you own the specification.",
+        waitsFor: "Agent workflow",
       },
       {
         slug: "guides/mcp",
         title: "MCP server",
         description: "Connect an agent to RatSOL over the Model Context Protocol, on your own machine.",
+        waitsFor: "Local MCP server",
       },
       {
         slug: "guides/incremental-verification",
         title: "Incremental verification",
         description: "Reuse proofs across runs, and know when they are rebuilt.",
+        waitsFor: "Incremental verification",
       },
       {
         slug: "guides/continuous-integration",
         title: "Continuous integration",
         description: "Run RatSOL on every pull request.",
+        waitsFor: "Continuous integration",
       },
       {
         slug: "guides/bytecode-validation",
         title: "Bytecode validation",
         description: "Carry a proof from the Yul that solc produces to the bytecode it deploys.",
+        waitsFor: "Bytecode validation",
       },
     ],
   },
@@ -194,6 +203,7 @@ export const DOCS: DocSection[] = [
         slug: "reference/mcp-tools",
         title: "MCP tools",
         description: "Every tool, prompt and resource of the MCP server, with its inputs and results.",
+        waitsFor: "Local MCP server",
       },
       {
         slug: "reference/specification-grammar",
@@ -263,6 +273,15 @@ export const DOCS: DocSection[] = [
     ],
   },
 ];
+
+/**
+ * The table of contents, in reading order. The sidebar, the previous and next links and the
+ * prerendered routes all come from this list, so a page exists only once it is listed here.
+ */
+export const DOCS: DocSection[] = ALL_DOCS.map((s) => ({
+  ...s,
+  pages: s.pages.filter((p) => !p.waitsFor),
+})).filter((s) => s.pages.length > 0);
 
 /** Every page, in reading order, with the title of its section. */
 export const DOC_PAGES: (DocPage & { section: string })[] = DOCS.flatMap((s) =>
