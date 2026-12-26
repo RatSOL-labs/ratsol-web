@@ -1,50 +1,40 @@
 The terms these pages use, in alphabetical order.
 
-**Approval.** A person's record that a specification says what it should. `ratsol spec approve` writes the specification's SHA-256, the approver and the time into `ratsol.lock`. A specification whose hash no longer matches is reported as changed. See [Approving a specification](/docs/specifications/approval).
-
-**Assumption.** Something a result takes as given about the world rather than proves, such as keccak256 giving different keys different slots, or the transaction not running out of gas. Every report lists them. See [Assumptions and limits](/docs/concepts/assumptions).
+**Assumption.** Something a result takes as given rather than proves, such as keccak256 giving different keys different slots, or the transaction not running out of gas. See [Assumptions and limits](/docs/concepts/assumptions).
 
 **Axiom.** A statement Lean accepts without proof. A `PROVED` result may depend only on Lean's three standard axioms: `propext`, `Classical.choice` and `Quot.sound`.
 
-**Bytecode validation.** See translation validation.
-
 **Cancun.** The EVM version RatSOL's semantics models, and the only `evmVersion` it accepts.
 
-**Counterexample.** A concrete call, with caller, value, arguments and storage, that breaks a specification. RatSOL reports one only after replaying it on the Lean interpreter. See [Reading counterexamples](/docs/guides/counterexamples).
+**Counterexample.** A concrete call, with caller, value, arguments and storage, that breaks a specification. RatSOL reports one only after replaying it on the Lean semantics. See [Reading counterexamples](/docs/guides/counterexamples).
 
 **Creation bytecode.** The code run once, at deployment: it runs the constructor and returns the runtime bytecode.
 
-**cvc5.** The SMT solver RatSOL uses to search for proofs and counterexamples. Its answers are not trusted: each proof is rebuilt in Lean.
+**cvc5.** The SMT solver RatSOL uses to close goals and to look for counterexamples. Its answers are not trusted: each proof is rebuilt in Lean, and each counterexample is replayed.
 
-**Dispatcher.** The code at the start of the runtime bytecode that reads the function selector from the calldata and jumps to the matching function, or to `receive`, `fallback` or a revert. A specification must cover every function the dispatcher selects.
+**Dispatcher.** The code at the start of the runtime bytecode that reads the function selector from the calldata and jumps to the matching function, or reverts. A specification must cover every function the dispatcher selects.
 
 **EVMYulLean.** An executable formal model of the EVM and of Yul in Lean 4, by Nethermind. RatSOL uses a pinned fork, [RatSOL-labs/EVMYulLean](https://github.com/RatSOL-labs/EVMYulLean).
 
 **Getter.** The function `solc` generates for a `public` state variable. It is part of the contract's interface, so it is specified like any other function.
 
-**Ghost variable.** A value the specification talks about that the contract does not store. A state-derived ghost (`define`) is computed from storage, such as the sum of a mapping; a history ghost (`ghost`) starts at its declared value and changes only through the `updates` clauses of the functions that name it. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
+**Ghost variable.** A number the specification keeps across transactions and the contract does not store. It starts at its declared value and changes only through the `update` clauses of the functions. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
 
-**Goal.** A statement left to prove. An `UNKNOWN` result lists the open goals of each function, in Lean syntax.
+**Goal.** A statement left to prove. A result that is not proved lists the open goals of each function, in Lean syntax.
 
 **Heartbeats.** Lean's unit of work for elaboration. `--max-heartbeats` bounds how much work a proof may take.
 
-**Invariant.** A property that holds after deployment and after every call that does not revert, and at every external call the contract makes.
+**Invariant.** A property that holds after deployment and after every call that does not revert.
 
 **irOptimized.** The optimized Yul that `solc` produces with the via-IR pipeline, and assembles into bytecode. It is the code RatSOL verifies.
 
 **Kernel.** The small part of Lean that checks proofs. It is the final judge of every `PROVED` result.
 
-**MCP.** The Model Context Protocol, through which an AI agent calls tools. RatSOL's MCP server, `ratsol mcp`, runs on your machine and offers checking and proving as tools. See [MCP server](/docs/guides/mcp).
-
 **Mutant.** A deliberately buggy copy of an example contract. Each example's specification must be `DISPROVED` for each of its mutants, which shows that the specification catches the bug.
 
 **Native evaluation.** Running compiled code to decide a statement, as `native_decide` and `bv_decide` do. It trusts the Lean compiler, so a proof that relies on it is never `PROVED`.
 
-**Obligation.** A theorem RatSOL generates for one function, the constructor or an invariant, which must be proved for the contract to be `PROVED`. Proof files supply proofs of obligations.
-
-**Proof file.** A Lean file in `proofs/` that proves an obligation the automation could not. RatSOL states the obligation itself, so a proof file cannot change what is proved. See [When a proof is not found](/docs/guides/unknown-results).
-
-**Replay.** Running a counterexample on the Lean interpreter of the semantics, to confirm that it really breaks the specification. `ratsol replay` can also write it as a Foundry test.
+**Replay.** Running a counterexample on the Lean semantics, to confirm that it really breaks the specification. RatSOL does it before it reports one.
 
 **Runtime bytecode.** The code stored at the contract's address and run on every call.
 
@@ -60,9 +50,7 @@ The terms these pages use, in alphabetical order.
 
 **Symbolic execution.** Running code on symbolic values, such as "any caller" or "any storage", rather than concrete ones, to derive what it does for every input at once.
 
-**TCB (trusted computing base).** Everything a result relies on without proof. RatSOL keeps it small and lists it in every report. See [Trusted computing base](/docs/concepts/trusted-computing-base).
-
-**Translation validation.** Proving, for one compilation, that the compiler's output behaves as its input, instead of proving the compiler correct once and for all. RatSOL proves that the bytecode `solc` produced behaves as the verified Yul. See [Bytecode validation](/docs/guides/bytecode-validation).
+**TCB (trusted computing base).** Everything a result relies on without proof. RatSOL lists it in every report. See [Trusted computing base](/docs/concepts/trusted-computing-base).
 
 **Verdict.** The overall result for a contract: `PROVED`, `DISPROVED`, `UNKNOWN`, `UNSUPPORTED` or `ERROR`. See [Verdicts](/docs/concepts/verdicts).
 
