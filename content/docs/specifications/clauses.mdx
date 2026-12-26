@@ -72,12 +72,12 @@ A ghost variable that a function does not update keeps its value, and a function
 
 ## How the clauses combine
 
-For a function with clauses `requires R`, `reverts_if V₁ … Vₙ`, `ensures E₁ … Eₘ` and invariants `I`, the statement RatSOL proves reads:
+For a function with clauses `requires R`, `reverts_if V₁`, `V₂`, …, `ensures E₁`, `E₂`, … and invariants `I`, the statement RatSOL proves reads:
 
 ```plain
 R ∧ I  (before the call)
-  ⟹  ( call reverts  ⟺  V₁ ∨ … ∨ Vₙ )
-     ∧ ( call does not revert  ⟹  E₁ ∧ … ∧ Eₘ ∧ I (after the call) )
+  ⇒  ( call reverts  ⇔  V₁ ∨ V₂ ∨ … )
+     ∧ ( call does not revert  ⇒  E₁ ∧ E₂ ∧ … ∧ I (after the call) )
 ```
 
 The clauses inside a block may appear in any order. By convention, write `requires` first, then `reverts_if`, then `ensures`, then `update`.
