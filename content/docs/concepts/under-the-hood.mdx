@@ -60,7 +60,7 @@ RatSOL makes one request of `solc`, as standard JSON on its standard input. In a
 }
 ```
 
-The real request also names the project's remappings and the outputs RatSOL needs: the AST, `irOptimized`, `storageLayout`, `evm.methodIdentifiers`, the creation and runtime bytecode, and the metadata. `viaIR` and `evmVersion` are fixed. The optimizer comes from `foundry.toml`, or is on with 200 runs outside a project (see [Compiler settings](/docs/solidity/compiler-settings)). That is the only time `solc` runs for this contract.
+The real request also names the project's remappings and the outputs RatSOL needs: the AST, `irOptimized`, `storageLayout`, `evm.methodIdentifiers`, the creation and runtime bytecode, and the metadata. `viaIR` and `evmVersion` are fixed. The optimizer comes from `foundry.toml`, or is on with 200 runs if there is none (see [Compiler settings](/docs/solidity/compiler-settings)). That is the only time `solc` runs for this contract.
 
 ## The generated Lean file
 
