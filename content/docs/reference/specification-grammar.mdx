@@ -25,7 +25,7 @@ clause         = ( "requires", expression
                  | "update", identifier, "=", expression ), ";" ;
 
 invariant-decl = "invariant", expression, ";" ;
-ghost-decl     = "ghost", "uint256", identifier, "=", number, ";" ;
+ghost-decl     = "ghost", ( "uint256" | "uint" ), identifier, "=", number, ";" ;
 ```
 
 A file holds one `spec` block, and its name must be the contract's.
