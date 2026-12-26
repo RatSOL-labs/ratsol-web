@@ -95,9 +95,10 @@ From tightest to loosest. Operators on the same row have the same precedence.
 The body of a `forall` is a whole `expression`, so it extends as far to the right as possible: to the end of the clause, a closing parenthesis or bracket, or the `:` of an enclosing conditional:
 
 ```spec
+// The body runs to the semicolon.
 ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
-//      └──────────────── the body runs to the semicolon ────────────────┘
 
+// Parentheses end it earlier.
 ensures (forall (address b) balanceOf[b] == old(balanceOf[b])) && totalSupply == old(totalSupply);
 ```
 
