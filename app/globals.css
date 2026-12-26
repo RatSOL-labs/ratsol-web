@@ -1290,7 +1290,7 @@ code, pre, kbd { font-family: var(--font-mono); }
 .doc-toc { display: none; }
 @media (min-width: 1200px) {
   .doc-grid { grid-template-columns: minmax(0, 1fr) 12rem; }
-  .doc-toc {
+  .doc-toc:not([hidden]) {
     display: block;
     position: sticky;
     top: var(--space-md);
