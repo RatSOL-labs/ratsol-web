@@ -41,6 +41,45 @@ const FACETS = [
   },
 ] as const;
 
+const BETA = [
+  {
+    label: "What it covers",
+    title: "Contracts that stand alone",
+    body: (
+      <>
+        Integers, addresses, booleans, fixed-size bytes and mappings keyed by address, with checked
+        arithmetic, constructors and invariants. One contract at a time, compiled with{" "}
+        <code>solc</code> 0.8.39 through via-IR.
+      </>
+    ),
+  },
+  {
+    label: "What it does not cover yet",
+    title: "Calls, structs, arrays, loops",
+    body: (
+      <>
+        Nor strings, ether balances, block data or proxies. A contract that needs one of them is
+        never reported as <strong>PROVED</strong> on a guess: the result is unsupported or unknown,
+        with the reason.
+      </>
+    ),
+  },
+  {
+    label: "What you still trust",
+    title: "The specification, the model, and solc",
+    body: (
+      <>
+        A proof is only as good as the specification a person reviewed. It covers the Yul, not the
+        step from there to bytecode, and says nothing about gas.{" "}
+        <ExternalLink href={`${GITHUB_ORG}/ratsol-lean/blob/main/docs/TRUSTED-BASE.md`}>
+          Read the full list
+        </ExternalLink>
+        .
+      </>
+    ),
+  },
+] as const;
+
 const WORKFLOW = [
   {
     title: "Write the contract, and approve what it must do",
@@ -201,7 +240,27 @@ export default function Home() {
         </ol>
       </section>
 
-      {/* ---------- Plate III · 3 · How it compares ---------- */}
+      {/* ---------- 3 · What the beta covers ---------- */}
+      <section id="beta" className="wrap" aria-labelledby="beta-title">
+        <div className="sec-head reveal">
+          <h2 id="beta-title">What the beta covers.</h2>
+          <p>
+            RatSOL is in public beta. The commands, the specification language and the JSON format
+            may still change before the stable release, 1.0.
+          </p>
+        </div>
+        <ul className="facets">
+          {BETA.map((b, i) => (
+            <li key={b.label} className="facet reveal" style={stagger(i)}>
+              <span className="facet-label">{b.label}</span>
+              <h3>{b.title}</h3>
+              <p>{b.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ---------- Plate III · 4 · How it compares ---------- */}
       <div className="wrap plate-wrap">
         <Plate data={plates.procession} />
       </div>
