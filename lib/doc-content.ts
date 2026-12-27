@@ -40,6 +40,7 @@ import Page37 from "@/content/docs/project/roadmap.mdx";
 import Page38 from "@/content/docs/project/troubleshooting.mdx";
 import Page39 from "@/content/docs/project/faq.mdx";
 import Page40 from "@/content/docs/project/glossary.mdx";
+import Page41 from "@/content/docs/project/support.mdx";
 
 /**
  * The text of each page in `lib/docs.ts`, by slug. A listed page without text fails the build.
@@ -90,4 +91,5 @@ export const DOC_CONTENT: Record<string, MDXContent> = {
   "project/troubleshooting": Page38,
   "project/faq": Page39,
   "project/glossary": Page40,
+  "project/support": Page41,
 };

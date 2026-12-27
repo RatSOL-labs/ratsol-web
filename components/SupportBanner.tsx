@@ -1,4 +1,5 @@
-import { SUPPORT_ADDRESS } from "@/lib/site";
+import { ExternalLink } from "@/components/ExternalLink";
+import { SUPPORT_ADDRESS, SUPPORT_URL } from "@/lib/site";
 
 /** A thin strip above the masthead with the address for supporting the project. */
 export function SupportBanner() {
@@ -9,7 +10,9 @@ export function SupportBanner() {
           <path d="M12 21s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z" />
         </svg>
         <span>Support:</span>
-        <code>{SUPPORT_ADDRESS}</code>
+        <ExternalLink href={SUPPORT_URL}>
+          <code>{SUPPORT_ADDRESS}</code>
+        </ExternalLink>
       </p>
     </aside>
   );

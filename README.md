@@ -28,7 +28,7 @@ npm run build
 | `app/icon.png`, `app/apple-icon.png`, `app/opengraph-image.jpg` | Favicon and share card, picked up by Next.js file conventions |
 | `components/` | Support banner, masthead, plates, ornaments, colophon, links |
 | `lib/images.ts` | Every image on the site, with its caption and alt text |
-| `lib/site.ts` | Site URL, the release the site describes, title, description, GitHub organisation, and the address in the support banner |
+| `lib/site.ts` | Site URL, the release the site describes, title, description, GitHub organisation, and the address in the support banner with its link |
 | `lib/playground.ts`, `lib/playground-sources.ts` | The playground's examples and their recorded verdicts (theorems in ratsol-lean), and the sources copied from ratsol-examples |
 | `components/Playground.tsx` | The playground's editor, tabs, changes view and verdict |
 | `lib/highlight.ts` | Syntax colours for Solidity and the specification language, in the playground and the documentation |

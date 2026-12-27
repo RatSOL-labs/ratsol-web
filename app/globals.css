@@ -1488,6 +1488,32 @@ code, pre, kbd { font-family: var(--font-mono); font-variant-ligatures: none; }
 }
 .doc-note--caution .doc-note-title { color: var(--color-accent-ink); }
 
+/* The token's address on the Support page: the whole box is the link */
+.doc-token {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2xs) var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper-2);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.doc-token:hover { border-color: var(--color-accent); }
+.doc-token-label { color: var(--color-muted); }
+.doc-token code {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--color-ink);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.doc-token-action { color: var(--color-accent-ink); text-decoration: underline; }
+
 /* Previous and next */
 .doc-pager {
   margin-top: var(--space-2xl);
