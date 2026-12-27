@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ornaments } from "@/lib/images";
-import { GITHUB_ORG, RELEASE } from "@/lib/site";
+import { GITHUB_ORG, RELEASE, X_URL } from "@/lib/site";
 import { ExternalLink } from "./ExternalLink";
 import { NavLink } from "./NavLink";
 import { Ornament } from "./Ornament";
@@ -44,6 +44,14 @@ export function Masthead() {
             ))}
             <li>
               <ExternalLink href={GITHUB_ORG}>GitHub</ExternalLink>
+            </li>
+            <li>
+              <ExternalLink href={X_URL} className="mast-x">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+                <span className="sr-only">RatSOL on X</span>
+              </ExternalLink>
             </li>
           </ul>
         </nav>
