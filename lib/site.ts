@@ -14,6 +14,9 @@ export const SUPPORT_URL = "https://etherscan.io/";
 /** The release the site describes, without its patch number. */
 export const RELEASE = "beta 0.1";
 
+/** The tag of ratsol-examples that goes with that release. The docs name it too, where they clone the examples and link to them. */
+export const EXAMPLES_TAG = "v0.1.0";
+
 export const SITE_TITLE = "RatSOL: Solidity, with a proof attached";
 export const SITE_DESCRIPTION =
   "RatSOL proves that the Yul solc produces from a Solidity contract meets its specification, and reports PROVED only when the Lean 4 kernel accepts the proof. In public beta.";
