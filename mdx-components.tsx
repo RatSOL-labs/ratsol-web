@@ -5,6 +5,7 @@ import { CodeBlock } from "@/components/docs/CodeBlock";
 import { Heading } from "@/components/docs/Heading";
 import { Note } from "@/components/docs/Note";
 import { Pipeline } from "@/components/docs/Pipeline";
+import { TokenLink } from "@/components/docs/TokenLink";
 import { ExternalLink } from "@/components/ExternalLink";
 
 /** Links inside the site go through next/link; links that leave it open in a new tab. */
@@ -25,6 +26,7 @@ const components = {
   ),
   Note,
   Pipeline,
+  TokenLink,
 } satisfies MDXComponents;
 
 export function useMDXComponents(): MDXComponents {

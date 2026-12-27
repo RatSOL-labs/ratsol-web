@@ -270,6 +270,11 @@ const ALL_DOCS: DocSection[] = [
         title: "Glossary",
         description: "The terms these pages use, defined once.",
       },
+      {
+        slug: "project/support",
+        title: "Support",
+        description: "How to support RatSOL with its community token, $RatSOL.",
+      },
     ],
   },
 ];
