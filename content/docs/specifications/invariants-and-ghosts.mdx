@@ -153,7 +153,6 @@ The invariant is proved for the deployment, for `include`, for `setFrozen` and f
 
 - **A constructor that breaks an invariant gives `UNKNOWN`**, not `DISPROVED`. RatSOL looks for counterexamples in calls, not in deployments. See [Constructors](/docs/specifications/constructors#when-the-deployment-is-not-proved).
 - **A function that breaks an invariant** is `DISPROVED` like any other, with a counterexample whose violation says that the invariant does not hold after the call.
-- **A contract with a long name and an invariant gives `UNKNOWN`.** The message is `a string literal used as a value has more than 32 bytes`. See [Troubleshooting](/docs/project/troubleshooting#unknown-a-string-literal-has-more-than-32-bytes).
 
 ## Adding one is a change to the specification
 
