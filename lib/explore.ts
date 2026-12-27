@@ -1,4 +1,4 @@
-import { GITHUB_ORG } from "./site";
+import { EXAMPLES_TAG, GITHUB_ORG } from "./site";
 
 /** The use cases Explore files contracts under. An entry may sit under several. */
 export const CATEGORIES = ["DeFi", "Perps", "AI Agent", "DEX", "Staking", "Liquid Staking"] as const;
@@ -20,7 +20,7 @@ export type ExploreEntry = {
   docs: string;
 };
 
-const EXAMPLES = `${GITHUB_ORG}/ratsol-examples/blob/main`;
+const EXAMPLES = `${GITHUB_ORG}/ratsol-examples/blob/${EXAMPLES_TAG}`;
 
 /**
  * Every contract in the catalogue. For now these are the examples from ratsol-examples, each PROVED
