@@ -230,6 +230,8 @@ code, pre, kbd { font-family: var(--font-mono); font-variant-ligatures: none; }
 }
 .mast-nav a:hover { border-bottom-color: var(--color-accent); }
 .mast-nav a[aria-current="page"] { color: var(--color-accent-ink); border-bottom-color: var(--color-accent); }
+.mast-nav .mast-x { display: inline-flex; align-items: center; }
+.mast-x svg { width: 0.85em; height: 0.85em; fill: currentColor; }
 .mast-nav .soon {
   font-family: var(--font-body);
   font-style: italic;
@@ -1488,7 +1490,7 @@ code, pre, kbd { font-family: var(--font-mono); font-variant-ligatures: none; }
 }
 .doc-note--caution .doc-note-title { color: var(--color-accent-ink); }
 
-/* The token's address on the Support page: the whole box is the link */
+/* The token's address and the X account on the Support page: the whole box is the link */
 .doc-token {
   display: flex;
   flex-wrap: wrap;
