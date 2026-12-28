@@ -115,7 +115,7 @@ Without `id`, returns `sections`: every page, with its `id`, `title` and `descri
 |---|---|---|---|
 | `name` | string | No | An example (`Owner`, `Vault`, `Tally`, `Token`, `Range`, `Receiver`) or a mutant (`VaultBuggy`, …) |
 
-Without `name`, returns `examples`, each with what it `teaches` and its `mutants`. With an example's name, returns its `contract` and `spec`, each as `path` and `source`, and its `mutants`, each with the bug it has. `Receiver` tests the semantics and has no specification, so its `spec` is `null`. With a mutant's name, returns its `source`, the example it is a mutant `of`, and its `bug`. See [The examples](/docs/examples).
+Without `name`, returns `examples`, each with what it `teaches` and its `mutants`. With an example's name, returns its `contract` and `spec`, each as `path` and `source`, and its `mutants`, each with the bug it has. With a mutant's name, returns its `source`, the example it is a mutant `of`, and its `bug`. See [The examples](/docs/examples).
 
 ### check_contract
 
@@ -248,7 +248,7 @@ No inputs. Returns the project's `root` and its `contracts`, each with its `name
 |---|---|---|
 | `ratsol://docs/<id>` | `text/markdown` | Each page of these docs, by the ids `read_doc` lists |
 | `ratsol://examples/<Example>/contract` | `text/x-solidity` | An example contract |
-| `ratsol://examples/<Example>/spec` | `text/plain` | Its specification, for every example but `Receiver` |
+| `ratsol://examples/<Example>/spec` | `text/plain` | Its specification |
 | `ratsol://examples/<Example>/mutants/<Mutant>` | `text/x-solidity` | Each of its mutants |
 | `ratsol://schema/verify-result.v1.json` | `application/schema+json` | The schema of a verification result |
 

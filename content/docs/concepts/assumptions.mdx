@@ -50,7 +50,7 @@ Other calldata is not covered by the theorem:
 | Badly encoded arguments, such as an `address` with upper bits set | Reverts |
 | Extra bytes after the arguments | Ignored |
 
-That behaviour is `solc`'s, and it is trusted. For the first five examples, separate theorems in ratsol-lean prove that an unknown selector and short calldata revert. A contract whose own source reads the calldata, with `msg.data` or in inline assembly, is `UNSUPPORTED`.
+That behaviour is `solc`'s, and it is trusted. For the first five examples, separate theorems in ratsol-lean prove that an unknown selector and short calldata revert. A contract whose source, or that of a contract it inherits from, reads the calldata, with `msg.data` or in inline assembly, is `UNSUPPORTED`.
 
 ## The deployment
 
