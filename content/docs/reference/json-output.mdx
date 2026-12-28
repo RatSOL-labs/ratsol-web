@@ -70,7 +70,7 @@ A result that is not `PROVED` can have a `theorem` too, because Lean ran. Its `a
 | `ghosts` | array | `name` and `value` of each ghost variable before the call |
 | `address` | string | The contract's address. Present only if its code or the specification reads `address(this)` |
 | `immutables` | array | `name`, `type` and `value` of each immutable. Present only for a contract that has any |
-| `witnesses` | array | Values a `forall` was tried on, besides the caller, the arguments and the keys in `storage` |
+| `witnesses` | array | Values a `forall` was tried on, besides the caller, the arguments, the keys in `storage`, the `address` and the immutables of type `address` |
 | `revertData` | string or `null` | The revert data, if the call reverted |
 
 ## A PROVED result

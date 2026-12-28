@@ -69,7 +69,7 @@ Read it from the top:
 - **`address(this)`** and the **immutables**, marked `immutable`, for a contract where they matter.
 - **Ghost variables**, marked `(ghost)`: their values before the call.
 - **storage.** The storage before the call, by slot. Here every slot is 0, so the caller's balance is 0.
-- **witnesses**, which this report does not have. If a `forall` fails, they are values it was tried on besides the caller, the arguments and the keys in the storage.
+- **witnesses**, which this report does not have. If a `forall` fails, they are values it was tried on that the report does not show otherwise, as the caller, an argument, a key in the storage, `address(this)` or an immutable address.
 - **The open goals.** What Lean could not prove, in Lean's syntax. With a counterexample in hand you can skip them. [When a proof is not found](/docs/guides/unknown-results#reading-the-open-goals) shows how to read them.
 
 So a caller with a balance of 0 withdraws 1, and the contract lets it. Fixing the code, by putting the `require` back, makes the result `PROVED`.
