@@ -66,6 +66,7 @@ Read it from the top:
 - **The verdict and the functions.** `deposit()` and the getter meet their clauses. `withdraw(uint256)` does not. A `DISPROVED` contract can have proved functions: the verdict says at least one function was shown to break its specification.
 - **counterexample.** How the call breaks the specification. Here a `reverts_if` holds, so the call must revert, and it did not. The report does not say which `reverts_if`: the value is 0, so it is not `msg.value != 0`, and what is left is `balances[msg.sender] < amount`.
 - **caller, value** and one line for each argument, with its type. The transaction.
+- **`address(this)`** and the **immutables**, marked `immutable`, for a contract where they matter.
 - **Ghost variables**, marked `(ghost)`: their values before the call.
 - **storage.** The storage before the call, by slot. Here every slot is 0, so the caller's balance is 0.
 - **witnesses**, which this report does not have. If a `forall` fails, they are values it was tried on besides the caller, the arguments and the keys in the storage.

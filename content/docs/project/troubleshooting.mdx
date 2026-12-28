@@ -173,7 +173,7 @@ the specification does not check: line 4, column 5: expected ';', found 'ensures
 the specification does not check: line 3, column 5: unknown name 'balance'
 ```
 
-**Cause.** The name is not a state variable, a parameter or a ghost variable. The names of the contract's constants are not known either.
+**Cause.** The name is not a state variable, an immutable, a parameter or a ghost variable. The names of the contract's constants are not known either.
 
 **Fix.** Correct the spelling. For a constant, write its value. See [Expressions](/docs/specifications/expressions#values).
 
