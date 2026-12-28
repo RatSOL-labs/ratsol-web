@@ -5,11 +5,11 @@ export const GITHUB_ORG = "https://github.com/RatSOL-labs";
 
 export const X_URL = "https://x.com/RatSOL_dev";
 
-/** The address shown in the support banner and on the Support page. Placeholder: replace it with the full address before deploying. */
-export const SUPPORT_ADDRESS = "0x.....";
+/** The contract address of $RatSOL on Robinhood Chain, shown in the support banner and on the Support page. */
+export const SUPPORT_ADDRESS = "0x0c2eE85a4DAf8E9e92a88ECB810AE4E26833B26a";
 
-/** Where that address links. Until the token exists, Etherscan's home page; then the page where it can be bought. */
-export const SUPPORT_URL = "https://etherscan.io/";
+/** Where that address links: the token's page on Pons, where it can be bought. */
+export const SUPPORT_URL = `https://ponsfamily.com/launchpad/${SUPPORT_ADDRESS}`;
 
 /** The release the site describes, without its patch number. */
 export const RELEASE = "beta 0.1";
