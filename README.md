@@ -1,6 +1,6 @@
 # ratsol-web
 
-The website of RatSOL: a landing page, the documentation, and the Explore catalogue, with Playground and the MCP server to follow.
+The website of RatSOL, served at [ratsol.dev](https://ratsol.dev): a landing page, the documentation, and the Explore catalogue, with Playground and the MCP server to follow.
 
 ## Running
 
