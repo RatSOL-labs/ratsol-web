@@ -39,13 +39,13 @@ The model holds one account and no surrounding world. A contract that reads the 
 
 ## Calldata
 
-Each function's statement covers calls whose calldata is that function's selector and its arguments, encoded as the ABI says, from any caller, with any `msg.value`, on any storage. That is what a specification describes.
+Each function's statement covers calls whose calldata is that function's selector and its arguments, encoded as the ABI says, from any caller, with any `msg.value`, on any storage. The statement of `receive` covers empty calldata, and that of `fallback` every calldata that selects no function and does not go to `receive`. That is what a specification describes.
 
 Other calldata is not covered by the theorem:
 
 | Calldata | What `solc`'s code does |
 |---|---|
-| Shorter than four bytes, or an unknown selector | Reverts, since a supported contract has no `receive` or `fallback` |
+| Shorter than four bytes, or an unknown selector, and neither `receive` nor `fallback` takes it | Reverts |
 | A known selector, too short for the arguments | Reverts |
 | Badly encoded arguments, such as an `address` with upper bits set | Reverts |
 | Extra bytes after the arguments | Ignored |
@@ -64,12 +64,12 @@ A `PROVED` result is silent about these:
 |---|---|
 | Events | `emit Transfer(from, to, amount);` A contract may emit events, but a contract that emits a wrong one, or none, meets the same specification |
 | Revert data | `require(balance >= amount, "insufficient balance");` A specification says when the call reverts, not with which message |
-| Several return values, or a returned `string`, `bytes` or array | The function can be specified, but not what it returns |
+| A returned `string`, `bytes` or array | The function can be specified, but not what it returns |
 | Some mappings | Only `mapping(address => uint256)` and `mapping(address => mapping(address => uint256))` can be read. A contract may have others, and a specification cannot say that they do not change |
 | Slots no state variable names | Inline assembly can write any slot. The proof says nothing about a slot the specification cannot name |
 | Properties across transactions | "A withdrawal is only possible after a deposit." Only through [invariants and ghost variables](/docs/specifications/invariants-and-ghosts) |
 
-The type in `returns (T)` is not compared with the contract's. A wrong type changes what the specification says about the returned value, so copy it from the contract.
+The types in `returns (...)` are not compared with the contract's. A wrong type changes what the specification says about the returned values, so copy them from the contract.
 
 ## The specification itself
 

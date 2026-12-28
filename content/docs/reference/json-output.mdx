@@ -66,6 +66,7 @@ A result that is not `PROVED` can have a `theorem` too, because Lean ran. Its `a
 | `caller` | string | `msg.sender` |
 | `value` | string | `msg.value`, in wei |
 | `args` | array | `name`, `type` and `value` of each argument |
+| `calldata` | string or `null` | The calldata of a call that runs `receive` or `fallback`; `null` for a function |
 | `storage` | array | The storage before the call. Each entry has a `word` and either a `slot`, or a `mapping` (its slot) and a `key`. Every other slot is 0 |
 | `ghosts` | array | `name` and `value` of each ghost variable before the call |
 | `witnesses` | array | Values a `forall` was tried on, besides the caller, the arguments and the keys in `storage` |

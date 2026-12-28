@@ -12,6 +12,7 @@ Clauses are built from expressions. They look like Solidity expressions, with th
 | `m[a][b]` | An entry of a `mapping(address => mapping(address => uint256))` | `allowance[from][msg.sender]` |
 | `sum(m)` | The sum of a mapping's values over every address | `sum(balanceOf) == totalSupply` |
 | `result` | The return value of the function | `result == owner` |
+| a named return value | One of several return values | `capped == (amountIn > limit)` |
 | a ghost variable | See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts) | `deposited` |
 | `type(T).max`, `type(T).min` | The largest and smallest value of a `uintN` or `intN` | `type(uint256).max` |
 | `true`, `false`, numbers | Literals; numbers in decimal or `0x` hexadecimal | `0`, `1000`, `0xff` |
@@ -86,7 +87,17 @@ function balanceOf(address a) returns (uint256) {
 
 `result` exists only after a call that does not revert, so it may appear only in `ensures` and `update`. Every statement also says that the returned data is well encoded for the declared type: an `address` never has high bits set.
 
-`returns` takes one type and no name. What a function with several return values returns cannot be specified yet.
+A function that returns several values gives each a name, and `ensures` reads them by these names instead of `result`:
+
+```spec
+function quote(uint256 amountIn) returns (uint256 amountOut, bool capped) {
+  reverts_if msg.value != 0;
+  ensures capped == (amountIn > limit);
+  ensures amountOut == (capped ? limit : amountIn) * rate;
+}
+```
+
+The names are the specification's own, so the contract may leave its return values unnamed.
 
 ## Entries of a nested mapping
 
