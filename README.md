@@ -45,3 +45,7 @@ Each page is an MDX file in `content/docs/`, listed in `lib/docs.ts`, which give
 The documentation describes the released version of RatSOL. A page for a feature no release has gets `waitsFor`, with the feature's name, in `lib/docs.ts`: it then has no sidebar entry and its URL answers 404. No other page may link to it. Remove the marker in the release that brings the feature.
 
 The documentation is in English only, and it links only to public repositories and pages.
+
+## License
+
+[Apache License 2.0](LICENSE). The font in `app/fonts` is under the [SIL Open Font License 1.1](app/fonts/OFL.txt).
