@@ -20,10 +20,10 @@ function-block = "function", identifier, "(", [ parameters ], ")",
 unselected-block = ( "receive" | "fallback" ), "(", ")", "{", { clause }, "}" ;
 
 returns        = return, { ",", return } ;
-return         = value-type, [ identifier ] ;
+return         = ( value-type | struct-type ), [ identifier ] ;
 
 parameters     = parameter, { ",", parameter } ;
-parameter      = value-type, identifier ;
+parameter      = ( value-type | struct-type ), identifier ;
 
 clause         = ( "requires", expression
                  | "reverts_if", expression
@@ -46,6 +46,7 @@ value-type    = "bool" | "address" | uint-type | int-type | bytes-type ;
 uint-type     = "uint" | "uint8" | "uint16" | … | "uint248" | "uint256" ;
 int-type      = "int" | "int8" | "int16" | … | "int248" | "int256" ;
 bytes-type    = "bytes1" | "bytes2" | … | "bytes31" | "bytes32" ;
+struct-type   = [ identifier, "." ], identifier ;          (* a struct of the contract *)
 ```
 
 `uint` is `uint256` and `int` is `int256`, as in Solidity.
@@ -68,14 +69,18 @@ primary     = number
             | "result"
             | "msg", ".", ( "sender" | "value" )
             | "address", "(", "this", ")"
-            | identifier
-            | identifier, "[", expression, "]"
-            | identifier, "[", expression, "]", "[", expression, "]"
+            | path
+            | "result", member, { member }
+            | path, "[", expression, "]", { member }
+            | path, "[", expression, "]", "[", expression, "]"
             | "old", "(", expression, ")"
-            | "sum", "(", identifier, ")"
+            | "sum", "(", path, ")"
             | "type", "(", ( uint-type | int-type ), ")", ".", ( "max" | "min" )
             | "forall", "(", value-type, identifier, ")", expression
             | "(", expression, ")" ;
+
+path        = identifier, { member } ;          (* a.b is the member b of a struct a *)
+member      = ".", identifier ;
 ```
 
 An `identifier` in an expression names a parameter or a named return value of the enclosing function, the variable bound by an enclosing `forall`, a ghost variable, or a state variable or an immutable of the contract. The name of a parameter, a return value or a `forall` variable may not be one of a state variable, an immutable or a ghost variable, so no name shadows one of those.
@@ -126,7 +131,7 @@ The grammar accepts some combinations that the check against the contract then r
 | `forall` variable as a key of `m[a][b]` | `ensures`, `emits` | `requires`, `reverts_if` |
 | `update` | a function, at most once for each ghost variable | |
 
-`m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or a `forall` variable.
+`m[k].x` takes a mapping from `address` to a struct, `m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or a `forall` variable.
 
 ## Lexical rules
 

@@ -157,7 +157,7 @@ The function `withdraw(uint256)` in the `DISPROVED` result of the `VaultBuggy` m
 }
 ```
 
-An entry of `storage` looks like `{ "slot": "1", "word": "1" }` or `{ "mapping": "0", "key": "0", "word": "1" }`.
+An entry of `storage` looks like `{ "slot": "1", "word": "1" }` or `{ "mapping": "0", "key": "0", "word": "1" }`. If the entry is a struct and the word is not in its first slot, `offset` is how many slots after the first one it is: `{ "mapping": "0", "key": "0", "offset": "1", "word": "1" }`.
 
 ## Project mode
 
