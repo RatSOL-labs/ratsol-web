@@ -29,7 +29,7 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | `public` variables | Yes | Their getters must be specified like any other function |
 | Initial values, such as `uint256 limit = 100;` | Yes | |
 | `constant` | Yes | In a specification, write its value instead of its name |
-| `immutable` | No | |
+| `immutable` | Yes | A specification names it like a state variable. See [What the constructor sets](/docs/specifications/constructors#saying-what-the-constructor-sets) |
 | `transient` | No | |
 | Custom storage layout (`layout at`) | No | |
 
@@ -65,7 +65,8 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | `for`, `while`, `do` loops | No | |
 | `msg.data`, reading calldata in assembly | No | |
 | `block.*`, `tx.*`, `gasleft()` | No | `block.timestamp` and `block.number` included |
-| `address(this)`, `.balance`, `.code` | No | |
+| `address(this)` | Yes | Also in a specification |
+| `.balance`, `.code`, `.codehash` | No | `address(this).balance` included |
 | `sha256`, `ripemd160`, `ecrecover` | No | They are calls to precompiled contracts |
 
 That a construct is supported does not mean that every property about it is proved. Products of two unknown numbers, for example, often leave a goal open, and the result is then `UNKNOWN`. See [When a proof is not found](/docs/guides/unknown-results).
@@ -109,5 +110,4 @@ the contract is outside the supported subset: src/Payout.sol:Payout: function `c
 
 - **Replace loops over storage with mappings and running totals.** A loop that sums balances can often become a `total` variable updated on each write, which is also cheaper in gas. In a specification, `sum(m)` states the relation.
 - **Use several mappings instead of a struct.** `mapping(address => uint256) balance` and `mapping(address => bool) frozen` keep the same information as a mapping to a struct.
-- **Prefer `constant` to `immutable`.** If the value is known when you write the contract, a `constant` is supported.
 - **Check early.** Run `ratsol spec new <Contract>` or `ratsol verify` while the contract is small. An `UNSUPPORTED` result comes back within seconds, before any proof starts.

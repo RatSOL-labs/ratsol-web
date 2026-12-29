@@ -6,8 +6,10 @@ Clauses are built from expressions. They look like Solidity expressions, with th
 |---|---|---|
 | `msg.sender` | The caller | `msg.sender == owner` |
 | `msg.value` | The wei sent with the call | `msg.value != 0` |
+| `address(this)` | The contract's address | `msg.sender != address(this)` |
 | a parameter | The argument passed to the function | `owner == newOwner` |
 | a state variable | Its value (after the call in `ensures`) | `total`, `frozen` |
+| an `immutable` | Its value, the same before and after the call | `sold <= cap` |
 | `m[k]` | An entry of a `mapping(address => uint256)` | `balances[msg.sender]` |
 | `m[a][b]` | An entry of a `mapping(address => mapping(address => uint256))` | `allowance[from][msg.sender]` |
 | `sum(m)` | The sum of a mapping's values over every address | `sum(balanceOf) == totalSupply` |
@@ -20,7 +22,7 @@ Packed state variables are read as their own fields: in `Range`, `low` and `high
 
 A `constant` of the contract has no name in a specification. Write its value: `1000`, not `FEE`.
 
-There are no literals for `address` and `bytesN` values, and a number cannot be compared with one. An `address` can be compared with `msg.sender`, a parameter or a state variable.
+There are no literals for `address` and `bytesN` values, and a number cannot be compared with one. An `address` can be compared with `msg.sender`, `address(this)`, a parameter, a state variable or an immutable.
 
 ## Operators
 
@@ -90,7 +92,7 @@ function balanceOf(address a) returns (uint256) {
 
 ## Entries of a nested mapping
 
-`allowance[from][msg.sender]` reads one entry of a mapping inside a mapping. Each key must be `msg.sender`, a parameter, a state variable or, in `ensures`, a `forall` variable. To say what happens to the other entries, quantify over both keys:
+`allowance[from][msg.sender]` reads one entry of a mapping inside a mapping. Each key must be `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or, in `ensures`, a `forall` variable. To say what happens to the other entries, quantify over both keys:
 
 ```spec
 ensures allowance[msg.sender][spender] == value;

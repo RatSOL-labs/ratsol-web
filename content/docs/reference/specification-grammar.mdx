@@ -58,6 +58,7 @@ primary     = number
             | "true" | "false"
             | "result"
             | "msg", ".", ( "sender" | "value" )
+            | "address", "(", "this", ")"
             | identifier
             | identifier, "[", expression, "]"
             | identifier, "[", expression, "]", "[", expression, "]"
@@ -68,7 +69,7 @@ primary     = number
             | "(", expression, ")" ;
 ```
 
-An `identifier` in an expression names a parameter of the enclosing function, the variable bound by an enclosing `forall`, a ghost variable or a state variable of the contract. The name of a parameter or of a `forall` variable may not be one of a state variable or ghost variable, so no name shadows one of those.
+An `identifier` in an expression names a parameter of the enclosing function, the variable bound by an enclosing `forall`, a ghost variable, or a state variable or an immutable of the contract. The name of a parameter or of a `forall` variable may not be one of a state variable, an immutable or a ghost variable, so no name shadows one of those.
 
 ## Operator precedence
 
@@ -116,7 +117,7 @@ The grammar accepts some combinations that the check against the contract then r
 | `forall` variable as a key of `m[a][b]` | `ensures` | `requires`, `reverts_if` |
 | `update` | a function, at most once for each ghost variable | |
 
-`m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, a parameter, a state variable or a `forall` variable.
+`m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or a `forall` variable.
 
 ## Lexical rules
 
