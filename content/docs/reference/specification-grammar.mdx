@@ -22,7 +22,10 @@ parameter      = value-type, identifier ;
 clause         = ( "requires", expression
                  | "reverts_if", expression
                  | "ensures", expression
-                 | "update", identifier, "=", expression ), ";" ;
+                 | "update", identifier, "=", expression
+                 | "emits", identifier, "(", [ expressions ], ")", [ "if", expression ] ), ";" ;
+
+expressions    = expression, { ",", expression } ;
 
 invariant-decl = "invariant", expression, ";" ;
 ghost-decl     = "ghost", ( "uint256" | "uint" ), identifier, "=", number, ";" ;
@@ -108,12 +111,12 @@ The grammar accepts some combinations that the check against the contract then r
 
 | Construct | Allowed in | Not allowed in |
 |---|---|---|
-| `old(…)` | `ensures`, `update` | `requires`, `reverts_if`, `invariant`, inside another `old` |
-| `result` | `ensures`, `update` | everywhere else |
+| `old(…)` | `ensures`, `update`, `emits` | `requires`, `reverts_if`, `invariant`, inside another `old` |
+| `result` | `ensures`, `update`, `emits` | everywhere else |
 | parameters, `msg.*` | the clauses of a function | `invariant` |
-| ghost variables | `invariant`, the right side of `update` | `requires`, `reverts_if`, `ensures` |
+| ghost variables | `invariant`, the right side of `update` | `requires`, `reverts_if`, `ensures`, `emits` |
 | `m[a][b]` | the clauses of a function | `invariant` |
-| `forall` variable as a key of `m[a][b]` | `ensures` | `requires`, `reverts_if` |
+| `forall` variable as a key of `m[a][b]` | `ensures`, `emits` | `requires`, `reverts_if` |
 | `update` | a function, at most once for each ghost variable | |
 
 `m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, a parameter, a state variable or a `forall` variable.

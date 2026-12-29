@@ -29,7 +29,7 @@ const KEYWORDS = new Set([
   "memory", "storage", "calldata", "constant", "immutable", "override", "virtual", "true", "false",
   // The specification language
   "spec", "requires", "reverts_if", "ensures", "forall", "invariant", "ghost", "define", "update",
-  "updates", "uses",
+  "updates", "uses", "emits",
 ]);
 
 const BUILTINS = new Set([
