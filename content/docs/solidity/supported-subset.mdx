@@ -57,7 +57,7 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | `unchecked` blocks | Yes | |
 | `if` / `else`, the conditional operator `c ? a : b` | Yes | |
 | `require`, `assert`, `revert`, with a string or a custom error | Yes | A specification says when a call reverts, not with what data |
-| `emit` | Yes | A specification cannot mention events |
+| `emit` | Yes | A specification lists the events with [`emits`](/docs/specifications/clauses#emits) |
 | `delete`, tuples | Yes | |
 | `msg.sender`, `msg.value`, `msg.sig` | Yes | |
 | `keccak256`, `abi.encode`, `abi.decode`, `mulmod` | Yes | A specification cannot name a hash |
