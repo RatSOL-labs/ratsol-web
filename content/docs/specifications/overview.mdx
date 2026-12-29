@@ -94,7 +94,7 @@ The type in `returns (T)` is not compared with the contract's. A wrong type chan
 
 RatSOL translates a specification into one Lean statement per function. For a function `f`, the statement says:
 
-> For any storage, any caller, any `msg.value` and any arguments of the declared types, if the `requires` clauses and the invariants hold before the call, then the call reverts exactly when one of the `reverts_if` conditions holds. If it does not revert, it returns a value of the declared type, the `ensures` clauses hold of the storage before and after the call, and the invariants still hold.
+> For any storage, any caller, any `msg.value` and any arguments of the declared types, if the `requires` clauses and the invariants hold before the call, then the call reverts exactly when one of the `reverts_if` conditions holds. If it does not revert, it returns a value of the declared type, the `ensures` clauses hold of the storage before and after the call, it has emitted exactly the events of the `emits` clauses, if there are any, and the invariants still hold.
 
 Three properties of that sentence matter in practice:
 
