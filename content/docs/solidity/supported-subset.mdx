@@ -9,8 +9,8 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | `bool`, `address`, `address payable` | Yes | |
 | `uint8` to `uint256`, `int8` to `int256` | Yes | Every width that is a multiple of 8 |
 | `bytes1` to `bytes32` | Yes | |
-| `struct` and arrays in memory | Yes | As local variables |
-| `struct` in storage or as a parameter | No | |
+| `struct` | Yes | In storage, in memory, as a parameter and as a return value, but not with an array or a `string` as a member in storage or in a parameter. A specification reads its [members](/docs/specifications/expressions#members-of-a-struct) |
+| Arrays in memory | Yes | As local variables |
 | Arrays in storage or as a parameter | No | |
 | `string`, `bytes` in storage or as a parameter | No | A string literal as a `require` or `revert` message is fine |
 | A returned `string` | Yes | A specification cannot say what it is |
@@ -25,7 +25,9 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 |---|---|---|
 | Integers, `bytesN`, `address`, `bool` | Yes | Packed into slots as `solc` packs them. A specification reads a packed variable as its own field |
 | `mapping(K => V)` with value types | Yes | A specification reads only `mapping(address => uint256)` |
+| `mapping(address => S)` with a struct `S` | Yes | A specification reads the members of its entries |
 | `mapping(address => mapping(address => uint256))` | Yes | A specification reads its entries |
+| Nested mapping to a struct, mapping inside a struct in a mapping | Yes | A specification cannot read their entries. What it says of the other storage after a function that writes one may be `UNKNOWN` |
 | `public` variables | Yes | Their getters must be specified like any other function |
 | Initial values, such as `uint256 limit = 100;` | Yes | |
 | `constant` | Yes | In a specification, write its value instead of its name |
@@ -108,6 +110,6 @@ the contract is outside the supported subset: src/Payout.sol:Payout: function `c
 ## Staying inside the subset
 
 - **Replace loops over storage with mappings and running totals.** A loop that sums balances can often become a `total` variable updated on each write, which is also cheaper in gas. In a specification, `sum(m)` states the relation.
-- **Use several mappings instead of a struct.** `mapping(address => uint256) balance` and `mapping(address => bool) frozen` keep the same information as a mapping to a struct.
+- **Keep mappings out of structs in mappings.** A specification cannot read `positions[a].shares[b]`. It can read a nested mapping `shares[a][b]` next to `positions`.
 - **Prefer `constant` to `immutable`.** If the value is known when you write the contract, a `constant` is supported.
 - **Check early.** Run `ratsol spec new <Contract>` or `ratsol verify` while the contract is small. An `UNSUPPORTED` result comes back within seconds, before any proof starts.

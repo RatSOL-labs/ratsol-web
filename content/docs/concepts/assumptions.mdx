@@ -11,7 +11,7 @@ ensures balances[msg.sender] == old(balances[msg.sender]) - amount;
 ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
 ```
 
-To prove the second clause, the proof needs the slot of `balances[a]` to differ from the slot of `balances[msg.sender]` whenever `a != msg.sender`. Nothing in the model gives it that. So the theorem takes it as an explicit hypothesis: for the contract's mappings, different (mapping, address) pairs land on different slots, and none lands on a slot an ordinary state variable uses. It is not an axiom. It shows in the theorem's statement.
+To prove the second clause, the proof needs the slot of `balances[a]` to differ from the slot of `balances[msg.sender]` whenever `a != msg.sender`. Nothing in the model gives it that. So the theorem takes it as an explicit hypothesis: for the contract's mappings, different (mapping, address) pairs land on different slots, and none lands on a slot an ordinary state variable uses. It is not an axiom. It shows in the theorem's statement. For a mapping to structs that take several slots, a second hypothesis says the same of all the slots of each struct.
 
 The hypothesis is deliberately narrow. Stated for every possible input it would be false, since keccak256 maps unboundedly many inputs to 2^256 values, and a theorem that assumes something false says nothing. For an entry `m[a][b]` of a mapping inside a mapping, it is narrower still: it is about the entries the specification names. A counterexample to it would be a collision of keccak256, or a hash that is a very small number.
 
