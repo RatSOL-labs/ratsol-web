@@ -59,17 +59,17 @@ primary     = number
             | "true" | "false"
             | "result"
             | "msg", ".", ( "sender" | "value" )
-            | identifier
-            | identifier, "[", expression, "]"
-            | identifier, "[", expression, "]", "[", expression, "]"
-            | ( identifier | "result" ), member, { member }
-            | identifier, "[", expression, "]", member, { member }
+            | path
+            | "result", member, { member }
+            | path, "[", expression, "]", { member }
+            | path, "[", expression, "]", "[", expression, "]"
             | "old", "(", expression, ")"
-            | "sum", "(", identifier, ")"
+            | "sum", "(", path, ")"
             | "type", "(", ( uint-type | int-type ), ")", ".", ( "max" | "min" )
             | "forall", "(", value-type, identifier, ")", expression
             | "(", expression, ")" ;
 
+path        = identifier, { member } ;          (* a.b is the member b of a struct a *)
 member      = ".", identifier ;
 ```
 
