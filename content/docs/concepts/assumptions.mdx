@@ -62,7 +62,7 @@ A `PROVED` result is silent about these:
 
 | Property | Example |
 |---|---|
-| Events | `emit Transfer(from, to, amount);` A contract may emit events, but a contract that emits a wrong one, or none, meets the same specification |
+| The events of a function without an `emits` clause, and those of the constructor | `emit Transfer(from, to, amount);` Without `emits Transfer(from, to, amount);`, a contract that emits a wrong event, or none, meets the same specification |
 | Revert data | `require(balance >= amount, "insufficient balance");` A specification says when the call reverts, not with which message |
 | A returned `string`, `bytes` or array | The function can be specified, but not what it returns |
 | Some mappings | Only `mapping(address => uint256)` and `mapping(address => mapping(address => uint256))` can be read. A contract may have others, and a specification cannot say that they do not change |

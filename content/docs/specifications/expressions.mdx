@@ -66,7 +66,7 @@ An `intN` value is the integer it stands for, negative or not, so a `uintN` and 
 
 ## old
 
-`old(e)` is the value of `e` before the call. It may appear in `ensures` and `update`, and it may enclose any expression:
+`old(e)` is the value of `e` before the call. It may appear in `ensures`, `emits` and `update`, and it may enclose any expression:
 
 ```spec
 ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap));
@@ -87,7 +87,7 @@ function balanceOf(address a) returns (uint256) {
 }
 ```
 
-`result` exists only after a call that does not revert, so it may appear only in `ensures` and `update`. Every statement also says that the returned data is well encoded for the declared type: an `address` never has high bits set.
+`result` exists only after a call that does not revert, so it may appear only in `ensures`, `emits` and `update`. Every statement also says that the returned data is well encoded for the declared type: an `address` never has high bits set.
 
 A function that returns several values gives each a name, and `ensures` reads them by these names instead of `result`:
 
@@ -103,7 +103,7 @@ The names are the specification's own, so the contract may leave its return valu
 
 ## Entries of a nested mapping
 
-`allowance[from][msg.sender]` reads one entry of a mapping inside a mapping. Each key must be `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or, in `ensures`, a `forall` variable. To say what happens to the other entries, quantify over both keys:
+`allowance[from][msg.sender]` reads one entry of a mapping inside a mapping. Each key must be `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or, in `ensures` and `emits`, a `forall` variable. To say what happens to the other entries, quantify over both keys:
 
 ```spec
 ensures allowance[msg.sender][spender] == value;

@@ -102,6 +102,7 @@ For a reverted call, the report has a line `revert data`. `0x4e487b71…11` is `
 | `reverts_if does not hold, but the call reverted` | The specification gives no reason to revert, and it reverted |
 | `reverts_if does not hold, but the call failed without reverting (an exception other than revert)` | The same, with an exception such as `invalid` instead of a revert |
 | `reverts_if does not hold and the call returned, but ensures does not hold` | An `ensures` clause is false after the call |
+| `reverts_if does not hold and the call returned, but it did not emit exactly the events of emits` | An event is missing, wrong, out of order or one too many (see [emits](/docs/specifications/clauses#emits)) |
 | `reverts_if does not hold and the call returned, but the invariant does not hold after it` | The call broke an invariant |
 | `reverts_if does not hold, but the call did not return a value of type T` | The type in `returns (T)` is not what the contract returns. For several return values, the message lists their types |
 
