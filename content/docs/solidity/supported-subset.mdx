@@ -41,12 +41,13 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | `internal`, `private`, free functions | Yes | |
 | `view`, `pure`, `payable` | Yes | |
 | Modifiers, overloads | Yes | |
-| Early `return`, several return values | Yes | A specification cannot say what a function with several return values returns |
+| Early `return`, several return values | Yes | A specification [names each value](/docs/specifications/expressions) |
 | `constructor`, `payable` or not | Yes | See [Constructors](/docs/specifications/constructors) |
 | Libraries with only internal functions | Yes | They are compiled into the contract |
 | Recursion | No | |
-| `receive`, `fallback` | No | |
-| Inheritance, interfaces included | No | |
+| `receive`, `fallback` | Yes | Each has [a block of its own](/docs/specifications/clauses#receive-and-fallback) |
+| `fallback` that takes the calldata, `fallback(bytes calldata)` | No | A specification cannot mention the calldata |
+| Inheritance, interfaces included | Yes | `virtual`, `override` and `super` too. If two state variables have the same name, a specification cannot use it |
 | Libraries with external functions | No | Calling them needs `delegatecall` |
 
 ## Statements and expressions

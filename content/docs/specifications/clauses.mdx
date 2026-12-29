@@ -70,6 +70,29 @@ update deposited = deposited + msg.value;
 
 A ghost variable that a function does not update keeps its value, and a function updates each one at most once. `update` applies only to calls that do not revert, and it only changes the specification's bookkeeping, never the contract. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
 
+## receive and fallback
+
+A contract's `receive` and `fallback` have no name a call can select, so each has a block of its own, without `function`. The clauses mean what they mean in a function:
+
+```spec
+receive() {
+  reverts_if received + msg.value > type(uint256).max;
+  ensures received == old(received) + msg.value;
+  ensures fallbackCalls == old(fallbackCalls);
+}
+
+fallback() {
+  reverts_if msg.value != 0;
+  reverts_if fallbackCalls + 1 > type(uint256).max;
+  ensures fallbackCalls == old(fallbackCalls) + 1;
+  ensures received == old(received);
+}
+```
+
+The block of `receive` is about every call with empty calldata. The block of `fallback` is about every call whose calldata selects no function and does not go to `receive`; without a `receive`, that includes empty calldata. A contract that has one of the two needs its block, and a contract that does not have it cannot have the block.
+
+A clause cannot mention the calldata. A `fallback` that takes it as a parameter, `fallback(bytes calldata)`, is not supported.
+
 ## How the clauses combine
 
 For a function with clauses `requires R`, `reverts_if V₁`, `V₂`, …, `ensures E₁`, `E₂`, … and invariants `I`, the statement RatSOL proves reads:

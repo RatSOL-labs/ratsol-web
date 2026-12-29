@@ -10,11 +10,17 @@ The grammar is written in EBNF. `=` defines a rule, `,` is sequence, `|` is choi
 spec-file      = "spec", identifier, "{", { item }, "}" ;
 
 item           = function-block
+               | unselected-block
                | invariant-decl
                | ghost-decl ;
 
 function-block = "function", identifier, "(", [ parameters ], ")",
-                 [ "returns", "(", value-type, ")" ], "{", { clause }, "}" ;
+                 [ "returns", "(", returns, ")" ], "{", { clause }, "}" ;
+
+unselected-block = ( "receive" | "fallback" ), "(", ")", "{", { clause }, "}" ;
+
+returns        = return, { ",", return } ;
+return         = value-type, [ identifier ] ;
 
 parameters     = parameter, { ",", parameter } ;
 parameter      = value-type, identifier ;
@@ -28,7 +34,7 @@ invariant-decl = "invariant", expression, ";" ;
 ghost-decl     = "ghost", ( "uint256" | "uint" ), identifier, "=", number, ";" ;
 ```
 
-A file holds one `spec` block, and its name must be the contract's.
+A file holds one `spec` block, and its name must be the contract's. If `returns` has more than one value, a clause can read only the ones with a name.
 
 ## Types
 
@@ -69,7 +75,7 @@ primary     = number
             | "(", expression, ")" ;
 ```
 
-An `identifier` in an expression names a parameter of the enclosing function, the variable bound by an enclosing `forall`, a ghost variable, or a state variable or an immutable of the contract. The name of a parameter or of a `forall` variable may not be one of a state variable, an immutable or a ghost variable, so no name shadows one of those.
+An `identifier` in an expression names a parameter or a named return value of the enclosing function, the variable bound by an enclosing `forall`, a ghost variable, or a state variable or an immutable of the contract. The name of a parameter, a return value or a `forall` variable may not be one of a state variable, an immutable or a ghost variable, so no name shadows one of those.
 
 ## Operator precedence
 

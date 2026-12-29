@@ -1,4 +1,4 @@
-The [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples) repository holds eight small contracts, each with a specification that RatSOL proves, and one or more mutants: copies of the contract with a deliberate bug that the same specification must reject. A ninth contract, Receiver, has no specification. It is there to test the semantics.
+The [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples) repository holds thirteen small contracts, each with a specification that RatSOL proves, and one or more mutants: copies of the contract with a deliberate bug that the same specification must reject.
 
 Each example adds something the ones before it did not have, so together they show what a proof covers and how a specification catches a bug. The first five have a page here and are also listed in [Explore](/explore), filed by the use case their pattern serves.
 
@@ -14,9 +14,13 @@ Each example adds something the ones before it did not have, so together they sh
 | [Listing](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/Listing.spec) | State variables of many widths: `uint96`, `uint64`, `uint8`, `bytes4`, `bytes32` | `ListingTruncatedPrice`: the price wraps around; `ListingWrongTag`: the tag is taken from the terms |
 | [Position](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/Position.spec) | Signed integers: `int256`, and two packed `int24` | `PositionBuggy`: a loss is not recorded |
 | [ERC20](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/ERC20.spec) | `approve`, `transferFrom` and allowances in a nested mapping, and events | `ERC20KeepsAllowance`: an allowance can be spent again and again; `ERC20UncheckedAllowance`: anyone can move anyone's tokens |
-| Receiver | `receive` and a non-payable `fallback` | `ReceiverBuggy`: the `fallback` is payable |
+| [CappedCounter](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/CappedCounter.spec) | A base contract, an interface, `override` and `super`, and an invariant over an inherited variable | `CappedCounterBuggy`: the cap is checked before the addition |
+| [Gate](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/Gate.spec) | Modifiers, one of which runs code after the function's body | `GateBuggy`: a function lacks its modifier |
+| [Budget](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/Budget.spec) | Custom errors | `BudgetBuggy`: spends what is left, where it should revert |
+| [Quote](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/Quote.spec) | Functions with two return values | `QuoteBuggy`: the second value is wrong at the limit |
+| [Receiver](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/Receiver.spec) | `receive` and a non-payable `fallback` | `ReceiverBuggy`: the `fallback` is payable |
 
-Receiver tests the semantics rather than a proof, and `ratsol verify` does not support `receive` and `fallback` yet. The Foundry tests and ratsol-lean run the same eight scenarios on it, one on the EVM and one on the Lean semantics, and their results must match.
+Receiver also tests the semantics. The Foundry tests and ratsol-lean run the same eight scenarios on it, one on the EVM and one on the Lean semantics, and their results must match.
 
 ## Specifications and the contracts they reject
 
