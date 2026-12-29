@@ -8,7 +8,7 @@ The specification is about the deployed code only. Each function's statement sta
 
 ## With an invariant
 
-RatSOL proves a second theorem about the deployment: for every deployer, value and argument, a deployment that does not revert leaves a storage in which the invariant holds. Storage starts at zero, so every variable the constructor does not write is zero, `false` or the zero address. Ghost variables start at their declared values.
+RatSOL proves a second theorem about the deployment: for every deployer, value and argument, a deployment that does not revert leaves a storage, and sets immutables, for which the invariant holds. Storage starts at zero, so every variable the constructor does not write is zero, `false` or the zero address. Ghost variables start at their declared values.
 
 ```spec
 spec Tally {
@@ -43,6 +43,25 @@ This holds for a contract without a constructor too, and for initial values such
 
 A property of the first state that stays true can be an invariant. A value the constructor sets and later calls change cannot be stated: there is no way to write "after deployment, the owner is the deployer". Test it with Foundry.
 
+An `immutable` never changes after the constructor, so what the constructor makes sure of can always be an invariant:
+
+```solidity
+    address private immutable __self = address(this);
+    uint96 public immutable price;
+
+    constructor(uint96 price_) {
+        require(price_ != 0);
+        price = price_;
+    }
+```
+
+```spec
+  invariant __self == address(this);
+  invariant price != 0;
+```
+
+A function's statement holds for all values of the immutables, as it does for any storage. If a function relies on one, say so in an invariant: without the second line above, a counterexample may have a price of 0. Without the first, a function that starts with `require(address(this) == __self)` is not proved to accept a direct call. The statements are about calls of the contract itself, not about a proxy that runs its code with `delegatecall`.
+
 ## When the deployment is not proved
 
 RatSOL looks for counterexamples in calls, not in deployments, so a deployment that is not proved gives `UNKNOWN`. This is the contract of [Your first specification](/docs/getting-started/first-specification), with `invariant limit > 0;`:
@@ -75,7 +94,7 @@ The deployment is also not proved when a parameter of the constructor is not of 
 
 ## Which code is proved
 
-A function's statement is about the runtime code, the code stored at the contract's address. The deployment's theorem is about the creation code: the part of `solc`'s Yul that runs once and writes the initial storage. Both come from the same `solc` run. That the creation code returns the runtime bytecode is trusted.
+A function's statement is about the runtime code, the code stored at the contract's address. The deployment's theorem is about the creation code: the part of `solc`'s Yul that runs once and writes the initial storage. Both come from the same `solc` run. That the creation code returns the runtime bytecode, with the values of the immutables in it, is trusted.
 
 ## What it does not cover
 

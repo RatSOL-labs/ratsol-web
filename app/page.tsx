@@ -47,15 +47,15 @@ const BETA = [
     title: "Contracts that stand alone",
     body: (
       <>
-        Integers, addresses, booleans, fixed-size bytes and mappings from <code>address</code> to{" "}
-        <code>uint256</code>, with checked arithmetic, constructors and invariants. One contract at a time, compiled with{" "}
+        Integers, addresses, booleans, fixed-size bytes, structs and mappings from <code>address</code> to{" "}
+        <code>uint256</code>, with inheritance, events, constructors and invariants. One contract at a time, compiled with{" "}
         <code>solc</code> 0.8.39 through via-IR.
       </>
     ),
   },
   {
     label: "What it does not cover yet",
-    title: "Calls, structs, arrays, loops",
+    title: "Calls, arrays, loops",
     body: (
       <>
         Nor strings, ether balances, block data or proxies. A contract that needs one of them is

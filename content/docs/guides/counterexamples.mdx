@@ -66,9 +66,10 @@ Read it from the top:
 - **The verdict and the functions.** `deposit()` and the getter meet their clauses. `withdraw(uint256)` does not. A `DISPROVED` contract can have proved functions: the verdict says at least one function was shown to break its specification.
 - **counterexample.** How the call breaks the specification. Here a `reverts_if` holds, so the call must revert, and it did not. The report does not say which `reverts_if`: the value is 0, so it is not `msg.value != 0`, and what is left is `balances[msg.sender] < amount`.
 - **caller, value** and one line for each argument, with its type. The transaction.
+- **`address(this)`** and the **immutables**, marked `immutable`, for a contract where they matter.
 - **Ghost variables**, marked `(ghost)`: their values before the call.
 - **storage.** The storage before the call, by slot. Here every slot is 0, so the caller's balance is 0.
-- **witnesses**, which this report does not have. If a `forall` fails, they are values it was tried on besides the caller, the arguments and the keys in the storage.
+- **witnesses**, which this report does not have. If a `forall` fails, they are values it was tried on that the report does not show otherwise, as the caller, an argument, a key in the storage, `address(this)` or an immutable address.
 - **The open goals.** What Lean could not prove, in Lean's syntax. With a counterexample in hand you can skip them. [When a proof is not found](/docs/guides/unknown-results#reading-the-open-goals) shows how to read them.
 
 So a caller with a balance of 0 withdraws 1, and the contract lets it. Fixing the code, by putting the `require` back, makes the result `PROVED`.
@@ -101,8 +102,9 @@ For a reverted call, the report has a line `revert data`. `0x4e487b71…11` is `
 | `reverts_if does not hold, but the call reverted` | The specification gives no reason to revert, and it reverted |
 | `reverts_if does not hold, but the call failed without reverting (an exception other than revert)` | The same, with an exception such as `invalid` instead of a revert |
 | `reverts_if does not hold and the call returned, but ensures does not hold` | An `ensures` clause is false after the call |
+| `reverts_if does not hold and the call returned, but it did not emit exactly the events of emits` | An event is missing, wrong, out of order or one too many (see [emits](/docs/specifications/clauses#emits)) |
 | `reverts_if does not hold and the call returned, but the invariant does not hold after it` | The call broke an invariant |
-| `reverts_if does not hold, but the call did not return a value of type T` | The type in `returns (T)` is not what the contract returns |
+| `reverts_if does not hold, but the call did not return a value of type T` | The type in `returns (T)` is not what the contract returns. For several return values, the message lists their types |
 
 With `--json`, the same call is the `counterexample` of the function (see [JSON output](/docs/reference/json-output#counterexample)).
 

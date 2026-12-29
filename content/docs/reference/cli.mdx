@@ -96,7 +96,7 @@ For more than that, read the JSON. This prints the contracts of a project that a
 ratsol verify --json | jq -r '.results[] | select(.status != "PROVED") | "\(.contract.name): \(.status): \(.reason)"'
 ```
 
-A machine that runs this needs what your own does: `ratsol setup` once, which takes several gigabytes of disk, and at least 8 GB of memory. There is no ready-made CI action yet.
+A machine that runs this needs what your own does: `ratsol setup` once, which takes several gigabytes of disk, and at least 8 GB of memory, more for larger contracts. There is no ready-made CI action yet.
 
 ## Environment variables
 

@@ -6,12 +6,16 @@ Clauses are built from expressions. They look like Solidity expressions, with th
 |---|---|---|
 | `msg.sender` | The caller | `msg.sender == owner` |
 | `msg.value` | The wei sent with the call | `msg.value != 0` |
+| `address(this)` | The contract's address | `msg.sender != address(this)` |
 | a parameter | The argument passed to the function | `owner == newOwner` |
 | a state variable | Its value (after the call in `ensures`) | `total`, `frozen` |
+| an `immutable` | Its value, the same before and after the call | `sold <= cap` |
 | `m[k]` | An entry of a `mapping(address => uint256)` | `balances[msg.sender]` |
 | `m[a][b]` | An entry of a `mapping(address => mapping(address => uint256))` | `allowance[from][msg.sender]` |
+| `s.x`, `m[k].x` | A member of a struct: see [Members of a struct](#members-of-a-struct) | `limits.maxDebt` |
 | `sum(m)` | The sum of a mapping's values over every address | `sum(balanceOf) == totalSupply` |
 | `result` | The return value of the function | `result == owner` |
+| a named return value | One of several return values | `capped == (amountIn > limit)` |
 | a ghost variable | See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts) | `deposited` |
 | `type(T).max`, `type(T).min` | The largest and smallest value of a `uintN` or `intN` | `type(uint256).max` |
 | `true`, `false`, numbers | Literals; numbers in decimal or `0x` hexadecimal | `0`, `1000`, `0xff` |
@@ -20,7 +24,7 @@ Packed state variables are read as their own fields: in `Range`, `low` and `high
 
 A `constant` of the contract has no name in a specification. Write its value: `1000`, not `FEE`.
 
-There are no literals for `address` and `bytesN` values, and a number cannot be compared with one. An `address` can be compared with `msg.sender`, a parameter or a state variable.
+There are no literals for `address` and `bytesN` values, and a number cannot be compared with one. An `address` can be compared with `msg.sender`, `address(this)`, a parameter, a state variable or an immutable.
 
 ## Operators
 
@@ -63,7 +67,7 @@ An `intN` value is the integer it stands for, negative or not, so a `uintN` and 
 
 ## old
 
-`old(e)` is the value of `e` before the call. It may appear in `ensures` and `update`, and it may enclose any expression:
+`old(e)` is the value of `e` before the call. It may appear in `ensures`, `emits` and `update`, and it may enclose any expression:
 
 ```spec
 ensures counts[msg.sender] == old(counts[msg.sender] + (x < cap ? x : cap));
@@ -84,13 +88,23 @@ function balanceOf(address a) returns (uint256) {
 }
 ```
 
-`result` exists only after a call that does not revert, so it may appear only in `ensures` and `update`. Every statement also says that the returned data is well encoded for the declared type: an `address` never has high bits set.
+`result` exists only after a call that does not revert, so it may appear only in `ensures`, `emits` and `update`. Every statement also says that the returned data is well encoded for the declared type: an `address` never has high bits set.
 
-`returns` takes one type and no name. What a function with several return values returns cannot be specified yet.
+A function that returns several values gives each a name, and `ensures` reads them by these names instead of `result`:
+
+```spec
+function quote(uint256 amountIn) returns (uint256 amountOut, bool capped) {
+  reverts_if msg.value != 0;
+  ensures capped == (amountIn > limit);
+  ensures amountOut == (capped ? limit : amountIn) * rate;
+}
+```
+
+The names are the specification's own, so the contract may leave its return values unnamed.
 
 ## Entries of a nested mapping
 
-`allowance[from][msg.sender]` reads one entry of a mapping inside a mapping. Each key must be `msg.sender`, a parameter, a state variable or, in `ensures`, a `forall` variable. To say what happens to the other entries, quantify over both keys:
+`allowance[from][msg.sender]` reads one entry of a mapping inside a mapping. Each key must be `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or, in `ensures` and `emits`, a `forall` variable. To say what happens to the other entries, quantify over both keys:
 
 ```spec
 ensures allowance[msg.sender][spender] == value;
@@ -101,6 +115,33 @@ ensures forall (address a) forall (address b)
 These entries cannot be read in an invariant, and `sum` does not take a nested mapping.
 
 Other mappings, such as `mapping(uint256 => address)` or `mapping(address => bool)`, may be in the contract, but a specification cannot read them.
+
+## Members of a struct
+
+A specification reads a struct by its members. This holds for a state variable, a parameter, a return value and an entry of a `mapping(address => S)`:
+
+```spec
+function deposit(uint128 amount) {
+  reverts_if msg.value != 0;
+  reverts_if positions[msg.sender].amount + amount > type(uint128).max;
+  ensures positions[msg.sender].amount == old(positions[msg.sender].amount) + amount;
+  ensures positions[msg.sender].debt == old(positions[msg.sender].debt);
+}
+
+function setLimits(Limits next) {
+  reverts_if msg.value != 0 || msg.sender != limits.keeper;
+  ensures limits.maxDebt == next.maxDebt;
+}
+
+function positionOf(address who) returns (Position) {
+  reverts_if msg.value != 0;
+  ensures result.debt == positions[who].debt;
+}
+```
+
+The type of a parameter or return value is the struct's name, without `memory` or `calldata`. If two structs have the same name, write it with the contract that defines it, as in `Lending.Position`. A member of a struct inside a struct is `position.range.low`.
+
+A struct as a whole cannot be compared, so `ensures` says what becomes of each member. A member that no clause mentions may change. `sum` cannot add up a member of the entries of a mapping.
 
 ## forall
 

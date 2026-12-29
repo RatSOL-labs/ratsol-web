@@ -121,7 +121,7 @@ A few settings change the Yul in ways RatSOL does not follow. `extends`, `optimi
 
 ## Imports and libraries
 
-Imports through remappings work as they do for `forge build`. The contract you verify must be in the [supported subset](/docs/solidity/supported-subset), with the code it imports. That leaves out inheritance and calls to other contracts, so a contract that extends one of OpenZeppelin's cannot be verified yet. Libraries with only internal functions, and free functions, can be used.
+Imports through remappings work as they do for `forge build`. The contract you verify must be in the [supported subset](/docs/solidity/supported-subset), with the code it imports. That leaves out calls to other contracts, `string` state variables and `immutable`, which many of OpenZeppelin's contracts use. Base contracts, libraries with only internal functions, and free functions can be used.
 
 ## Alongside forge test
 
@@ -131,4 +131,4 @@ A useful habit, which the examples follow, is to keep a buggy variant of a contr
 
 ## Time and memory
 
-Every run finds every proof again. The smallest example takes about 20 seconds and up to 4 GB of memory, and larger contracts take minutes. Allow 8 GB of free memory. To check one contract while you work on it, name its source file instead of running the whole project.
+Every run finds every proof again. The smallest example takes about 20 seconds and up to 4 GB of memory, and larger contracts take minutes. Allow 8 GB of free memory, and 10 GB for a contract like the Sale example. To check one contract while you work on it, name its source file instead of running the whole project.

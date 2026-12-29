@@ -10,25 +10,34 @@ The grammar is written in EBNF. `=` defines a rule, `,` is sequence, `|` is choi
 spec-file      = "spec", identifier, "{", { item }, "}" ;
 
 item           = function-block
+               | unselected-block
                | invariant-decl
                | ghost-decl ;
 
 function-block = "function", identifier, "(", [ parameters ], ")",
-                 [ "returns", "(", value-type, ")" ], "{", { clause }, "}" ;
+                 [ "returns", "(", returns, ")" ], "{", { clause }, "}" ;
+
+unselected-block = ( "receive" | "fallback" ), "(", ")", "{", { clause }, "}" ;
+
+returns        = return, { ",", return } ;
+return         = ( value-type | struct-type ), [ identifier ] ;
 
 parameters     = parameter, { ",", parameter } ;
-parameter      = value-type, identifier ;
+parameter      = ( value-type | struct-type ), identifier ;
 
 clause         = ( "requires", expression
                  | "reverts_if", expression
                  | "ensures", expression
-                 | "update", identifier, "=", expression ), ";" ;
+                 | "update", identifier, "=", expression
+                 | "emits", identifier, "(", [ expressions ], ")", [ "if", expression ] ), ";" ;
+
+expressions    = expression, { ",", expression } ;
 
 invariant-decl = "invariant", expression, ";" ;
 ghost-decl     = "ghost", ( "uint256" | "uint" ), identifier, "=", number, ";" ;
 ```
 
-A file holds one `spec` block, and its name must be the contract's.
+A file holds one `spec` block, and its name must be the contract's. If `returns` has more than one value, a clause can read only the ones with a name.
 
 ## Types
 
@@ -37,6 +46,7 @@ value-type    = "bool" | "address" | uint-type | int-type | bytes-type ;
 uint-type     = "uint" | "uint8" | "uint16" | … | "uint248" | "uint256" ;
 int-type      = "int" | "int8" | "int16" | … | "int248" | "int256" ;
 bytes-type    = "bytes1" | "bytes2" | … | "bytes31" | "bytes32" ;
+struct-type   = [ identifier, "." ], identifier ;          (* a struct of the contract *)
 ```
 
 `uint` is `uint256` and `int` is `int256`, as in Solidity.
@@ -58,17 +68,22 @@ primary     = number
             | "true" | "false"
             | "result"
             | "msg", ".", ( "sender" | "value" )
-            | identifier
-            | identifier, "[", expression, "]"
-            | identifier, "[", expression, "]", "[", expression, "]"
+            | "address", "(", "this", ")"
+            | path
+            | "result", member, { member }
+            | path, "[", expression, "]", { member }
+            | path, "[", expression, "]", "[", expression, "]"
             | "old", "(", expression, ")"
-            | "sum", "(", identifier, ")"
+            | "sum", "(", path, ")"
             | "type", "(", ( uint-type | int-type ), ")", ".", ( "max" | "min" )
             | "forall", "(", value-type, identifier, ")", expression
             | "(", expression, ")" ;
+
+path        = identifier, { member } ;          (* a.b is the member b of a struct a *)
+member      = ".", identifier ;
 ```
 
-An `identifier` in an expression names a parameter of the enclosing function, the variable bound by an enclosing `forall`, a ghost variable or a state variable of the contract. The name of a parameter or of a `forall` variable may not be one of a state variable or ghost variable, so no name shadows one of those.
+An `identifier` in an expression names a parameter or a named return value of the enclosing function, the variable bound by an enclosing `forall`, a ghost variable, or a state variable or an immutable of the contract. The name of a parameter, a return value or a `forall` variable may not be one of a state variable, an immutable or a ghost variable, so no name shadows one of those.
 
 ## Operator precedence
 
@@ -108,15 +123,15 @@ The grammar accepts some combinations that the check against the contract then r
 
 | Construct | Allowed in | Not allowed in |
 |---|---|---|
-| `old(…)` | `ensures`, `update` | `requires`, `reverts_if`, `invariant`, inside another `old` |
-| `result` | `ensures`, `update` | everywhere else |
+| `old(…)` | `ensures`, `update`, `emits` | `requires`, `reverts_if`, `invariant`, inside another `old` |
+| `result` | `ensures`, `update`, `emits` | everywhere else |
 | parameters, `msg.*` | the clauses of a function | `invariant` |
-| ghost variables | `invariant`, the right side of `update` | `requires`, `reverts_if`, `ensures` |
+| ghost variables | `invariant`, the right side of `update` | `requires`, `reverts_if`, `ensures`, `emits` |
 | `m[a][b]` | the clauses of a function | `invariant` |
-| `forall` variable as a key of `m[a][b]` | `ensures` | `requires`, `reverts_if` |
+| `forall` variable as a key of `m[a][b]` | `ensures`, `emits` | `requires`, `reverts_if` |
 | `update` | a function, at most once for each ghost variable | |
 
-`m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, a parameter, a state variable or a `forall` variable.
+`m[k].x` takes a mapping from `address` to a struct, `m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or a `forall` variable.
 
 ## Lexical rules
 

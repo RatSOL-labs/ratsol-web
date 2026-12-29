@@ -72,7 +72,7 @@ Comments are written as in Solidity, with `//` and `/* … */`.
 
 ## Every function, exactly once
 
-A specification must cover every function a call can select, and each of them exactly once. That includes the getters `solc` generates for `public` state variables: `address public owner` gives the contract an `owner()` function, so the specification needs an `owner()` block.
+A specification must cover every function a call can select, and each of them exactly once. That includes the getters `solc` generates for `public` state variables: `address public owner` gives the contract an `owner()` function, so the specification needs an `owner()` block. It includes the functions the contract inherits, and `receive` and `fallback` if it has them (see [receive and fallback](/docs/specifications/clauses#receive-and-fallback)).
 
 A function is named by its Solidity name and parameter types, so overloads are told apart: `transfer(address,uint256)` and `transfer(address)` are two functions and need two blocks.
 
@@ -86,7 +86,7 @@ The rule is deliberately strict. A specification that forgot a function would ot
 
 <Note>
 
-The type in `returns (T)` is not compared with the contract's. A wrong type changes what the statement says about the return data: the proof then fails, or proves something weaker than you meant. Copy return types from the contract. For a function with several return values, or one that returns a `string` or an array, leave `returns` out: the specification cannot say what it returns.
+The types in `returns (...)` are not compared with the contract's. A wrong type changes what the statement says about the return data: the proof then fails, or proves something weaker than you meant. Copy return types from the contract. For a function that returns a `string` or an array, leave `returns` out: the specification cannot say what it returns.
 
 </Note>
 
@@ -94,7 +94,7 @@ The type in `returns (T)` is not compared with the contract's. A wrong type chan
 
 RatSOL translates a specification into one Lean statement per function. For a function `f`, the statement says:
 
-> For any storage, any caller, any `msg.value` and any arguments of the declared types, if the `requires` clauses and the invariants hold before the call, then the call reverts exactly when one of the `reverts_if` conditions holds. If it does not revert, it returns a value of the declared type, the `ensures` clauses hold of the storage before and after the call, and the invariants still hold.
+> For any storage, any caller, any `msg.value` and any arguments of the declared types, if the `requires` clauses and the invariants hold before the call, then the call reverts exactly when one of the `reverts_if` conditions holds. If it does not revert, it returns a value of the declared type, the `ensures` clauses hold of the storage before and after the call, it has emitted exactly the events of the `emits` clauses, if there are any, and the invariants still hold.
 
 Three properties of that sentence matter in practice:
 

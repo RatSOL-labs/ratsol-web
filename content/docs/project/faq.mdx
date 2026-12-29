@@ -38,7 +38,7 @@ Yes, as it uses any other command: `ratsol verify` has exit codes and `--json`. 
 
 ## Which Solidity can RatSOL verify?
 
-A defined subset, which covers value types, mappings, modifiers, `require`, `assert`, custom errors, events and internal functions. Loops, inheritance, structs and arrays in storage, `immutable`, `block.timestamp` and calls to other contracts are not supported yet. A contract outside the subset is reported as `UNSUPPORTED`, with the construct and its line. See [Supported subset](/docs/solidity/supported-subset).
+A defined subset, which covers value types, structs, mappings, inheritance, modifiers, `require`, `assert`, custom errors, events and internal functions. Loops, arrays in storage, `block.timestamp` and calls to other contracts are not supported yet. A contract outside the subset is reported as `UNSUPPORTED`, with the construct and its line. See [Supported subset](/docs/solidity/supported-subset).
 
 ## Does RatSOL say anything about gas?
 
@@ -50,7 +50,7 @@ Not yet. A contract that calls another one is `UNSUPPORTED`. It is planned for p
 
 ## How long does a proof take?
 
-It depends on the contract. The Owner example takes about 20 seconds and 4 GB of memory, the ERC-20 example about 6 minutes and 6 GB. Each run finds every proof again.
+It depends on the contract. The Owner example takes about 20 seconds and 4 GB of memory, the ERC-20 example about 6 minutes and 6 GB, and Sale, the largest, about 8.4 GB. Each run finds every proof again.
 
 ## Is there a hosted version or an MCP server?
 

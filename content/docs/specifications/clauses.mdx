@@ -1,4 +1,4 @@
-A function block holds four kinds of clauses. `requires` states what you assume before the call, `reverts_if` states exactly when it reverts, `ensures` states what holds after a call that does not revert, and `update` changes a ghost variable. This page covers each one, how they combine, and the mistakes people make most often.
+A function block holds five kinds of clauses. `requires` states what you assume before the call, `reverts_if` states exactly when it reverts, `ensures` states what holds after a call that does not revert, `emits` lists its events, and `update` changes a ghost variable. This page covers each one, how they combine, and the mistakes people make most often.
 
 ```spec
 function withdraw(uint256 amount) {
@@ -60,6 +60,27 @@ function owner() returns (address) {
 
 `ensures` says nothing about calls that revert, and it does not need to: a reverted call leaves the storage as it was.
 
+## emits
+
+`emits E(e₁, e₂, …);` lists an event of a call that does not revert. Several clauses stand in the order in which the events are emitted, and `if` gives the condition under which one is:
+
+```spec
+function pay(address to, uint128 amount) {
+  reverts_if msg.value != 0;
+  reverts_if amount < fee;
+  emits FeePaid(msg.sender, fee) if fee != 0;
+  emits Paid(msg.sender, to, amount - fee);
+}
+```
+
+The list is exact. A call that leaves out one of these events, emits it twice, gives it another argument, changes the order or emits any other event does not meet the specification. Three things to know:
+
+- **A function without `emits` says nothing about its events.** To say that it emits none, write a clause whose condition is `false`: `emits Paid(to, to, 0) if false;`.
+- **State variables are read after the call**, as in `ensures`. A function that emits the owner it replaces needs `emits OwnerChanged(old(owner), newOwner);`.
+- **An argument is a value of the parameter's type.** Arithmetic does not wrap, so with a `uint256` parameter `amount - fee` must not be negative.
+
+The event may be the contract's own, inherited, or one of a library, another contract or the file level. All its parameters need a type that a specification has, so an event with a `string` or an array cannot be listed. Nor can one of two events that share their name and number of parameters.
+
 ## update
 
 `update g = e;` gives a ghost variable `g` its value after the call. State variables in `e` are read as in an `ensures` clause: written plainly, after the call, and inside `old(…)`, before it. A ghost variable in `e` is always its value before the call, without `old`. The specification of `Vault` counts what was deposited:
@@ -70,17 +91,42 @@ update deposited = deposited + msg.value;
 
 A ghost variable that a function does not update keeps its value, and a function updates each one at most once. `update` applies only to calls that do not revert, and it only changes the specification's bookkeeping, never the contract. See [Invariants and ghost variables](/docs/specifications/invariants-and-ghosts).
 
+## receive and fallback
+
+A contract's `receive` and `fallback` have no name a call can select, so each has a block of its own, without `function`. The clauses mean what they mean in a function:
+
+```spec
+receive() {
+  reverts_if received + msg.value > type(uint256).max;
+  ensures received == old(received) + msg.value;
+  ensures fallbackCalls == old(fallbackCalls);
+}
+
+fallback() {
+  reverts_if msg.value != 0;
+  reverts_if fallbackCalls + 1 > type(uint256).max;
+  ensures fallbackCalls == old(fallbackCalls) + 1;
+  ensures received == old(received);
+}
+```
+
+The block of `receive` is about every call with empty calldata. The block of `fallback` is about every call whose calldata selects no function and does not go to `receive`; without a `receive`, that includes empty calldata. A contract that has one of the two needs its block, and a contract that does not have it cannot have the block.
+
+A clause cannot mention the calldata. A `fallback` that takes it as a parameter, `fallback(bytes calldata)`, is not supported.
+
 ## How the clauses combine
 
-For a function with clauses `requires R`, `reverts_if V₁`, `V₂`, …, `ensures E₁`, `E₂`, … and invariants `I`, the statement RatSOL proves reads:
+For a function with clauses `requires R`, `reverts_if V₁`, `V₂`, …, `ensures E₁`, `E₂`, …, the events `L` that the `emits` clauses list, and invariants `I`, the statement RatSOL proves reads:
 
 ```plain
 R ∧ I  (before the call)
   ⇒  ( call reverts  ⇔  V₁ ∨ V₂ ∨ … )
-     ∧ ( call does not revert  ⇒  E₁ ∧ E₂ ∧ … ∧ I (after the call) )
+     ∧ ( call does not revert  ⇒  E₁ ∧ E₂ ∧ … ∧ I (after the call) ∧ the log is L )
 ```
 
-The clauses inside a block may appear in any order. By convention, write `requires` first, then `reverts_if`, then `ensures`, then `update`.
+Without `emits` clauses, the last part is left out.
+
+The clauses inside a block may appear in any order, except that `emits` clauses follow the order of the events. By convention, write `requires` first, then `reverts_if`, then `ensures`, then `emits`, then `update`.
 
 ## Common mistakes
 

@@ -1,4 +1,4 @@
-The [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples) repository holds eight small contracts, each with a specification that RatSOL proves, and one or more mutants: copies of the contract with a deliberate bug that the same specification must reject. A ninth contract, Receiver, has no specification. It is there to test the semantics.
+The [ratsol-examples](https://github.com/RatSOL-labs/ratsol-examples) repository holds fifteen small contracts, each with a specification that RatSOL proves, and one or more mutants: copies of the contract with a deliberate bug that the same specification must reject.
 
 Each example adds something the ones before it did not have, so together they show what a proof covers and how a specification catches a bug. The first five have a page here and are also listed in [Explore](/explore), filed by the use case their pattern serves.
 
@@ -11,12 +11,18 @@ Each example adds something the ones before it did not have, so together they sh
 | [Tally](/docs/examples/tally) | Internal functions that stay Yul functions, an early return (`leave`), a cap written as `x < cap ? x : cap` | `TallyBuggy`: `_min` returns the larger value |
 | [Token](/docs/examples/token) | `require` with a message, checked subtraction, a transfer to oneself, an invariant over the sum of a mapping | `TokenBuggy`: a transfer to oneself mints |
 | [Range](/docs/examples/range) | Packed storage (two `uint128` in one slot, an `address` and a `bool` in another), `if/else`, `assert`, an invariant | `RangeBuggy`: including a value inside the range shrinks it |
-| [Listing](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/Listing.spec) | State variables of many widths: `uint96`, `uint64`, `uint8`, `bytes4`, `bytes32` | `ListingTruncatedPrice`: the price wraps around; `ListingWrongTag`: the tag is taken from the terms |
-| [Position](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/Position.spec) | Signed integers: `int256`, and two packed `int24` | `PositionBuggy`: a loss is not recorded |
-| [ERC20](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.1.0/spec/ERC20.spec) | `approve`, `transferFrom` and allowances in a nested mapping, and events | `ERC20KeepsAllowance`: an allowance can be spent again and again; `ERC20UncheckedAllowance`: anyone can move anyone's tokens |
-| Receiver | `receive` and a non-payable `fallback` | `ReceiverBuggy`: the `fallback` is payable |
+| [Listing](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/Listing.spec) | State variables of many widths: `uint96`, `uint64`, `uint8`, `bytes4`, `bytes32` | `ListingTruncatedPrice`: the price wraps around; `ListingWrongTag`: the tag is taken from the terms |
+| [Position](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/Position.spec) | Signed integers: `int256`, and two packed `int24` | `PositionBuggy`: a loss is not recorded |
+| [ERC20](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/ERC20.spec) | `approve`, `transferFrom` and allowances in a nested mapping, and events | `ERC20KeepsAllowance`: an allowance can be spent again and again; `ERC20UncheckedAllowance`: anyone can move anyone's tokens; `ERC20SilentTransferFrom`: a transfer without its event |
+| [CappedCounter](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/CappedCounter.spec) | A base contract, an interface, `override` and `super`, and an invariant over an inherited variable | `CappedCounterBuggy`: the cap is checked before the addition |
+| [Gate](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/Gate.spec) | Modifiers, one of which runs code after the function's body | `GateBuggy`: a function lacks its modifier |
+| [Budget](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/Budget.spec) | Custom errors | `BudgetBuggy`: spends what is left, where it should revert |
+| [Quote](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/Quote.spec) | Functions with two return values | `QuoteBuggy`: the second value is wrong at the limit |
+| [Sale](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/Sale.spec) | `immutable` variables that the constructor sets, and a check on `address(this)` | `SaleOversold`: it sells more than the cap |
+| [Lending](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/Lending.spec) | Structs: in a mapping, in a state variable, as a parameter and as a return value | `LendingBuggy`: only the new amount is compared with the deposit, not the whole debt |
+| [Receiver](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.0/spec/Receiver.spec) | `receive` and a non-payable `fallback` | `ReceiverBuggy`: the `fallback` is payable |
 
-Receiver tests the semantics rather than a proof, and `ratsol verify` does not support `receive` and `fallback` yet. The Foundry tests and ratsol-lean run the same eight scenarios on it, one on the EVM and one on the Lean semantics, and their results must match.
+Receiver also tests the semantics. The Foundry tests and ratsol-lean run the same eight scenarios on it, one on the EVM and one on the Lean semantics, and their results must match.
 
 ## Specifications and the contracts they reject
 
@@ -37,7 +43,7 @@ Every specification is `PROVED` for its contract and `DISPROVED` for each of its
 You need RatSOL installed (see [Installation](/docs/getting-started/installation)), and [Foundry](https://getfoundry.sh) for the tests.
 
 ```bash
-git clone --branch v0.1.0 https://github.com/RatSOL-labs/ratsol-examples
+git clone --branch v0.2.0 https://github.com/RatSOL-labs/ratsol-examples
 cd ratsol-examples
 forge test
 ```
@@ -50,7 +56,7 @@ To verify one example, name its source file:
 ratsol verify src/Owner.sol
 ```
 
-Without a source file, `ratsol verify` verifies every contract that has a `spec/C.spec`, one after another. That takes a while: Owner takes about 20 seconds, Vault, Tally, Token and Range from about 50 seconds to four minutes each, and ERC20 about six.
+Without a source file, `ratsol verify` verifies every contract that has a `spec/C.spec`, one after another. That takes a while: Owner takes about 20 seconds, Vault, Tally, Token and Range from about 50 seconds to four minutes each, ERC20 about six, and Sale about three and a half, with 8.4 GB of memory.
 
 ### Running a mutant
 
