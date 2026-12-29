@@ -10,8 +10,8 @@ Two rules hold throughout:
 `ratsol doctor` checks every dependency and exits with 1 if one is missing or wrong. A healthy installation looks like this:
 
 ```text
-ratsol 0.1.0
-lean core  ~/.ratsol/lean/0.1.0        be633ae                 built
+ratsol 0.2.0
+lean core  ~/.ratsol/lean/0.2.0        6e7dbbd                 built
 lean       ~/.elan/bin/lean            4.37.1                  the version the core needs
 solc       ~/.ratsol/solc/0.8.39/solc  0.8.39+commit.ce47f2c8  sha256 ok
 cvc5       ~/.ratsol/bin/cvc5          1.5.0                   sha256 ok
@@ -290,7 +290,7 @@ every function keeps the invariant, but that the deployment establishes it is no
 
 **Cause.** Each contract is proved by a Lean process. Owner, the smallest example, uses up to 4 GB, and larger contracts need more. A process the system kills gives a result that is not `PROVED`, which says nothing about the contract.
 
-**Fix.** Close other programs, or use a machine with more memory. Allow 8 GB of free memory.
+**Fix.** Close other programs, or use a machine with more memory. Allow 8 GB of free memory, and 10 GB for a contract like the Sale example.
 
 ## Usage errors
 

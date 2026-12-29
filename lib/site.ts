@@ -12,10 +12,10 @@ export const SUPPORT_ADDRESS = "0x0c2eE85a4DAf8E9e92a88ECB810AE4E26833B26a";
 export const SUPPORT_URL = `https://ponsfamily.com/launchpad/${SUPPORT_ADDRESS}`;
 
 /** The release the site describes, without its patch number. */
-export const RELEASE = "beta 0.1";
+export const RELEASE = "beta 0.2";
 
 /** The tag of ratsol-examples that goes with that release. The docs name it too, where they clone the examples and link to them. */
-export const EXAMPLES_TAG = "v0.1.0";
+export const EXAMPLES_TAG = "v0.2.0";
 
 export const SITE_TITLE = "RatSOL: Solidity, with a proof attached";
 export const SITE_DESCRIPTION =
