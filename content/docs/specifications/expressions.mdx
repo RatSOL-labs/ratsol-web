@@ -24,6 +24,8 @@ Packed state variables are read as their own fields: in `Range`, `low` and `high
 
 A `constant` of the contract has no name in a specification. Write its value: `1000`, not `FEE`.
 
+A `private` variable of a base contract has a name in a specification, but not in the contract. If that name is a constant in the contract, a base contract or one of their files, reading it is an `ERROR`: `cap` would be the variable, and not the constant. See [Troubleshooting](/docs/project/troubleshooting#a-name-that-means-something-else-in-the-contract).
+
 There are no literals for `address` and `bytesN` values, and a number cannot be compared with one. An `address` can be compared with `msg.sender`, `address(this)`, a parameter, a state variable or an immutable.
 
 ## Operators

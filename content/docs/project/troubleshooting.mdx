@@ -10,8 +10,8 @@ Two rules hold throughout:
 `ratsol doctor` checks every dependency and exits with 1 if one is missing or wrong. A healthy installation looks like this:
 
 ```text
-ratsol 0.2.0
-lean core  ~/.ratsol/lean/0.2.0        6e7dbbd                 built
+ratsol 0.2.1
+lean core  ~/.ratsol/lean/0.2.1        3cc5e24                 built
 lean       ~/.elan/bin/lean            4.37.1                  the version the core needs
 solc       ~/.ratsol/solc/0.8.39/solc  0.8.39+commit.ce47f2c8  sha256 ok
 cvc5       ~/.ratsol/bin/cvc5          1.5.0                   sha256 ok
@@ -176,6 +176,26 @@ the specification does not check: line 3, column 5: unknown name 'balance'
 **Cause.** The name is not a state variable, an immutable, a parameter or a ghost variable. The names of the contract's constants are not known either.
 
 **Fix.** Correct the spelling. For a constant, write its value. See [Expressions](/docs/specifications/expressions#values).
+
+### A name that means something else in the contract
+
+```text
+the specification does not check: line 3, column 5: 'cap' would be read from the private variable `cap` of Base (src/Minter.sol:5), but in Minter `cap` is the constant `cap` (src/Minter.sol:10). Rename one of them in the contract or, to mean a constant, write its value
+```
+
+**Cause.** A base contract has a `private` variable with this name, and in the contract the name is something else, such as a constant. The specification would be about the variable, although the contract's own code means the constant. For a member `limits.max` of a struct, the other declaration can also be a library, contract, enum, imported file or variable `limits`.
+
+**Fix.** To mean the constant, write its value. To mean the variable, rename one of the two in the contract.
+
+### Swapped names of parameters or return values
+
+```text
+the specification does not check: line 2, column 3: 'to' is parameter 1 of move here, but parameter 2 in the contract
+```
+
+**Cause.** The specification gives a parameter or a return value the name that another one has in the contract. The names are not part of the signature, so the clauses would be about the wrong one without a warning.
+
+**Fix.** Give each one the name it has in the contract, or a new name. Names that the function does not use in the contract are allowed.
 
 ### A function is missing or specified twice
 

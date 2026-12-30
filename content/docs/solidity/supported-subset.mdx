@@ -49,7 +49,7 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | Recursion | No | |
 | `receive`, `fallback` | Yes | Each has [a block of its own](/docs/specifications/clauses#receive-and-fallback) |
 | `fallback` that takes the calldata, `fallback(bytes calldata)` | No | A specification cannot mention the calldata |
-| Inheritance, interfaces included | Yes | `virtual`, `override` and `super` too. If two state variables have the same name, a specification cannot use it |
+| Inheritance, interfaces included | Yes | `virtual`, `override` and `super` too. If two state variables have the same name, a specification cannot use it. The same goes for a `private` variable of a base contract with [the name of a constant](/docs/specifications/expressions#values) |
 | Libraries with external functions | No | Calling them needs `delegatecall` |
 
 ## Statements and expressions
@@ -67,6 +67,10 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | Inline assembly: arithmetic, storage, memory, `return`, `revert` | Yes | |
 | `for`, `while`, `do` loops | No | |
 | `msg.data`, reading calldata in assembly | No | |
+| Setting a calldata variable in assembly, `a.offset := 4` | No | |
+| `returndatacopy` in assembly | No | Without calls to other contracts there is no return data, so it reverts, unless it copies nothing from position 0 |
+| A pointer to a function with a calldata parameter or return value | Yes | Not in a contract with inline assembly |
+| Inline assembly that a constructor runs | Yes | [Not `return` or `stop`](/docs/specifications/constructors#code-that-a-constructor-returns). With an invariant, [not in a constructor with parameters, and not `codesize` or `codecopy`](/docs/specifications/constructors#inline-assembly-in-a-constructor) |
 | `block.*`, `tx.*`, `gasleft()` | No | `block.timestamp` and `block.number` included |
 | `address(this)` | Yes | Also in a specification |
 | `.balance`, `.code`, `.codehash` | No | `address(this).balance` included |

@@ -17,7 +17,7 @@ You do not need to install `solc` or cvc5 yourself: `ratsol setup` downloads the
 ## Install the command
 
 ```bash
-cargo install --locked --git https://github.com/RatSOL-labs/ratsol-cli --tag v0.2.0 ratsol
+cargo install --locked --git https://github.com/RatSOL-labs/ratsol-cli --tag v0.2.1 ratsol
 ```
 
 This puts `ratsol` in Cargo's binary directory (usually `~/.cargo/bin`). Check it:
@@ -27,7 +27,7 @@ ratsol --version
 ```
 
 ```text
-ratsol 0.2.0
+ratsol 0.2.1
 ```
 
 ## Install the Lean core and the binaries
@@ -40,7 +40,7 @@ ratsol setup
 
 | Path | What |
 |---|---|
-| `lean/0.2.0/` | [ratsol-lean](https://github.com/RatSOL-labs/ratsol-lean), at the exact commit this version of `ratsol` is made for, built with elan and Lake |
+| `lean/0.2.1/` | [ratsol-lean](https://github.com/RatSOL-labs/ratsol-lean), at the exact commit this version of `ratsol` is made for, built with elan and Lake |
 | `solc/0.8.39/solc` | The official `solc` 0.8.39 binary, from [binaries.soliditylang.org](https://binaries.soliditylang.org) |
 | `bin/cvc5` | The official cvc5 1.5.0 binary, from its [release](https://github.com/cvc5/cvc5/releases/tag/cvc5-1.5.0) |
 
@@ -63,8 +63,8 @@ ratsol doctor
 `ratsol doctor` prints every dependency with its path, its version and its state, and exits with 1 if one is missing or wrong:
 
 ```text
-ratsol 0.2.0
-lean core  ~/.ratsol/lean/0.2.0        6e7dbbd                 built
+ratsol 0.2.1
+lean core  ~/.ratsol/lean/0.2.1        3cc5e24                 built
 lean       ~/.elan/bin/lean            4.37.1                  the version the core needs
 solc       ~/.ratsol/solc/0.8.39/solc  0.8.39+commit.ce47f2c8  sha256 ok
 cvc5       ~/.ratsol/bin/cvc5          1.5.0                   sha256 ok
