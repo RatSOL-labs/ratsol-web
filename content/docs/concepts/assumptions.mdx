@@ -50,7 +50,7 @@ Other calldata is not covered by the theorem:
 | Badly encoded arguments, such as an `address` with upper bits set | Reverts |
 | Extra bytes after the arguments | Ignored |
 
-That behaviour is `solc`'s, and it is trusted. For the first five examples, separate theorems in ratsol-lean prove that an unknown selector and short calldata revert. A contract whose source, or that of a contract it inherits from, reads the calldata, with `msg.data` or in inline assembly, is `UNSUPPORTED`. So is one whose inline assembly sets a calldata variable, as in `a.offset := 4`, or that has both inline assembly and a function pointer with a calldata parameter or return value: its code could then read what a caller sends after the arguments.
+That behaviour is `solc`'s, and it is trusted. For the first five examples, separate theorems in ratsol-lean prove that an unknown selector and short calldata revert. A contract whose source, or that of a contract it inherits from, reads the calldata, with `msg.data` or in inline assembly, is `UNSUPPORTED`. So is one whose inline assembly sets a calldata variable, as in `a.offset := 4`, or that has both inline assembly and a function pointer with a calldata parameter or return value: its code could then read what a caller sends after the arguments. In a contract with inline assembly, the compiled code of each function is checked as well: if it reads calldata after the arguments, or at a position that `ratsol` cannot tell, the contract is `UNSUPPORTED`.
 
 ## The deployment
 
