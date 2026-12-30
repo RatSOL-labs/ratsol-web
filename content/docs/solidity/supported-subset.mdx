@@ -69,7 +69,7 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | `msg.data`, reading calldata in assembly | No | |
 | Setting a calldata variable in assembly, `a.offset := 4` | No | |
 | A pointer to a function with a calldata parameter or return value | Yes | Not in a contract with inline assembly |
-| Inline assembly that a constructor runs | Yes | With an invariant, [not in a constructor with parameters, and not `codesize` or `codecopy`](/docs/specifications/constructors#inline-assembly-in-a-constructor) |
+| Inline assembly that a constructor runs | Yes | [Not `return` or `stop`](/docs/specifications/constructors#code-that-a-constructor-returns). With an invariant, [not in a constructor with parameters, and not `codesize` or `codecopy`](/docs/specifications/constructors#inline-assembly-in-a-constructor) |
 | `block.*`, `tx.*`, `gasleft()` | No | `block.timestamp` and `block.number` included |
 | `address(this)` | Yes | Also in a specification |
 | `.balance`, `.code`, `.codehash` | No | `address(this).balance` included |

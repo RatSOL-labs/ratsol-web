@@ -14,9 +14,10 @@ This result relies on, without proof:
   - Gas is not modelled: the result says nothing about running out of gas.
   - solc's translation of the verified Yul into bytecode, optimizer included.
   - That the Yul and the bytecode come from the same solc run, which ratsol-cli makes.
+  - That the creation code returns the runtime bytecode, with the values of the immutables in it, so that the deployed code is the code this result is about. ratsol-core refuses a constructor that can return other code from inline assembly, but there is no theorem about it.
 ```
 
-A specification with an invariant adds three lines about the deployment. In JSON, the same list is the `trusted` array:
+A specification with an invariant adds two lines about the deployment. In JSON, the same list is the `trusted` array:
 
 ```bash
 ratsol verify src/Owner.sol --json | jq -r '.trusted[]'
@@ -34,6 +35,7 @@ ratsol verify src/Owner.sol --json | jq -r '.trusted[]'
 | The Lean kernel and three axioms | A false statement is accepted | `leanchecker` replays each proof through the kernel in a separate process |
 | No collision of [keccak256](/docs/concepts/assumptions#keccak256) on the slots a theorem names | A theorem about a mapping says nothing | Cannot be proved. It is a hypothesis in the theorem's statement |
 | `solc`, from Yul to bytecode | The deployed code does not do what its Yul does | Not checked by RatSOL |
+| The constructor returns the runtime code | The contract on chain has other code than the one the theorem is about | A constructor that can [return other code](/docs/specifications/constructors#code-that-a-constructor-returns) is `UNSUPPORTED` |
 
 The tests are tests, not proofs. They are the reason to believe these parts, and the reason they are on the list.
 

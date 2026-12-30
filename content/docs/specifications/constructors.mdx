@@ -101,6 +101,21 @@ Whoever deploys a contract can send more bytes after the constructor's arguments
 
 This includes the assembly in modifiers, base contracts, initial values, libraries and functions that the constructor uses. Assembly that only other functions run does not matter.
 
+## Code that a constructor returns
+
+The code at a contract's address is what its constructor returns. `solc` writes a constructor that returns the runtime code, but `return` in inline assembly deploys any other bytes instead, and `stop` deploys none:
+
+```solidity
+constructor() {
+    assembly {
+        mstore(0, shl(240, 0x33ff))
+        return(0, 2) // the contract's code is now 0x33ff
+    }
+}
+```
+
+A result about the runtime code would say nothing about such a contract. So it is `UNSUPPORTED` if its constructor can run `return` or `stop` in inline assembly, with or without an invariant. A function that both the constructor and calls use counts too. In functions that the constructor does not use, `return` and `stop` are supported.
+
 ## Which code is proved
 
 A function's statement is about the runtime code, the code stored at the contract's address. The deployment's theorem is about the creation code: the part of `solc`'s Yul that runs once and writes the initial storage. Both come from the same `solc` run. That the creation code returns the runtime bytecode, with the values of the immutables in it, is trusted.
