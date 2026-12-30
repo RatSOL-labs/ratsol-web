@@ -2,7 +2,7 @@ A constructor runs once, when the contract is deployed, and it decides the first
 
 ## Without an invariant
 
-The specification is about the deployed code only. Each function's statement starts from any storage at all, including storage no constructor would leave, so it holds whatever the constructor did. Nothing is claimed about the constructor itself.
+The specification is about the deployed code only. Each function's statement starts from any storage at all, including storage no constructor would leave, so it holds whatever storage the constructor left. Nothing is claimed about the constructor itself, and that it [returns the code](#code-that-a-constructor-returns) the specification is about is trusted.
 
 `Owner` is such a case. Its constructor makes the deployer the owner, and `spec/Owner.spec` says nothing about it.
 
@@ -115,6 +115,8 @@ constructor() {
 ```
 
 A result about the runtime code would say nothing about such a contract. So it is `UNSUPPORTED` if its constructor can run `return` or `stop` in inline assembly, with or without an invariant. A function that both the constructor and calls use counts too. In functions that the constructor does not use, `return` and `stop` are supported.
+
+For this rule and the one about bytes after the arguments, a function counts as used if the constructor uses a function of the contract with the same name. If only an overload has the assembly, give it another name.
 
 ## Which code is proved
 
