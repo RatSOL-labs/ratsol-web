@@ -54,7 +54,7 @@ That behaviour is `solc`'s, and it is trusted. For the first five examples, sepa
 
 ## The deployment
 
-Without an invariant, a specification says nothing about the constructor: the theorem starts from any storage. With one, a second theorem says that every deployment leaves a storage in which the invariant holds. See [Constructors](/docs/specifications/constructors).
+Without an invariant, a specification says nothing about the constructor: the theorem starts from any storage. With one, a second theorem says that every deployment leaves a storage in which the invariant holds. It covers the constructor's arguments, encoded as the ABI says, with no bytes after them. `solc`'s code ignores such bytes, which is trusted, and a constructor that could read them in inline assembly is `UNSUPPORTED`. See [Constructors](/docs/specifications/constructors).
 
 ## What a specification cannot say
 

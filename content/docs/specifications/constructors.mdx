@@ -92,6 +92,15 @@ This is what a constructor that breaks the invariant looks like. Here, the const
 
 The deployment is also not proved when a parameter of the constructor is not of a value type, such as a `string`. The report then says `not tried`.
 
+## Inline assembly in a constructor
+
+Whoever deploys a contract can send more bytes after the constructor's arguments. The deployed code is the same, and `solc`'s own code ignores these bytes, but inline assembly in the constructor can read them. The theorem does not cover such a deployment, so a contract is `UNSUPPORTED` if its specification has an invariant and its constructor can run
+
+- `codesize` or `codecopy` in inline assembly, or
+- any inline assembly, if the constructor has parameters: `solc` copies the added bytes to memory together with the arguments.
+
+This includes the assembly in modifiers, base contracts, initial values, libraries and functions that the constructor uses. Assembly that only other functions run does not matter.
+
 ## Which code is proved
 
 A function's statement is about the runtime code, the code stored at the contract's address. The deployment's theorem is about the creation code: the part of `solc`'s Yul that runs once and writes the initial storage. Both come from the same `solc` run. That the creation code returns the runtime bytecode, with the values of the immutables in it, is trusted.
