@@ -49,7 +49,7 @@ The subset is checked on the Solidity declarations and statements in `solc`'s AS
 | Recursion | No | |
 | `receive`, `fallback` | Yes | Each has [a block of its own](/docs/specifications/clauses#receive-and-fallback) |
 | `fallback` that takes the calldata, `fallback(bytes calldata)` | No | A specification cannot mention the calldata |
-| Inheritance, interfaces included | Yes | `virtual`, `override` and `super` too. If two state variables have the same name, a specification cannot use it |
+| Inheritance, interfaces included | Yes | `virtual`, `override` and `super` too. If two state variables have the same name, a specification cannot use it. The same goes for a `private` variable of a base contract with [the name of a constant](/docs/specifications/expressions#values) |
 | Libraries with external functions | No | Calling them needs `delegatecall` |
 
 ## Statements and expressions
