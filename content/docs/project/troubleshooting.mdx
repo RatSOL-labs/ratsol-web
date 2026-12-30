@@ -187,7 +187,7 @@ the specification does not check: line 3, column 5: 'cap' would be read from the
 
 **Fix.** To mean the constant, write its value. To mean the variable, rename one of the two in the contract.
 
-### Parameters in another order
+### Swapped names of parameters or return values
 
 ```text
 the specification does not check: line 2, column 3: 'to' is parameter 1 of move here, but parameter 2 in the contract
@@ -195,7 +195,7 @@ the specification does not check: line 2, column 3: 'to' is parameter 1 of move 
 
 **Cause.** The specification gives a parameter or a return value the name that another one has in the contract. The names are not part of the signature, so the clauses would be about the wrong one without a warning.
 
-**Fix.** Write the names in the contract's order. Names that the function does not use in the contract are allowed.
+**Fix.** Give each one the name it has in the contract, or a new name. Names that the function does not use in the contract are allowed.
 
 ### A function is missing or specified twice
 
