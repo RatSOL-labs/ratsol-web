@@ -63,7 +63,7 @@ Functions
 - the Lean kernel accepted a theorem stating that the contract meets its specification, for every caller, `msg.value`, well-encoded argument and storage;
 - the theorem depends on Lean's three standard axioms (`propext`, `Classical.choice`, `Quot.sound`) and nothing else: no `sorry`, and no native evaluation;
 - every function was proved, and, if the specification has an [invariant](/docs/specifications/invariants-and-ghosts), so was the theorem that the deployment establishes it;
-- a second Lean program, `leanchecker`, replayed the proof through the kernel.
+- the finished proof passed a second check, without the SMT solver loaded: it proves the expected statement from these axioms, and `leanchecker` replayed it through the kernel.
 
 Every report also says what the result relies on without proof: the specification itself, the semantics of Yul and the EVM in Lean, `solc`'s step from Yul to bytecode, the assumption that keccak256 gives different keys different slots, and a few more. See [Trusted computing base](/docs/concepts/trusted-computing-base) for the complete list, and [Verdicts](/docs/concepts/verdicts) for the other results: `DISPROVED`, `UNKNOWN`, `UNSUPPORTED` and `ERROR`.
 

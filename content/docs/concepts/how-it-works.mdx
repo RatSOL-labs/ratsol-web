@@ -79,7 +79,7 @@ The core writes a Lean file that reads the Yul text and the specification text a
 - Lean exits successfully and reports no error;
 - every function is proved, and, if the specification has an invariant, so is the theorem that the deployment establishes it;
 - each theorem depends on `propext`, `Classical.choice` and `Quot.sound`, and nothing else;
-- `leanchecker`, in a separate process that does not load the solver, accepts the proof when it replays it through the kernel.
+- the proof is accepted again in separate processes that do not load the solver: it proves the expected statements from these axioms, and `leanchecker` replays it through the kernel.
 
 A proof that uses `sorry`, or native evaluation (`native_decide`, `bv_decide`), never counts as `PROVED`. [Under the hood](/docs/concepts/under-the-hood) shows the generated file.
 
