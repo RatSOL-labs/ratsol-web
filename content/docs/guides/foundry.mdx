@@ -63,10 +63,10 @@ Verified against a specification that is not at the usual place:
   Token: spec/erc20/Token.spec, not spec/Token.spec
 ```
 
-- The first list has every specification that no contract was verified against. It covers the specification directory, `spec/` if `ratsol.toml` names another directory, and the directories inside them. The usual cause is a contract that is missing from the `[[contract]]` entries. Read this list before you trust the result of a project someone else wrote: its `ratsol.toml` decides what is verified.
+- The first list has every specification that no contract was verified against. It covers the whole project, whatever directory `ratsol.toml` names, except `lib`, `node_modules` and `.git`. Outside the specification directory and `spec/`, a `.spec` file counts only if it starts with `spec <Name>`, since other tools use the extension too. The usual cause is a contract that is missing from the `[[contract]]` entries. Read this list before you trust the result of a project someone else wrote: its `ratsol.toml` decides what is verified.
 - The second list has the contracts whose `[[contract]]` entry gives another `spec`.
 
-Neither list changes the exit code. With `--json`, both are printed on stderr.
+Neither list changes the exit code. Both are also printed on stderr, so you see them when the report goes to a file. With `--json`, they are only on stderr.
 
 A specification whose contract cannot be found is an `ERROR`, so a renamed contract does not go unnoticed:
 
