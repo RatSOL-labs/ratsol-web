@@ -191,6 +191,8 @@ With each result cut down to two of its fields:
 
 A specification whose contract no source file declares has a result with `contract: null` and status `ERROR`.
 
+Specifications that were not verified are not in the object, and `ok` can be `true` when there are some. They are [listed on stderr](/docs/guides/foundry#project-mode), so keep stderr in the log.
+
 ## Using it in a script
 
 One script can read both shapes by turning the first into a list:
