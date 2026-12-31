@@ -88,7 +88,7 @@ What to do depends on the reason:
 
 - **The proof did not close at some point of the code.** The optimizer produced code the validator could not relate to the Yul. Try another optimizer setting (a different number of runs, or the optimizer off); the bytecode changes and so does the proof. If you change the setting, deploy with the same one.
 - **The run hit the timeout or heartbeat limit.** Raise `--timeout` or `--max-heartbeats`, or set them in `ratsol.toml`.
-- **The bytecode does something the Yul does not.** This would be a difference between what `solc` was given and what it produced. Keep the working directory (`--keep-work-dir`) and report it, with the files, on the [ratsol-cli issue tracker](https://github.com/RatSOL-labs/ratsol-cli).
+- **The bytecode does something the Yul does not.** This would be a difference between what `solc` was given and what it produced. Keep the working directory (`--keep-work-dir`) and [report it privately](https://github.com/RatSOL-labs/ratsol-cli/security/advisories/new), with the files.
 
 A `not-validated` status is never silent: it is in the report, in the JSON, and with `--bytecode require` in the exit code.
 
