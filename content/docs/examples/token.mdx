@@ -25,7 +25,7 @@ contract Token {
 }
 ```
 
-`balanceOf` is a mapping at slot 0 and `totalSupply` is slot 1. The `require` reverts with the encoding of `Error("insufficient balance")`. The subtraction and the addition are both checked, so an overflow reverts with `Panic(0x11)`. The example leaves out events, `approve` and `transferFrom` to stay small. [ERC20](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/src/ERC20.sol), in the same repository, has them.
+`balanceOf` is a mapping at slot 0 and `totalSupply` is slot 1. The `require` reverts with the encoding of `Error("insufficient balance")`. The subtraction and the addition are both checked, so an overflow reverts with `Panic(0x11)`. The example leaves out events, `approve` and `transferFrom` to stay small. [ERC20](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.3/src/ERC20.sol), in the same repository, has them.
 
 ## The specification
 
