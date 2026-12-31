@@ -30,7 +30,7 @@ unknown field `timeout`, expected `max_heartbeats`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `src` | string | `src` from `foundry.toml`, else `"src"` | Where the contracts are |
+| `src` | string | `src` from `foundry.toml`, else `"src"` | Where the contracts are. If it is not Foundry's directory, `ratsol verify` [says so](/docs/guides/foundry#project-mode) |
 | `spec` | string | `"spec"` | Where the specifications are. Contract `C`'s is `<spec>/C.spec` unless a `[[contract]]` entry says otherwise |
 
 ### [verify]

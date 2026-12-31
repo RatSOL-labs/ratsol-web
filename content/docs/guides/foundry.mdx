@@ -53,9 +53,12 @@ Not verified, without a specification:
 
 The second list is a reminder: it does not change the exit code. Tests and scripts (`.t.sol`, `.s.sol`), abstract contracts, interfaces and libraries are not in it.
 
-RatSOL also tells you when a specification was left out, or is not the one you may expect, and when a contract has the name of a verified one:
+RatSOL also tells you when a specification was left out, or is not the one you may expect, when `ratsol.toml` names another source directory than Foundry's, and when a contract has the name of a verified one. For example:
 
 ```text
+Contracts were looked for in another directory than Foundry's:
+  contracts/core, not contracts
+
 Specifications that were not verified:
   spec/Vault.spec
 
@@ -63,14 +66,15 @@ Verified against a specification that is not at the usual place:
   Token: spec/erc20/Token.spec, not spec/Token.spec
 
 Verified, but another contract has the same name:
-  Vault: src/Vault.sol, not src/core/Vault.sol
+  Vault: contracts/core/Vault.sol, not contracts/Vault.sol
 ```
 
-- The first list has every specification that no contract was verified against. It covers the whole project, whatever directory `ratsol.toml` names, except `lib`, `node_modules` and `.git`. Outside the specification directory and `spec/`, a `.spec` file counts only if it starts with `spec <Name>`, since other tools use the extension too. The usual cause is a contract that is missing from the `[[contract]]` entries. Read this list before you trust the result of a project someone else wrote: its `ratsol.toml` decides what is verified.
-- The second list has the contracts whose `[[contract]]` entry gives another `spec`.
-- The third list has the contracts in the source directory that were not verified, although one with the same name was. The first path is the verified one. The other may be in a directory that `libs` lists, in a hidden or linked directory, in a test or a script, or in another file than the `source` of a `[[contract]]` entry. Check that the verified one is the contract you deploy.
+- The first list has the source directory that `ratsol.toml` sets, and the one Foundry takes the contracts from. It is there only if they differ and Foundry's exists.
+- The second list has every specification that no contract was verified against. It covers the whole project, whatever directory `ratsol.toml` names, except `lib`, `node_modules` and `.git`. Outside the specification directory and `spec/`, a `.spec` file counts only if it starts with `spec <Name>`, since other tools use the extension too. The usual cause is a contract that is missing from the `[[contract]]` entries. Read this list before you trust the result of a project someone else wrote: its `ratsol.toml` decides what is verified.
+- The third list has the contracts whose `[[contract]]` entry gives another `spec`.
+- The fourth list has the contracts that were not verified, although one with the same name was. The first path is the verified one. The other may be anywhere in the project, also outside the source directory, in a directory that `libs` lists, in a hidden or linked directory, in a test or a script, or in another file than the `source` of a `[[contract]]` entry. Outside the source directory, `lib`, `node_modules` and `.git` are left out. Check that the verified one is the contract you deploy.
 
-A link that leads out of the project is not followed. Its path is listed as not searched, and so is a directory that cannot be read.
+A link that leads out of the project is not followed. In the source directory, its path is listed as not searched, and so is a directory that cannot be read.
 
 None of these lists changes the exit code. They are also printed on stderr, so you see them when the report goes to a file. With `--json`, they are only on stderr.
 
