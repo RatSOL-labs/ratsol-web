@@ -53,6 +53,21 @@ Not verified, without a specification:
 
 The second list is a reminder: it does not change the exit code. Tests and scripts (`.t.sol`, `.s.sol`), abstract contracts, interfaces and libraries are not in it.
 
+RatSOL also tells you when a specification was left out, or is not the one you may expect:
+
+```text
+Specifications that were not verified:
+  spec/Vault.spec
+
+Verified against a specification that is not at the usual place:
+  Token: spec/erc20/Token.spec, not spec/Token.spec
+```
+
+- The first list has every specification that no contract was verified against. It covers the specification directory, `spec/` if `ratsol.toml` names another directory, and the directories inside them. The usual cause is a contract that is missing from the `[[contract]]` entries. Read this list before you trust the result of a project someone else wrote: its `ratsol.toml` decides what is verified.
+- The second list has the contracts whose `[[contract]]` entry gives another `spec`.
+
+Neither list changes the exit code. With `--json`, both are printed on stderr.
+
 A specification whose contract cannot be found is an `ERROR`, so a renamed contract does not go unnoticed:
 
 ```text
