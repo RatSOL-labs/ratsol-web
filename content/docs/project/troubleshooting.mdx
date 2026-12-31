@@ -349,4 +349,4 @@ ratsol verify src/Vault.sol --json --keep-work-dir > result.json
 
 If it still looks wrong, open an issue on the [ratsol-cli issue tracker](https://github.com/RatSOL-labs/ratsol-cli/issues) with the output of `ratsol doctor`, `result.json`, and the contract and specification if you can share them. Never include a private key or other secrets.
 
-The most valuable report is a wrong verdict: a `PROVED` for a contract that breaks its specification, or a `DISPROVED` whose counterexample does not happen on the EVM.
+The most valuable report is a wrong verdict. If the counterexample of a `DISPROVED` does not happen on the EVM, open an issue. If a contract is `PROVED` although it breaks its specification, [report it privately](https://github.com/RatSOL-labs/ratsol-cli/security/advisories/new) instead, since people may rely on that result.

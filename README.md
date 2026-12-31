@@ -46,6 +46,10 @@ The documentation describes the released version of RatSOL. A page for a feature
 
 The documentation is in English only, and it links only to public repositories and pages.
 
+## Contributing
+
+Fixes for open issues are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report a wrong `PROVED` or a security problem privately, as [SECURITY.md](SECURITY.md) says.
+
 ## License
 
 [Apache License 2.0](LICENSE). The font in `app/fonts` is under the [SIL Open Font License 1.1](app/fonts/OFL.txt).
