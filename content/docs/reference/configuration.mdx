@@ -46,7 +46,7 @@ Each entry names one contract to verify. When the file has at least one entry, p
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `name` | string | required | The contract's name |
-| `source` | string | The file in `src` that declares the contract | Its source file. Needed only when two files declare contracts of the same name |
+| `source` | string | The file in `src` that declares the contract | Its source file. Needed only when two files declare contracts of the same name. The other one is then [named after the results](/docs/guides/foundry#project-mode) |
 | `spec` | string | `"<spec>/<name>.spec"` | Its specification |
 
 Both `spec` keys may point outside the project for `ratsol verify`. [`ratsol spec new`](/docs/reference/cli#ratsol-spec-new) writes only inside it, and only a file that ends in `.spec`: a `[[contract]]` entry with another path makes it stop with an error. Start such a specification by hand.
