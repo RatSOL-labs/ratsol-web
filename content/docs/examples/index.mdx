@@ -11,16 +11,16 @@ Each example adds something the ones before it did not have, so together they sh
 | [Tally](/docs/examples/tally) | Internal functions that stay Yul functions, an early return (`leave`), a cap written as `x < cap ? x : cap` | `TallyBuggy`: `_min` returns the larger value |
 | [Token](/docs/examples/token) | `require` with a message, checked subtraction, a transfer to oneself, an invariant over the sum of a mapping | `TokenBuggy`: a transfer to oneself mints |
 | [Range](/docs/examples/range) | Packed storage (two `uint128` in one slot, an `address` and a `bool` in another), `if/else`, `assert`, an invariant | `RangeBuggy`: including a value inside the range shrinks it |
-| [Listing](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/Listing.spec) | State variables of many widths: `uint96`, `uint64`, `uint8`, `bytes4`, `bytes32` | `ListingTruncatedPrice`: the price wraps around; `ListingWrongTag`: the tag is taken from the terms |
-| [Position](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/Position.spec) | Signed integers: `int256`, and two packed `int24` | `PositionBuggy`: a loss is not recorded |
-| [ERC20](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/ERC20.spec) | `approve`, `transferFrom` and allowances in a nested mapping, and events | `ERC20KeepsAllowance`: an allowance can be spent again and again; `ERC20UncheckedAllowance`: anyone can move anyone's tokens; `ERC20SilentTransferFrom`: a transfer without its event |
-| [CappedCounter](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/CappedCounter.spec) | A base contract, an interface, `override` and `super`, and an invariant over an inherited variable | `CappedCounterBuggy`: the cap is checked before the addition |
-| [Gate](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/Gate.spec) | Modifiers, one of which runs code after the function's body | `GateBuggy`: a function lacks its modifier |
-| [Budget](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/Budget.spec) | Custom errors | `BudgetBuggy`: spends what is left, where it should revert |
-| [Quote](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/Quote.spec) | Functions with two return values | `QuoteBuggy`: the second value is wrong at the limit |
-| [Sale](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/Sale.spec) | `immutable` variables that the constructor sets, and a check on `address(this)` | `SaleOversold`: it sells more than the cap |
-| [Lending](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/Lending.spec) | Structs: in a mapping, in a state variable, as a parameter and as a return value | `LendingBuggy`: only the new amount is compared with the deposit, not the whole debt |
-| [Receiver](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.1/spec/Receiver.spec) | `receive` and a non-payable `fallback` | `ReceiverBuggy`: the `fallback` is payable |
+| [Listing](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/Listing.spec) | State variables of many widths: `uint96`, `uint64`, `uint8`, `bytes4`, `bytes32` | `ListingTruncatedPrice`: the price wraps around; `ListingWrongTag`: the tag is taken from the terms |
+| [Position](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/Position.spec) | Signed integers: `int256`, and two packed `int24` | `PositionBuggy`: a loss is not recorded |
+| [ERC20](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/ERC20.spec) | `approve`, `transferFrom` and allowances in a nested mapping, and events | `ERC20KeepsAllowance`: an allowance can be spent again and again; `ERC20UncheckedAllowance`: anyone can move anyone's tokens; `ERC20SilentTransferFrom`: a transfer without its event |
+| [CappedCounter](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/CappedCounter.spec) | A base contract, an interface, `override` and `super`, and an invariant over an inherited variable | `CappedCounterBuggy`: the cap is checked before the addition |
+| [Gate](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/Gate.spec) | Modifiers, one of which runs code after the function's body | `GateBuggy`: a function lacks its modifier |
+| [Budget](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/Budget.spec) | Custom errors | `BudgetBuggy`: spends what is left, where it should revert |
+| [Quote](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/Quote.spec) | Functions with two return values | `QuoteBuggy`: the second value is wrong at the limit |
+| [Sale](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/Sale.spec) | `immutable` variables that the constructor sets, and a check on `address(this)` | `SaleOversold`: it sells more than the cap |
+| [Lending](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/Lending.spec) | Structs: in a mapping, in a state variable, as a parameter and as a return value | `LendingBuggy`: only the new amount is compared with the deposit, not the whole debt |
+| [Receiver](https://github.com/RatSOL-labs/ratsol-examples/blob/v0.2.2/spec/Receiver.spec) | `receive` and a non-payable `fallback` | `ReceiverBuggy`: the `fallback` is payable |
 
 Receiver also tests the semantics. The Foundry tests and ratsol-lean run the same eight scenarios on it, one on the EVM and one on the Lean semantics, and their results must match.
 
@@ -43,7 +43,7 @@ Every specification is `PROVED` for its contract and `DISPROVED` for each of its
 You need RatSOL installed (see [Installation](/docs/getting-started/installation)), and [Foundry](https://getfoundry.sh) for the tests.
 
 ```bash
-git clone --branch v0.2.1 https://github.com/RatSOL-labs/ratsol-examples
+git clone --branch v0.2.2 https://github.com/RatSOL-labs/ratsol-examples
 cd ratsol-examples
 forge test
 ```

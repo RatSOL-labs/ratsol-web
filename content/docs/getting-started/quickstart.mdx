@@ -3,11 +3,11 @@ This page proves the Owner example from [ratsol-examples](https://github.com/Rat
 ## Get the examples
 
 ```bash
-git clone --branch v0.2.1 https://github.com/RatSOL-labs/ratsol-examples
+git clone --branch v0.2.2 https://github.com/RatSOL-labs/ratsol-examples
 cd ratsol-examples
 ```
 
-`--branch` takes the examples as they were released with RatSOL 0.2.1. Without it you get the latest ones, which may need a later version. Git says that you are in a "detached HEAD" state, which is expected.
+`--branch` takes the examples as they were released with RatSOL 0.2.2. Without it you get the latest ones, which may need a later version. Git says that you are in a "detached HEAD" state, which is expected.
 
 The repository is a Foundry project. Each contract in `src/` that has a specification has it in `spec/`, under the same name. Buggy variants, called mutants, live in `src/mutants/`.
 
@@ -81,7 +81,7 @@ Hashes
 
 This result relies on, without proof:
   - The specification, which a person must review and approve; it is identified by its hash.
-  - The Yul and EVM semantics of the EVMYulLean fork ratsol-lean pins (RatSOL-labs/EVMYulLean, tag ratsol-v0.7).
+  - The Yul and EVM semantics of the EVMYulLean fork ratsol-lean pins (RatSOL-labs/EVMYulLean, tag ratsol-v0.8).
   - The Yul parser and the translation of the specification into theorems, both in Lean.
   - …
 ```

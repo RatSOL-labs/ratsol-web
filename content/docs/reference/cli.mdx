@@ -48,7 +48,7 @@ ratsol spec new Vault
 created  spec/Vault.spec
 ```
 
-Writes `spec/<Contract>.spec`: a skeleton that names the contract and lists every function a call can select, public getters included, each with a `// TODO` in place of its clauses. It compiles the contract, so it also tells you at once if the contract is outside the [supported subset](/docs/solidity/supported-subset). It refuses to overwrite an existing file.
+Writes `spec/<Contract>.spec`: a skeleton that names the contract and lists every function a call can select, public getters included, each with a `// TODO` in place of its clauses. It compiles the contract, so it also tells you at once if the contract is outside the [supported subset](/docs/solidity/supported-subset). It refuses to overwrite an existing file, and to write outside the project or a file that does not end in `.spec`, whatever `ratsol.toml` says.
 
 | Option | Default | Meaning |
 |---|---|---|

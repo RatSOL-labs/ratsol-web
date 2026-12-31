@@ -178,7 +178,7 @@ With each result cut down to two of its fields:
 ```json
 {
   "schemaVersion": 1,
-  "ratsol": { "version": "0.2.1", "core": "…" },
+  "ratsol": { "version": "0.2.2", "core": "…" },
   "ok": false,
   "summary": { "PROVED": 0, "DISPROVED": 0, "UNKNOWN": 0, "UNSUPPORTED": 1, "ERROR": 1 },
   "results": [
@@ -190,6 +190,8 @@ With each result cut down to two of its fields:
 ```
 
 A specification whose contract no source file declares has a result with `contract: null` and status `ERROR`.
+
+Specifications that were not verified are not in the object, and neither are other contracts with the name of a verified one. `ok` can be `true` when there are some. They are [listed on stderr](/docs/guides/foundry#project-mode), so keep stderr in the log.
 
 ## Using it in a script
 

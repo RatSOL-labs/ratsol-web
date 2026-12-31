@@ -30,7 +30,7 @@ unknown field `timeout`, expected `max_heartbeats`
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `src` | string | `src` from `foundry.toml`, else `"src"` | Where the contracts are |
+| `src` | string | `src` from `foundry.toml`, else `"src"` | Where the contracts are. If it is not Foundry's directory, `ratsol verify` [says so](/docs/guides/foundry#project-mode) |
 | `spec` | string | `"spec"` | Where the specifications are. Contract `C`'s is `<spec>/C.spec` unless a `[[contract]]` entry says otherwise |
 
 ### [verify]
@@ -41,13 +41,15 @@ unknown field `timeout`, expected `max_heartbeats`
 
 ### [[contract]]
 
-Each entry names one contract to verify. When the file has at least one entry, project mode verifies the listed contracts and no others, in that order. Without any, it verifies every contract `C` with a specification at `spec/C.spec`.
+Each entry names one contract to verify. When the file has at least one entry, project mode verifies the listed contracts and no others, in that order. Specifications that this leaves out are [named after the results](/docs/guides/foundry#project-mode). Without any, it verifies every contract `C` with a specification at `spec/C.spec`.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `name` | string | required | The contract's name |
-| `source` | string | The file in `src` that declares the contract | Its source file. Needed only when two files declare contracts of the same name |
+| `source` | string | The file in `src` that declares the contract | Its source file. Needed only when two files declare contracts of the same name. The other one is then [named after the results](/docs/guides/foundry#project-mode) |
 | `spec` | string | `"<spec>/<name>.spec"` | Its specification |
+
+Both `spec` keys may point outside the project for `ratsol verify`. [`ratsol spec new`](/docs/reference/cli#ratsol-spec-new) writes only inside it, and only a file that ends in `.spec`: a `[[contract]]` entry with another path makes it stop with an error. Start such a specification by hand.
 
 ## foundry.toml
 
