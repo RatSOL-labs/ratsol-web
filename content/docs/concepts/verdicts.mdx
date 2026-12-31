@@ -32,7 +32,7 @@ Axioms    propext, Classical.choice, Quot.sound
 - Every function of the specification is proved.
 - If the specification has an [invariant](/docs/specifications/invariants-and-ghosts), the theorem that the deployment establishes it is proved too. The report then has a `Deployment` section and a second theorem.
 - Each theorem depends on `propext`, `Classical.choice` and `Quot.sound`, and on no other axiom. One that uses `sorry` or native evaluation is never `PROVED`.
-- `leanchecker` accepted the proof again when it replayed it through the kernel, in a process without the SMT solver.
+- The proof was accepted again in processes without the SMT solver: it proves the expected statements from these axioms, and `leanchecker` replayed it through the kernel.
 
 `PROVED` does not claim that the specification says what you meant. It says nothing about running out of gas, and nothing about what the [trusted computing base](/docs/concepts/trusted-computing-base) and the [assumptions](/docs/concepts/assumptions) leave out. The report lists what it relies on under "This result relies on, without proof".
 

@@ -5,7 +5,7 @@ const STEPS = [
   "Translate the specification into one statement per function",
   "Run the Yul symbolically, and close the goals that remain",
   "The Lean kernel checks the theorem; its axioms are checked",
-  "leanchecker replays the proof through the kernel",
+  "The proof is checked again without the solver, and leanchecker replays it",
   "If a goal stays open: look for a counterexample and replay it",
 ];
 
