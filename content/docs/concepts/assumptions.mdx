@@ -29,6 +29,8 @@ reverts_if msg.value != 0 || msg.sender != owner;
 
 That is proved. On chain, the same call sent with a gas limit too low for its `SSTORE` still fails. That is not a counterexample: it is outside what the theorem covers. RatSOL also says nothing about how much gas any call uses.
 
+One case is refused. Memory costs more the further out it is, so a call that uses an address such as `shl(200, 1)` always runs out of gas, whatever its limit. A contract whose code is known to use memory after the first 2^30 bytes is `UNSUPPORTED`, and the reason names the place. An address or a length that depends on a parameter, storage or memory is not recognized: for `new bytes(n)`, `PROVED` is still about the calls that do not run out of gas.
+
 ## Cancun
 
 The semantics models the EVM as of the Cancun upgrade: its opcodes and its rules. RatSOL therefore compiles with `evmVersion` set to `cancun` and rejects any other setting. It claims nothing about behaviour a later fork changed. See [Compiler settings](/docs/solidity/compiler-settings#evm-version-cancun).
