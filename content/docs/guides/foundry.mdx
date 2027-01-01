@@ -112,14 +112,14 @@ ratsol verify --allow-skipped lib --allow-skipped spec/old/Vault.spec
 
 - A path is relative to the directory you run the command in. The report gives paths from the project's root, so run it there to copy them.
 - A directory allows everything in it, also what is added later, so name the smallest one that does. The whole project, such as `.`, is refused.
-- A link is not followed: allowing a directory does not allow what a link in it leads to elsewhere in the project. The report names such a file by the place where it is, which is the path to allow.
+- A link is not followed: allowing a directory does not allow what a link in it leads to elsewhere in the project. The report names such a file by the place where it is, which is the path to allow. What a link leads to outside the project is allowed by the path in the report.
 - What you allow is still listed after the results, and so is a path that allowed nothing.
 
 Only the command can allow it. `ratsol.toml` has no such setting, because whoever wrote the project decides what that file says.
 
-A project with `src = "."` has its libraries in the source directory, and usually needs `--allow-skipped lib`.
+A project with `src = "."` has its libraries in the source directory, and needs `--allow-skipped lib` if one has a contract with the name of a verified one.
 
-In CI, put the options in the command of the job. Up to version 0.2.2, `ratsol verify` only listed what it skipped, so a job that passed may fail after you upgrade: read the lists, then fix or allow each entry.
+In CI, put the options in the command of the job. Before version 0.3.0, `ratsol verify` only listed what it skipped, so a job that passed may fail after you upgrade: read the lists, then fix or allow each entry.
 
 ## Conventions
 

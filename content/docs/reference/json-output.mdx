@@ -11,7 +11,7 @@ Both have a JSON Schema: [`verify-result.v1.schema.json`](https://github.com/Rat
 - Words of the EVM (values, arguments, storage) are decimal strings, so no 256-bit number loses precision in a JSON parser. Addresses, `bytesN` values and byte strings are hexadecimal strings with a `0x` prefix.
 - A field that does not apply is `null`, and a list with nothing in it is `[]`.
 - The order of the fields has no meaning. The examples here put them in a readable order.
-- `schemaVersion` is `1` for a result and `2` for the envelope of project mode, which was `1` up to version 0.2.2. During the beta, a minor release may change the format, and its release notes say so.
+- `schemaVersion` is `1` for a result and `2` for the envelope of project mode, which was `1` before version 0.3.0. During the beta, a minor release may change the format, and its release notes say so.
 
 ## A result
 
@@ -180,6 +180,7 @@ Each entry of `skipped`:
 |---|---|---|
 | `kind` | string | `specification`: no contract was verified against it. `contract`: one with the same name was verified instead. `unsearchedForSpecifications` and `unsearchedForContracts`: a directory, or a file, that may hold more of them, and is outside the project or cannot be read |
 | `path` | string | The file or directory, from the project's root |
+| `through` | string or `null` | The path it was found at, if that leads through a link to a directory of the project |
 | `contract` | string or `null` | The contract's name. `null` unless `kind` is `contract` |
 | `verified` | string or `null` | The file of the contract that was verified instead. `null` unless `kind` is `contract` |
 | `allowed` | boolean | Whether [`--allow-skipped`](/docs/guides/foundry#allow-what-was-skipped) allows it |
@@ -201,6 +202,7 @@ With each result cut down to two of its fields:
     {
       "kind": "specification",
       "path": "spec/old/Vault.spec",
+      "through": null,
       "contract": null,
       "verified": null,
       "allowed": true

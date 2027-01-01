@@ -80,7 +80,7 @@ Checks each dependency (the Lean core, Lean, `solc`, cvc5, and Foundry's `forge`
 | Code | Meaning |
 |---|---|
 | `0` | `ratsol verify`: every result is `PROVED`, and project mode skipped nothing without permission. Other commands: the command succeeded |
-| `1` | `ratsol verify`: at least one result is not `PROVED`, the project has no specification at all, or a specification or contract was [skipped](/docs/guides/foundry#allow-what-was-skipped) without permission. Other commands: the command failed, such as `ratsol doctor` finding a missing dependency |
+| `1` | `ratsol verify`: at least one result is not `PROVED`, the project has no specification at all, or something was [skipped](/docs/guides/foundry#allow-what-was-skipped) without permission. Other commands: the command failed, such as `ratsol doctor` finding a missing dependency |
 | `2` | Usage error: an unknown option, a missing argument, `ratsol verify` without a source file outside a project, or `--allow-skipped` with the whole project |
 
 ## In scripts and CI
