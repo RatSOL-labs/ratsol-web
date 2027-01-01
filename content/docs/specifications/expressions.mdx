@@ -7,6 +7,7 @@ Clauses are built from expressions. They look like Solidity expressions, with th
 | `msg.sender` | The caller | `msg.sender == owner` |
 | `msg.value` | The wei sent with the call | `msg.value != 0` |
 | `address(this)` | The contract's address | `msg.sender != address(this)` |
+| `address(0)` | The zero address | `to == address(0)` |
 | a parameter | The argument passed to the function | `owner == newOwner` |
 | a state variable | Its value (after the call in `ensures`) | `total`, `frozen` |
 | an `immutable` | Its value, the same before and after the call | `sold <= cap` |
@@ -26,7 +27,7 @@ A `constant` of the contract has no name in a specification. Write its value: `1
 
 A `private` variable of a base contract has a name in a specification, but not in the contract. If that name is a constant in the contract, a base contract or one of their files, reading it is an `ERROR`: `cap` would be the variable, and not the constant. See [Troubleshooting](/docs/project/troubleshooting#a-name-that-means-something-else-in-the-contract).
 
-There are no literals for `address` and `bytesN` values, and a number cannot be compared with one. An `address` can be compared with `msg.sender`, `address(this)`, a parameter, a state variable or an immutable.
+`address(0)` is the only literal for an `address`, and `bytesN` values have none. A number cannot be compared with either, so write `to == address(0)`, not `to == 0`. An `address` can be compared with `msg.sender`, `address(this)`, `address(0)`, a parameter, a state variable or an immutable.
 
 ## Operators
 
@@ -106,7 +107,7 @@ The names are the specification's own, so the contract may leave its return valu
 
 ## Entries of a nested mapping
 
-`allowance[from][msg.sender]` reads one entry of a mapping inside a mapping. Each key must be `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or, in `ensures` and `emits`, a `forall` variable. To say what happens to the other entries, quantify over both keys:
+`allowance[from][msg.sender]` reads one entry of a mapping inside a mapping. Each key must be `msg.sender`, `address(this)`, `address(0)`, a parameter, a state variable, an immutable or, in `ensures` and `emits`, a `forall` variable. To say what happens to the other entries, quantify over both keys:
 
 ```spec
 ensures allowance[msg.sender][spender] == value;

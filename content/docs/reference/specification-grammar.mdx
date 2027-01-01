@@ -68,7 +68,7 @@ primary     = number
             | "true" | "false"
             | "result"
             | "msg", ".", ( "sender" | "value" )
-            | "address", "(", "this", ")"
+            | "address", "(", ( "this" | "0" ), ")"
             | path
             | "result", member, { member }
             | path, "[", expression, "]", { member }
@@ -131,7 +131,7 @@ The grammar accepts some combinations that the check against the contract then r
 | `forall` variable as a key of `m[a][b]` | `ensures`, `emits` | `requires`, `reverts_if` |
 | `update` | a function, at most once for each ghost variable | |
 
-`m[k].x` takes a mapping from `address` to a struct, `m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, `address(this)`, a parameter, a state variable, an immutable or a `forall` variable.
+`m[k].x` takes a mapping from `address` to a struct, `m[k]` and `sum(m)` take a `mapping(address => uint256)`, and `m[a][b]` a `mapping(address => mapping(address => uint256))`. The keys of `m[a][b]` are `msg.sender`, `address(this)`, `address(0)`, a parameter, a state variable, an immutable or a `forall` variable.
 
 ## Lexical rules
 

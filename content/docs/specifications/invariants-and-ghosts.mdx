@@ -13,7 +13,7 @@ Both are declared inside the `spec` block, next to the function blocks:
 invariant sum(balanceOf) == totalSupply;
 ```
 
-An invariant is a condition on the state: state variables, immutables, `address(this)`, entries of a `mapping(address => uint256)`, `sum(m)`, ghost variables and `forall`. It cannot mention parameters, `msg.sender`, `msg.value`, `result`, `old(…)` or an entry of a nested mapping. A specification may have several, and all of them must hold.
+An invariant is a condition on the state: state variables, immutables, `address(this)`, `address(0)`, entries of a `mapping(address => uint256)`, `sum(m)`, ghost variables and `forall`. It cannot mention parameters, `msg.sender`, `msg.value`, `result`, `old(…)` or an entry of a nested mapping. A specification may have several, and all of them must hold.
 
 RatSOL proves an invariant by induction over the life of the contract:
 
