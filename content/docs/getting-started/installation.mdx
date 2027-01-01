@@ -17,7 +17,7 @@ You do not need to install `solc` or cvc5 yourself: `ratsol setup` downloads the
 ## Install the command
 
 ```bash
-cargo install --locked --git https://github.com/RatSOL-labs/ratsol-cli --tag v0.2.2 ratsol
+cargo install --locked --git https://github.com/RatSOL-labs/ratsol-cli --tag v0.2.3 ratsol
 ```
 
 This puts `ratsol` in Cargo's binary directory (usually `~/.cargo/bin`). Check it:
@@ -27,7 +27,7 @@ ratsol --version
 ```
 
 ```text
-ratsol 0.2.2
+ratsol 0.2.3
 ```
 
 ## Install the Lean core and the binaries
@@ -40,11 +40,11 @@ ratsol setup
 
 | Path | What |
 |---|---|
-| `lean/0.2.2/` | [ratsol-lean](https://github.com/RatSOL-labs/ratsol-lean), at the exact commit this version of `ratsol` is made for, built with elan and Lake |
+| `lean/0.2.3/` | [ratsol-lean](https://github.com/RatSOL-labs/ratsol-lean), at the exact commit this version of `ratsol` is made for, built with elan and Lake |
 | `solc/0.8.39/solc` | The official `solc` 0.8.39 binary, from [binaries.soliditylang.org](https://binaries.soliditylang.org) |
 | `bin/cvc5` | The official cvc5 1.5.0 binary, from its [release](https://github.com/cvc5/cvc5/releases/tag/cvc5-1.5.0) |
 
-The commit of the core and the SHA-256 of both binaries are part of the `ratsol` command, so a given version of `ratsol` always runs the same core, the same compiler and the same solver. A binary with another hash is not installed.
+The commit of the core and the SHA-256 of both binaries are part of the `ratsol` command, so a given version of `ratsol` always runs the same core, the same compiler and the same solver. A binary with another hash is not installed. The core also uses cvc5 as a library: its build downloads the archive, and stops with an error if the SHA-256 is not the expected one.
 
 The first run takes a while: it downloads Lean and Mathlib's build cache, then builds the core. Running `ratsol setup` again is safe. It checks what is there and redoes only what is missing or wrong.
 
@@ -63,8 +63,8 @@ ratsol doctor
 `ratsol doctor` prints every dependency with its path, its version and its state, and exits with 1 if one is missing or wrong:
 
 ```text
-ratsol 0.2.2
-lean core  ~/.ratsol/lean/0.2.2        f620419                 built
+ratsol 0.2.3
+lean core  ~/.ratsol/lean/0.2.3        03fee0d                 built
 lean       ~/.elan/bin/lean            4.37.1                  the version the core needs
 solc       ~/.ratsol/solc/0.8.39/solc  0.8.39+commit.ce47f2c8  sha256 ok
 cvc5       ~/.ratsol/bin/cvc5          1.5.0                   sha256 ok

@@ -8,7 +8,8 @@ This page opens up one run of `ratsol verify src/Owner.sol` and shows each proce
 | `solc --standard-json` | C++ | Compiles the contract once: AST, `irOptimized` Yul, storage layout, selectors, bytecode, metadata | For its step from Yul to bytecode |
 | `ratsol-core` | Lean, compiled | Checks the input, cross-checks the layout and selectors, writes the theorem as a Lean file, starts `lean` on it, replays counterexamples | To write that file, to report what Lean said about it, and to replay a counterexample as Lean defines it |
 | `lean --json` | Lean | Elaborates the generated file, which runs the proof automation, and the kernel checks the result | The kernel is. Everything else is checked by it |
-| `leanchecker` | Lean | Replays a finished proof through the kernel, without the solver's library loaded | It is the kernel again |
+| `ratsol-core recheck` | Lean, compiled | Compares a finished proof with the expected statement, without the solver's library loaded | To compare them as written |
+| `leanchecker` | Lean | Replays the finished proof through the kernel, also without that library | It is the kernel again |
 | `cvc5` | C++ | If goals stay open, proposes values for a counterexample | No: each one is replayed |
 
 cvc5 appears twice. As a library inside `lean`, it helps close goals, and its proofs are rebuilt in Lean. As a separate program, it proposes counterexamples.
@@ -37,7 +38,8 @@ working directory: /tmp/ratsol-verify-w2anIi
     ├── Contract.yul      irOptimized, as solc wrote it
     ├── Contract.spec     the specification, byte for byte
     ├── Verify.lean       the generated theorem
-    └── Verify.olean      what Lean made of it, which leanchecker reads
+    ├── Verify.olean      what Lean made of it
+    └── recheck/          the statement alone, and the copy of Verify.olean that is checked again
 ```
 
 If the specification has an invariant, `lean/` also holds a copy of `solc`'s output, for the theorem about the deployment.
@@ -91,7 +93,8 @@ set_option maxHeartbeats 10000000 in
 theorem contractMeets : Meets contractInterface contractCode contractSpec := by
   vc_meets
 
-theorem contractVerified : Verified contractInterface contractYul contractSpec :=
+theorem contractVerified :
+    Ratsol.Spec.Verified contractInterface contractYul contractSpec :=
   verified_of_meets contractCode_read contractMeets
 
 #report_axioms contractVerified
@@ -112,7 +115,9 @@ If the specification has an invariant, the file has one more theorem, `contractD
 1. `lean` exits with code 0 and reports no error.
 2. It reports every function of the specification as proved.
 3. The axioms it reports for `contractVerified`, and for `contractDeploys` if there is one, are among `propext`, `Classical.choice` and `Quot.sound`. `sorryAx`, an axiom that native evaluation adds, or any other axiom means not `PROVED`.
-4. `leanchecker` accepts `Verify.olean`.
+4. `Verify.olean` passes a second check, in processes that do not load the solver's library.
+
+The solver's library is native code that runs inside `lean`, so the core does not rely on that process alone. For the second check, `lean` elaborates the statements again, without proofs. `ratsol-core` then checks that `Verify.olean` proves exactly these statements, about the same Yul, specification and interface, from the three axioms only. Last, `leanchecker` replays the proof through the kernel. If one of these steps fails, the result is `UNKNOWN`, and the reason says which.
 
 The theorem's name, its statement and its axioms go into the result's `theorem` object (see [JSON output](/docs/reference/json-output#theorem)).
 
@@ -143,7 +148,7 @@ Nearly all of it is Lean's. Contracts are verified one after another, so the mem
 ```tree
 ~/.ratsol/
 ├── lean/
-│   └── 0.2.2/                ratsol-lean at the commit ratsol 0.2.2 is made for
+│   └── 0.2.3/                ratsol-lean at the commit ratsol 0.2.3 is made for
 │       └── .lake/build/bin/
 │           └── ratsol-core   the Lean core, built by Lake
 ├── solc/

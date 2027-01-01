@@ -15,7 +15,7 @@ export const SUPPORT_URL = `https://ponsfamily.com/launchpad/${SUPPORT_ADDRESS}`
 export const RELEASE = "beta 0.2";
 
 /** The tag of ratsol-examples that goes with that release. The docs name it too, where they clone the examples and link to them. */
-export const EXAMPLES_TAG = "v0.2.2";
+export const EXAMPLES_TAG = "v0.2.3";
 
 export const SITE_TITLE = "RatSOL: Solidity, with a proof attached";
 export const SITE_DESCRIPTION =

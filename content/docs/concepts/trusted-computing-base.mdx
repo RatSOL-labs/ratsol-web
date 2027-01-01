@@ -33,6 +33,7 @@ ratsol verify src/Owner.sol --json | jq -r '.trusted[]'
 | The storage layout and ABI rules | The theorem names the wrong slot or selector | Compared with `solc`'s output on every run |
 | `ratsol-core` and `ratsol` | The report does not match what Lean checked | Unit tests and end-to-end tests |
 | The Lean kernel and three axioms | A false statement is accepted | `leanchecker` replays each proof through the kernel in a separate process |
+| The cvc5 library that Lean loads is not malicious | It runs with your rights, and could change Lean or RatSOL on your disk | The SHA-256 of its archive is pinned. The finished proof is [checked again](/docs/concepts/under-the-hood#what-proved-requires) without it |
 | No collision of [keccak256](/docs/concepts/assumptions#keccak256) on the slots a theorem names | A theorem about a mapping says nothing | Cannot be proved. It is a hypothesis in the theorem's statement |
 | `solc`, from Yul to bytecode | The deployed code does not do what its Yul does | Not checked by RatSOL |
 | The constructor returns the runtime code | The contract on chain has other code than the one the theorem is about | A constructor that can [return other code](/docs/specifications/constructors#code-that-a-constructor-returns) is `UNSUPPORTED` |
@@ -54,7 +55,7 @@ These do work that matters, but none of them can make a wrong claim pass:
 | Component | Why it needs no trust |
 |---|---|
 | `solc`'s lowering from Solidity to Yul | The proof is about the Yul it produced |
-| The SMT solver (cvc5) | Its proofs are rebuilt as Lean proofs, which the kernel checks. The calls it proposes are replayed |
+| The answers of the SMT solver (cvc5) | Its proofs are rebuilt as Lean proofs, which the kernel checks. The calls it proposes are replayed |
 | The tactics that find proofs | They produce proofs. The kernel checks them |
 | Whoever wrote the contract, an AI agent included | The code is what is checked |
 
