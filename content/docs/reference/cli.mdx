@@ -30,6 +30,7 @@ ratsol verify src/Pools.sol --contract Pool --spec spec/Pool.spec
 | `--spec <file>` | `spec/<Contract>.spec` | The specification. Only with a source file |
 | `--contract <name>` | The file's name without its extension | The contract to verify. Only with a source file |
 | `--json` | off | Print the result as JSON (see [JSON output](/docs/reference/json-output)) instead of a report |
+| `--allow-skipped <path>` | | A file or directory that project mode may skip, from the current directory. Give it once for each path. Not with a source file. See [Allow what was skipped](/docs/guides/foundry#allow-what-was-skipped) |
 | `--max-heartbeats <n>` | `verify.max_heartbeats`, then `10000000` | Lean's heartbeat limit for a proof. `0` means no limit |
 | `--keep-work-dir` | off | Keep the working directory (`solc`'s output, the generated Lean file) and print its path on standard error |
 | `--solc <path>` | `$RATSOL_SOLC`, the copy `ratsol setup` installed, then solc-select's 0.8.39 | The `solc` binary. It must be the official 0.8.39 binary: RatSOL checks its SHA-256 |
@@ -78,9 +79,9 @@ Checks each dependency (the Lean core, Lean, `solc`, cvc5, and Foundry's `forge`
 
 | Code | Meaning |
 |---|---|
-| `0` | `ratsol verify`: every result is `PROVED`. Other commands: the command succeeded |
-| `1` | `ratsol verify`: at least one result is not `PROVED`, or the project has no specification at all. Other commands: the command failed, such as `ratsol doctor` finding a missing dependency |
-| `2` | Usage error: an unknown option, a missing argument, or `ratsol verify` without a source file outside a project |
+| `0` | `ratsol verify`: every result is `PROVED`, and project mode skipped nothing without permission. Other commands: the command succeeded |
+| `1` | `ratsol verify`: at least one result is not `PROVED`, the project has no specification at all, or a specification or contract was [skipped](/docs/guides/foundry#allow-what-was-skipped) without permission. Other commands: the command failed, such as `ratsol doctor` finding a missing dependency |
+| `2` | Usage error: an unknown option, a missing argument, `ratsol verify` without a source file outside a project, or `--allow-skipped` with the whole project |
 
 ## In scripts and CI
 
@@ -90,7 +91,7 @@ The exit code is enough to make a script stop when something is not proved:
 ratsol verify || exit 1
 ```
 
-For more than that, read the JSON. This prints the contracts of a project that are not `PROVED`, with the reason:
+For more than that, read the JSON. This prints the contracts of a project that are not `PROVED`, with the reason. It does not print what was [skipped](/docs/reference/json-output#project-mode):
 
 ```bash
 ratsol verify --json | jq -r '.results[] | select(.status != "PROVED") | "\(.contract.name): \(.status): \(.reason)"'

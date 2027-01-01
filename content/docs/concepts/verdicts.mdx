@@ -10,7 +10,7 @@ Every contract RatSOL checks ends with exactly one verdict. This page says what 
 | `UNSUPPORTED` | Nothing. The contract is outside the supported subset | Rewrite the construct the reason names |
 | `ERROR` | Nothing. The input cannot be verified as given, or a tool failed | Fix what the reason names |
 
-Only `PROVED` gives exit code 0. The [JSON result](/docs/reference/json-output) has the same information as the report, in fields.
+Only `PROVED` gives exit code 0, and for a project, only if [nothing was skipped](/docs/guides/foundry#allow-what-was-skipped) without permission. The [JSON result](/docs/reference/json-output) has the same information as the report, in fields.
 
 ## PROVED
 
@@ -130,8 +130,8 @@ The `Deployment` line uses the same words. There, `not tried` means that the con
 
 | Code | When |
 |---|---|
-| `0` | Every result is `PROVED` |
-| `1` | At least one result is not `PROVED`, or there is no result at all |
+| `0` | Every result is `PROVED`, and nothing was skipped without permission |
+| `1` | At least one result is not `PROVED`, there is no result at all, or something was skipped without permission |
 | `2` | A usage error: an unknown option, a missing argument, or no project to verify |
 
-Contracts of a project that have no specification are listed at the end of the report, and so are specifications that were not verified. They do not change the exit code.
+Contracts of a project that have no specification are listed at the end of the report. They do not change the exit code. Specifications that were not verified, and contracts with the name of a verified one, do, unless the command [allows them](/docs/guides/foundry#allow-what-was-skipped).

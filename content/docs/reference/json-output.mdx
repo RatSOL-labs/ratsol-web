@@ -3,7 +3,7 @@
 - **With a source file**, the document is the [result](#a-result) of that contract, as the Lean core wrote it.
 - **In project mode**, the document is an [envelope](#project-mode) with a summary and one such result for each contract.
 
-Both have a JSON Schema: [`verify-result.v1.schema.json`](https://github.com/RatSOL-labs/ratsol-lean/blob/main/schema/verify-result.v1.schema.json) in ratsol-lean and [`project-result.v1.schema.json`](https://github.com/RatSOL-labs/ratsol-cli/blob/main/schema/project-result.v1.schema.json) in ratsol-cli.
+Both have a JSON Schema: [`verify-result.v1.schema.json`](https://github.com/RatSOL-labs/ratsol-lean/blob/main/schema/verify-result.v1.schema.json) in ratsol-lean and [`project-result.v2.schema.json`](https://github.com/RatSOL-labs/ratsol-cli/blob/main/schema/project-result.v2.schema.json) in ratsol-cli.
 
 ## Conventions
 
@@ -11,7 +11,7 @@ Both have a JSON Schema: [`verify-result.v1.schema.json`](https://github.com/Rat
 - Words of the EVM (values, arguments, storage) are decimal strings, so no 256-bit number loses precision in a JSON parser. Addresses, `bytesN` values and byte strings are hexadecimal strings with a `0x` prefix.
 - A field that does not apply is `null`, and a list with nothing in it is `[]`.
 - The order of the fields has no meaning. The examples here put them in a readable order.
-- `schemaVersion` is `1`. During the beta, a minor release may change the format, and its release notes say so.
+- `schemaVersion` is `1` for a result and `2` for the envelope of project mode, which was `1` up to version 0.2.2. During the beta, a minor release may change the format, and its release notes say so.
 
 ## A result
 
@@ -165,19 +165,30 @@ Without a source file, the results are gathered in one object:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schemaVersion` | `1` | The version of this format |
+| `schemaVersion` | `2` | The version of this format |
 | `ratsol.version` | string | The version of the `ratsol` command |
 | `ratsol.core` | string or `null` | The git commit of the Lean core. `null` if it is not known |
-| `ok` | boolean | `true` exactly when the exit code is 0: there is a result, and every one is `PROVED` |
+| `ok` | boolean | `true` exactly when the exit code is 0: there is a result, every one is `PROVED`, and everything in `skipped` is allowed |
 | `summary` | object | The number of results with each status. Every status is present, with 0 if there is none |
 | `results` | array | One [result](#a-result) per contract, in the order `ratsol.toml` lists them, or else by name |
 | `unspecified` | array | `name` and `source` of each contract that was not verified because it has no specification. They do not change `ok` |
+| `skipped` | array | What was found and not verified, or not searched (below) |
+
+Each entry of `skipped`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `kind` | string | `specification`: no contract was verified against it. `contract`: one with the same name was verified instead. `unsearchedForSpecifications` and `unsearchedForContracts`: a directory, or a file, that may hold more of them, and is outside the project or cannot be read |
+| `path` | string | The file or directory, from the project's root |
+| `contract` | string or `null` | The contract's name. `null` unless `kind` is `contract` |
+| `verified` | string or `null` | The file of the contract that was verified instead. `null` unless `kind` is `contract` |
+| `allowed` | boolean | Whether [`--allow-skipped`](/docs/guides/foundry#allow-what-was-skipped) allows it |
 
 With each result cut down to two of its fields:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "ratsol": { "version": "0.2.2", "core": "…" },
   "ok": false,
   "summary": { "PROVED": 0, "DISPROVED": 0, "UNKNOWN": 0, "UNSUPPORTED": 1, "ERROR": 1 },
@@ -185,13 +196,22 @@ With each result cut down to two of its fields:
     { "contract": { "name": "Lock", "source": "src/Lock.sol" }, "status": "UNSUPPORTED" },
     { "contract": { "name": "Vault", "source": "src/Vault.sol" }, "status": "ERROR" }
   ],
-  "unspecified": [{ "name": "Payout", "source": "src/Payout.sol" }]
+  "unspecified": [{ "name": "Payout", "source": "src/Payout.sol" }],
+  "skipped": [
+    {
+      "kind": "specification",
+      "path": "spec/old/Vault.spec",
+      "contract": null,
+      "verified": null,
+      "allowed": true
+    }
+  ]
 }
 ```
 
 A specification whose contract no source file declares has a result with `contract: null` and status `ERROR`.
 
-Specifications that were not verified are not in the object, and neither are other contracts with the name of a verified one. `ok` can be `true` when there are some. They are [listed on stderr](/docs/guides/foundry#project-mode), so keep stderr in the log.
+A `[[contract]]` entry with a specification at another place than the usual one, and a source directory that is not Foundry's, are not in the object. They are [listed on stderr](/docs/guides/foundry#project-mode), so keep stderr in the log.
 
 ## Using it in a script
 

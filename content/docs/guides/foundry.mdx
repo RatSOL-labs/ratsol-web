@@ -51,7 +51,7 @@ Not verified, without a specification:
   Payout (src/Payout.sol)
 ```
 
-The second list is a reminder: it does not change the exit code. Tests and scripts (`.t.sol`, `.s.sol`), abstract contracts, interfaces and libraries are not in it.
+The contracts without a specification are a reminder: they do not change the exit code. Tests and scripts (`.t.sol`, `.s.sol`), abstract contracts, interfaces and libraries are not in it.
 
 RatSOL also tells you when a specification was left out, or is not the one you may expect, when `ratsol.toml` names another source directory than Foundry's, and when a contract has the name of a verified one. For example:
 
@@ -67,6 +67,8 @@ Verified against a specification that is not at the usual place:
 
 Verified, but another contract has the same name:
   Vault: contracts/core/Vault.sol, not contracts/Vault.sol
+
+Failed, whatever the results are: 2 skipped without permission, as listed above. Have each verified, or allow it with --allow-skipped <file or directory>.
 ```
 
 - The first list has the source directory that `ratsol.toml` sets, and the one Foundry takes the contracts from. It is there only if they differ and Foundry's exists.
@@ -76,7 +78,9 @@ Verified, but another contract has the same name:
 
 A link that leads out of the project is not followed. In the source directory, its path is listed as not searched, and so is a directory that cannot be read.
 
-None of these lists changes the exit code. They are also printed on stderr, so you see them when the report goes to a file. With `--json`, they are only on stderr.
+The first and the third list do not change the exit code. Anything in the others was skipped, and makes the command exit with 1, also if every result is `PROVED`, unless you [allow it](#allow-what-was-skipped).
+
+The lists are also printed on stderr, so you see them when the report goes to a file. With `--json`, they are only on stderr, and what was skipped is in the [JSON](/docs/reference/json-output#project-mode) too.
 
 If two files in the source directory declare a contract of the same name, and neither is in one of those places, the result is an `ERROR` until a `[[contract]]` entry gives the `source`.
 
@@ -88,7 +92,7 @@ spec/Old.spec: ERROR
 no contract Old in src
 ```
 
-The exit code is 0 only if every result is `PROVED` (see [Exit codes](/docs/reference/cli#exit-codes)).
+The exit code is 0 only if every result is `PROVED` and nothing was skipped without permission (see [Exit codes](/docs/reference/cli#exit-codes)).
 
 To verify one contract of the project, name its source file:
 
@@ -97,6 +101,25 @@ ratsol verify src/Vault.sol
 ```
 
 The specification then defaults to `spec/Vault.spec`. Give `--spec` to use another file, and `--contract` when the file holds more than one contract.
+
+### Allow what was skipped
+
+First try to have it verified: add a `[[contract]]` entry, or move the specification to `spec/`. If it should be skipped, such as a library or an old specification, name it in the command, with one option for each file or directory:
+
+```bash
+ratsol verify --allow-skipped lib --allow-skipped spec/old/Vault.spec
+```
+
+- A path is relative to the directory you run the command in. The report gives paths from the project's root, so run it there to copy them.
+- A directory allows everything in it, also what is added later, so name the smallest one that does. The whole project, such as `.`, is refused.
+- A link is not followed: allowing a directory does not allow what a link in it leads to elsewhere in the project. The report names such a file by the place where it is, which is the path to allow.
+- What you allow is still listed after the results, and so is a path that allowed nothing.
+
+Only the command can allow it. `ratsol.toml` has no such setting, because whoever wrote the project decides what that file says.
+
+A project with `src = "."` has its libraries in the source directory, and usually needs `--allow-skipped lib`.
+
+In CI, put the options in the command of the job. Up to version 0.2.2, `ratsol verify` only listed what it skipped, so a job that passed may fail after you upgrade: read the lists, then fix or allow each entry.
 
 ## Conventions
 

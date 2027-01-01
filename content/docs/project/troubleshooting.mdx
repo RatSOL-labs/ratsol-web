@@ -3,7 +3,7 @@ This page lists the messages RatSOL prints when something goes wrong, grouped by
 Two rules hold throughout:
 
 - An `ERROR` or `UNSUPPORTED` result says nothing about the contract. Fix the input and verify again.
-- For `ratsol verify`, exit code 1 means that a result is not `PROVED`. For other commands, such as `ratsol doctor`, it means the command failed. Exit code 2 means the command line itself was wrong. See [Exit codes](/docs/reference/cli#exit-codes).
+- For `ratsol verify`, exit code 1 means that a result is not `PROVED`, or that something in the project was [skipped](/docs/guides/foundry#allow-what-was-skipped). For other commands, such as `ratsol doctor`, it means the command failed. Exit code 2 means the command line itself was wrong. See [Exit codes](/docs/reference/cli#exit-codes).
 
 ## Installation and setup
 
@@ -311,6 +311,16 @@ every function keeps the invariant, but that the deployment establishes it is no
 **Cause.** Each contract is proved by a Lean process. Owner, the smallest example, uses up to 4 GB, and larger contracts need more. A process the system kills gives a result that is not `PROVED`, which says nothing about the contract.
 
 **Fix.** Close other programs, or use a machine with more memory. Allow 8 GB of free memory, and 10 GB for a contract like the Sale example.
+
+### Every result is PROVED, but the command fails
+
+```text
+Failed, whatever the results are: 1 skipped without permission, as listed above. Have each verified, or allow it with --allow-skipped <file or directory>.
+```
+
+**Cause.** The project has a specification that no contract was verified against, a contract with the name of a verified one, or a directory that could not be searched for them. The lists above the message name them.
+
+**Fix.** Have each one verified, or [allow it](/docs/guides/foundry#allow-what-was-skipped) in the command if it should be skipped.
 
 ## Usage errors
 
