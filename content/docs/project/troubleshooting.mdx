@@ -58,7 +58,7 @@ ratsol setup
 /usr/local/bin/solc is not the official solc 0.8.39 binary for macos: its SHA-256 is …, expected …
 ```
 
-**Cause.** `RATSOL_SOLC` or `--solc` points at a `solc` that is not the official 0.8.39 binary. A build from source, a package manager's build or another version all fail the check. cvc5 has the same check and the same message.
+**Cause.** `RATSOL_SOLC` or `--solc` points at a `solc` that is not an official binary. A build from source and a package manager's build both fail the check. An official binary of another version than the project's fails too, with `… is solc 0.8.28, not 0.8.39`. cvc5 has the same check.
 
 **Fix.** Unset the override and use the copy setup installed:
 
@@ -69,6 +69,16 @@ ratsol doctor
 ```
 
 See [Using your own copies](/docs/getting-started/installation#using-your-own-copies).
+
+### No solc found
+
+```text
+no solc 0.8.28 found: run `ratsol setup` in the directory of the project, pass --solc or set RATSOL_SOLC
+```
+
+**Cause.** `foundry.toml` sets a version of `solc` that is not installed. `ratsol setup` installs the version of the project it runs in, and 0.8.39 outside a project.
+
+**Fix.** Run `ratsol setup` in the project.
 
 ### No counterexample was looked for
 
@@ -101,16 +111,16 @@ foundry.toml does not set via_ir; ratsol verify needs via_ir = true, since it pr
 ```
 
 ```text
-foundry.toml sets evm_version = "prague"; ratsol verify needs evm_version = "cancun", the version its semantics models
+foundry.toml sets evm_version = "prague"; ratsol verify needs evm_version = "cancun" with solc 0.8.39
 ```
 
 ```text
-foundry.toml sets solc_version = "0.8.28"; ratsol verify needs "0.8.39"
+foundry.toml sets solc_version = "0.8.19"; ratsol verify needs one version from 0.8.20 to 0.8.39
 ```
 
 **Cause.** `foundry.toml` asks for a compiler version, pipeline or EVM version that RatSOL does not verify. A missing `via_ir` or `evm_version` is rejected too, since Foundry then builds with the legacy pipeline or its own default EVM version.
 
-**Fix.** Set the pinned values in `[profile.default]`. The optimizer stays your choice:
+**Fix.** Set supported values in `[profile.default]`. With `solc` 0.8.20 to 0.8.23, `evm_version` is `"shanghai"`. The optimizer stays your choice:
 
 ```toml
 [profile.default]

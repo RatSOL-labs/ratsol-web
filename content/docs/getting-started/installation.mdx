@@ -1,10 +1,10 @@
-RatSOL has three parts on your machine: the `ratsol` command, the Lean core it runs, and the pinned `solc` and cvc5 binaries. You install the command with Cargo, and `ratsol setup` installs the rest.
+RatSOL has three parts on your machine: the `ratsol` command, the Lean core it runs, and the official `solc` and cvc5 binaries. You install the command with Cargo, and `ratsol setup` installs the rest.
 
 ## Requirements
 
 | Requirement | Why |
 |---|---|
-| macOS (Apple silicon or Intel) or Linux x86-64 | The platforms RatSOL has a `solc` 0.8.39 and a cvc5 1.5.0 binary for |
+| macOS (Apple silicon or Intel) or Linux x86-64 | The platforms RatSOL has `solc` and cvc5 1.5.0 binaries for. On Apple silicon, `solc` 0.8.20 to 0.8.23 need Rosetta |
 | [Rust](https://rustup.rs), stable | To build the `ratsol` command |
 | [elan](https://github.com/leanprover/elan) | The Lean toolchain manager. It installs the exact Lean version the core is pinned to |
 | `git` and `curl` | `ratsol setup` fetches the core and the binaries with them |
@@ -12,7 +12,7 @@ RatSOL has three parts on your machine: the `ratsol` command, the Lean core it r
 | Disk space | Several gigabytes, most of it the build cache of Lean's Mathlib library |
 | Memory | The Owner example uses up to about 4 GB, and larger contracts use more: Sale, the largest, about 8.4 GB |
 
-You do not need to install `solc` or cvc5 yourself: `ratsol setup` downloads the exact versions RatSOL is pinned to and checks them.
+You do not need to install `solc` or cvc5 yourself: `ratsol setup` downloads the exact versions RatSOL uses and checks them.
 
 ## Install the command
 
@@ -41,16 +41,22 @@ ratsol setup
 | Path | What |
 |---|---|
 | `lean/0.2.3/` | [ratsol-lean](https://github.com/RatSOL-labs/ratsol-lean), at the exact commit this version of `ratsol` is made for, built with elan and Lake |
-| `solc/0.8.39/solc` | The official `solc` 0.8.39 binary, from [binaries.soliditylang.org](https://binaries.soliditylang.org) |
+| `solc/0.8.39/solc` | The official `solc` 0.8.39 binary, from [binaries.soliditylang.org](https://binaries.soliditylang.org). In a project that sets [another version](/docs/solidity/compiler-settings#the-compiler-solc-0-8-20-to-0-8-39), that one |
 | `bin/cvc5` | The official cvc5 1.5.0 binary, from its [release](https://github.com/cvc5/cvc5/releases/tag/cvc5-1.5.0) |
 
-The commit of the core and the SHA-256 of both binaries are part of the `ratsol` command, so a given version of `ratsol` always runs the same core, the same compiler and the same solver. A binary with another hash is not installed. The core also uses cvc5 as a library: its build downloads the archive, and stops with an error if the SHA-256 is not the expected one.
+The commit of the core and the SHA-256 of every binary are part of the `ratsol` command, so a given version of `ratsol` always runs the same core and the same solver, and the same compiler for a version of `solc`. A binary with another hash is not installed. The core also uses cvc5 as a library: its build downloads the archive, and stops with an error if the SHA-256 is not the expected one.
 
 The first run takes a while: it downloads Lean and Mathlib's build cache, then builds the core. Running `ratsol setup` again is safe. It checks what is there and redoes only what is missing or wrong.
 
 <Note>
 
 Run `ratsol setup` again after you upgrade `ratsol`. Each version has its own core, and `ratsol verify` does not use one made for another version.
+
+</Note>
+
+<Note>
+
+In a project that sets another `solc_version` than `0.8.39`, run `ratsol setup` in the project's directory. It adds that version of `solc` to the ones installed before.
 
 </Note>
 
@@ -71,7 +77,7 @@ cvc5       ~/.ratsol/bin/cvc5          1.5.0                   sha256 ok
 foundry    ~/.foundry/bin/forge        -                       forge found on PATH
 ```
 
-The version of the core is the start of its commit. Foundry is optional, so a missing `forge` is not an error.
+The version of the core is the start of its commit. Foundry is optional, so a missing `forge` is not an error. In a project, `ratsol doctor` checks the version of `solc` that the project sets.
 
 ## Using your own copies
 
@@ -84,7 +90,7 @@ Each dependency can be replaced, by an option of `ratsol verify` or by an enviro
 | cvc5 | `--cvc5 <path>` | `RATSOL_CVC5` |
 | Where `ratsol setup` installs | none | `RATSOL_HOME` |
 
-A `solc` or cvc5 you give this way must still be the official binary of the pinned version. RatSOL checks its SHA-256 and its `--version` before it runs it, and reports `ERROR` otherwise. See [Configuration](/docs/reference/configuration#environment-variables).
+A `solc` or cvc5 you give this way must still be the official binary of a version RatSOL uses: for `solc`, the one your project sets. RatSOL checks its SHA-256 and its `--version` before it runs it, and reports `ERROR` otherwise. See [Configuration](/docs/reference/configuration#environment-variables).
 
 ### A checkout of the core
 

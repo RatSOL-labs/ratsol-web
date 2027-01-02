@@ -1,4 +1,4 @@
-RatSOL reads its settings from command-line options, a few environment variables, an optional `ratsol.toml` and the project's `foundry.toml`. Every setting has a default, so a Foundry project with the pinned compiler settings needs no `ratsol.toml`.
+RatSOL reads its settings from command-line options, a few environment variables, an optional `ratsol.toml` and the project's `foundry.toml`. Every setting has a default, so a Foundry project with supported compiler settings needs no `ratsol.toml`.
 
 ## ratsol.toml
 
@@ -53,7 +53,7 @@ Both `spec` keys may point outside the project for `ratsol verify`. [`ratsol spe
 
 ## foundry.toml
 
-RatSOL never writes `foundry.toml`. It reads `src`, `remappings` (and `remappings.txt`), `libs`, `optimizer` and `optimizer_runs` from the profile Foundry would use, and checks that `solc_version`, if set, is `0.8.39`, that `via_ir` is `true` and that `evm_version` is `"cancun"`. Any other value makes the result `ERROR`, and so does leaving `via_ir` or `evm_version` unset, since Foundry then builds with the legacy pipeline or another EVM version. [Foundry projects](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml) lists every key, and [Compiler settings](/docs/solidity/compiler-settings) explains why these are pinned.
+RatSOL never writes `foundry.toml`. It reads `src`, `remappings` (and `remappings.txt`), `libs`, `optimizer` and `optimizer_runs` from the profile Foundry would use, and checks that `solc_version`, if set, is a version from `0.8.20` to `0.8.39`, that `via_ir` is `true` and that `evm_version` is `"cancun"`, or `"shanghai"` with `solc` 0.8.20 to 0.8.23. Any other value makes the result `ERROR`, and so does leaving `via_ir` or `evm_version` unset, since Foundry then builds with the legacy pipeline or another EVM version. [Foundry projects](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml) lists every key, and [Compiler settings](/docs/solidity/compiler-settings) explains why.
 
 ## Environment variables
 
@@ -61,7 +61,7 @@ RatSOL never writes `foundry.toml`. It reads `src`, `remappings` (and `remapping
 |---|---|---|
 | `RATSOL_HOME` | `~/.ratsol` | Where `ratsol setup` installs the Lean core, `solc` and cvc5, and where `ratsol` looks for them |
 | `RATSOL_LEAN_DIR` | The core in `RATSOL_HOME` | A built checkout of ratsol-lean (option `--lean-dir`) |
-| `RATSOL_SOLC` | The `solc` in `RATSOL_HOME` | The `solc` binary (option `--solc`). It must be the official 0.8.39 binary |
+| `RATSOL_SOLC` | The `solc` in `RATSOL_HOME` | The `solc` binary (option `--solc`). It must be the official binary of the version the project sets, or of any supported version if it sets none |
 | `RATSOL_CVC5` | The cvc5 in `RATSOL_HOME` | The cvc5 binary (option `--cvc5`). It must be the official 1.5.0 binary |
 | `FOUNDRY_PROFILE` | `default` | The Foundry profile whose settings RatSOL reads |
 

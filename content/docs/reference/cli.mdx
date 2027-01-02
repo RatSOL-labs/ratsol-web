@@ -32,7 +32,7 @@ ratsol verify src/Pools.sol --contract Pool --spec spec/Pool.spec
 | `--json` | off | Print the result as JSON (see [JSON output](/docs/reference/json-output)) instead of a report |
 | `--max-heartbeats <n>` | `verify.max_heartbeats`, then `10000000` | Lean's heartbeat limit for a proof. `0` means no limit |
 | `--keep-work-dir` | off | Keep the working directory (`solc`'s output, the generated Lean file) and print its path on standard error |
-| `--solc <path>` | `$RATSOL_SOLC`, the copy `ratsol setup` installed, then solc-select's 0.8.39 | The `solc` binary. It must be the official 0.8.39 binary: RatSOL checks its SHA-256 |
+| `--solc <path>` | `$RATSOL_SOLC`, the copy `ratsol setup` installed, then solc-select's | The `solc` binary. It must be the official binary of the version the project sets, or of any supported version if it sets none: RatSOL checks its SHA-256 |
 | `--cvc5 <path>` | `$RATSOL_CVC5`, the copy `ratsol setup` installed, then `cvc5` on `PATH` if it is the official one | The cvc5 1.5.0 binary that looks for counterexamples. Without one, no result is `DISPROVED` |
 | `--lean-dir <dir>` | `$RATSOL_LEAN_DIR`, then the core `ratsol setup` installed | A built checkout of ratsol-lean, to use instead of the installed core |
 
@@ -60,7 +60,7 @@ Writes `spec/<Contract>.spec`: a skeleton that names the contract and lists ever
 ratsol setup
 ```
 
-Installs what `ratsol verify` needs into `RATSOL_HOME` (`~/.ratsol` by default): the Lean core at the commit this version of the command is made for, built with [elan](https://github.com/leanprover/elan), which must be on `PATH`; `solc` 0.8.39; and cvc5 1.5.0. Both binaries are the official ones, checked by their SHA-256. Running it again redoes only what is missing or wrong. See [Installation](/docs/getting-started/installation).
+Installs what `ratsol verify` needs into `RATSOL_HOME` (`~/.ratsol` by default): the Lean core at the commit this version of the command is made for, built with [elan](https://github.com/leanprover/elan), which must be on `PATH`; the version of `solc` that the project around the working directory sets, or 0.8.39; and cvc5 1.5.0. Both binaries are the official ones, checked by their SHA-256. Running it again redoes only what is missing or wrong. See [Installation](/docs/getting-started/installation).
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -72,7 +72,7 @@ Installs what `ratsol verify` needs into `RATSOL_HOME` (`~/.ratsol` by default):
 ratsol doctor
 ```
 
-Checks each dependency (the Lean core, Lean, `solc`, cvc5, and Foundry's `forge`) and prints its path, its version and whether it is the right one. Exits with 1 if any is missing or wrong, except `forge`, which is optional.
+Checks each dependency (the Lean core, Lean, `solc`, cvc5, and Foundry's `forge`) and prints its path, its version and whether it is the right one. In a project, `solc` must be the version the project sets. Exits with 1 if any is missing or wrong, except `forge`, which is optional.
 
 ## Exit codes
 

@@ -78,7 +78,7 @@ The job fails when `ratsol verify` exits with a code other than 0: a contract th
 
 **Check out.** A Foundry project keeps its libraries in `lib/` as git submodules, and the remappings point there, so check them out too. Without them, imports do not resolve and the result is `ERROR`.
 
-**Install.** RatSOL needs Rust to build the `ratsol` command and [elan](https://github.com/leanprover/elan) to build the Lean core. `ratsol setup` fetches the Lean core that matches the command's version and builds it, and downloads `solc` 0.8.39 and cvc5, checking each against its published checksum. Pin the version with `--tag`, and use the same version in the cache key, so an upgrade is a change you make on purpose.
+**Install.** RatSOL needs Rust to build the `ratsol` command and [elan](https://github.com/leanprover/elan) to build the Lean core. `ratsol setup` fetches the Lean core that matches the command's version and builds it, and downloads cvc5 and the version of `solc` that `foundry.toml` sets, checking each against its published checksum. Pin the version with `--tag`, and use the same version in the cache key, so an upgrade is a change you make on purpose.
 
 **Cache the toolchain.** Building the Lean core is the slow part of the setup. Caching `~/.ratsol`, the `ratsol` binary and `~/.elan` under a key that names the version makes later runs start in seconds. `ratsol setup` checks what it finds and redoes only what is missing, so a stale cache cannot leave a wrong toolchain in place.
 

@@ -14,7 +14,7 @@ No. You write specifications in a language close to Solidity, and the automation
 
 ## Do I have to change my contract?
 
-Maybe. Specifications live in separate `.spec` files, and RatSOL needs no annotations in the code. But the contract must be in the [supported subset](/docs/solidity/supported-subset), which leaves out much of what larger contracts use, and compile with `solc` 0.8.39, the via-IR pipeline and the Cancun EVM version. See [Compiler settings](/docs/solidity/compiler-settings).
+Maybe. Specifications live in separate `.spec` files, and RatSOL needs no annotations in the code. But the contract must be in the [supported subset](/docs/solidity/supported-subset), which leaves out much of what larger contracts use, and compile with `solc` 0.8.20 to 0.8.39 and the via-IR pipeline, for Cancun, or for Shanghai before 0.8.24. See [Compiler settings](/docs/solidity/compiler-settings).
 
 ## Why Lean?
 

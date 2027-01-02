@@ -2,7 +2,7 @@ A Foundry project needs no special layout. Put each contract's specification in 
 
 ## Set up an existing project
 
-1. Set the pinned compiler settings in `foundry.toml`:
+1. Set the compiler settings in `foundry.toml`. `solc_version` can be any version from 0.8.20 to 0.8.39, and `evm_version` is `"shanghai"` with 0.8.20 to 0.8.23:
 
    ```toml
    [profile.default]
@@ -14,13 +14,19 @@ A Foundry project needs no special layout. Put each contract's specification in 
    optimizer_runs = 200
    ```
 
-2. Start a specification for a contract, and fill in its clauses:
+2. Install that version of `solc`, if it is not the one you have:
+
+   ```bash
+   ratsol setup
+   ```
+
+3. Start a specification for a contract, and fill in its clauses:
 
    ```bash
    ratsol spec new Vault
    ```
 
-3. Verify:
+4. Verify:
 
    ```bash
    ratsol verify
@@ -131,15 +137,15 @@ RatSOL reads the profile Foundry would use: `[profile.default]`, merged with the
 | `src` | Where it looks for contracts, unless `ratsol.toml` sets `project.src` |
 | `remappings`, and `remappings.txt` | Passed to `solc`, so imports resolve as they do for `forge build`. If `forge` is on `PATH`, RatSOL asks it for the remappings it infers from `lib/` |
 | `libs` | Where `solc` may read imported files, as well as the source directory |
-| `solc_version` (or `solc`) | Must be `0.8.39`, if set |
+| `solc_version` (or `solc`) | The version of `solc`, one from `0.8.20` to `0.8.39`. If neither is set, `0.8.39` |
 | `via_ir` | Must be `true` |
-| `evm_version` | Must be `"cancun"` |
+| `evm_version` | Must be `"cancun"`, or `"shanghai"` with `solc` 0.8.20 to 0.8.23 |
 | `optimizer`, `optimizer_runs` | Used as they are, and recorded in the report. If neither is set, the optimizer is off |
 
-RatSOL compiles with its own pinned `solc` 0.8.39 binary, checked by its SHA-256, and never with the copy `forge` downloads. A wrong or missing setting makes the result `ERROR`, and the reason names it:
+RatSOL compiles with its own copy of the official `solc` binary, checked by its SHA-256, and never with the copy `forge` downloads. A wrong or missing setting makes the result `ERROR`, and the reason names it:
 
 ```text
-foundry.toml sets evm_version = "prague"; ratsol verify needs evm_version = "cancun", the version its semantics models
+foundry.toml sets evm_version = "prague"; ratsol verify needs evm_version = "cancun" with solc 0.8.39
 ```
 
 These settings are not a preference: the Yul RatSOL proves must be the Yul `solc` turns into the bytecode you deploy, and the semantics models the Cancun rules. [Compiler settings](/docs/solidity/compiler-settings) explains each one.

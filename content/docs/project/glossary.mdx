@@ -4,7 +4,7 @@ The terms these pages use, in alphabetical order.
 
 **Axiom.** A statement Lean accepts without proof. A `PROVED` result may depend only on Lean's three standard axioms: `propext`, `Classical.choice` and `Quot.sound`.
 
-**Cancun.** The EVM version RatSOL's semantics models, and the only `evmVersion` it accepts.
+**Cancun.** The EVM version RatSOL's semantics models, and the `evmVersion` it requires. With `solc` 0.8.20 to 0.8.23, which do not know it, RatSOL requires `shanghai`.
 
 **Counterexample.** A concrete call, with caller, value, arguments and storage, that breaks a specification. RatSOL reports one only after replaying it on the Lean semantics. See [Reading counterexamples](/docs/guides/counterexamples).
 
