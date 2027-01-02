@@ -110,7 +110,7 @@ foundry.toml sets solc_version = "0.8.28"; ratsol verify needs "0.8.39"
 
 **Cause.** `foundry.toml` asks for a compiler version, pipeline or EVM version that RatSOL does not verify. A missing `via_ir` or `evm_version` is rejected too, since Foundry then builds with the legacy pipeline or its own default EVM version.
 
-**Fix.** Set the pinned values in `[profile.default]`. The optimizer stays your choice:
+**Fix.** Set the pinned values in `[profile.default]`. [`ratsol init`](/docs/reference/cli#ratsol-init) adds the ones that are missing, but it does not change a value you set: for that it only prints a warning. The optimizer stays your choice:
 
 ```toml
 [profile.default]
@@ -332,7 +332,7 @@ error: there is no foundry.toml or ratsol.toml in this directory or above it: ru
 
 **Cause.** `ratsol verify` without a source file needs a project.
 
-**Fix.** Change to a directory inside your project, or name the source file.
+**Fix.** Change to a directory inside your project, name the source file, or set the directory up as a project with [`ratsol init`](/docs/reference/cli#ratsol-init).
 
 ## Still stuck
 

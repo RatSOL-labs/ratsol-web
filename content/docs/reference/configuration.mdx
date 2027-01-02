@@ -53,7 +53,7 @@ Both `spec` keys may point outside the project for `ratsol verify`. [`ratsol spe
 
 ## foundry.toml
 
-RatSOL never writes `foundry.toml`. It reads `src`, `remappings` (and `remappings.txt`), `libs`, `optimizer` and `optimizer_runs` from the profile Foundry would use, and checks that `solc_version`, if set, is `0.8.39`, that `via_ir` is `true` and that `evm_version` is `"cancun"`. Any other value makes the result `ERROR`, and so does leaving `via_ir` or `evm_version` unset, since Foundry then builds with the legacy pipeline or another EVM version. [Foundry projects](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml) lists every key, and [Compiler settings](/docs/solidity/compiler-settings) explains why these are pinned.
+`ratsol verify` never writes `foundry.toml`. Only [`ratsol init`](/docs/reference/cli#ratsol-init) does, to add the pinned settings that are missing, and it never changes a value that is there. RatSOL reads `src`, `remappings` (and `remappings.txt`), `libs`, `optimizer` and `optimizer_runs` from the profile Foundry would use, and checks that `solc_version`, if set, is `0.8.39`, that `via_ir` is `true` and that `evm_version` is `"cancun"`. Any other value makes the result `ERROR`, and so does leaving `via_ir` or `evm_version` unset, since Foundry then builds with the legacy pipeline or another EVM version. [Foundry projects](/docs/guides/foundry#what-ratsol-reads-from-foundry-toml) lists every key, and [Compiler settings](/docs/solidity/compiler-settings) explains why these are pinned.
 
 ## Environment variables
 

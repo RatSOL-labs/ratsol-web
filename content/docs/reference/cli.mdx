@@ -3,6 +3,7 @@ This page lists every `ratsol` command and option. The guides explain when to us
 ## Synopsis
 
 ```synopsis
+ratsol init [<dir>] [--example]
 ratsol verify [<source.sol>] [options]
 ratsol spec new <Contract> [--source <file>]
 ratsol setup [--lean-dir <dir>]
@@ -10,6 +11,44 @@ ratsol doctor
 ```
 
 `ratsol help`, or `--help` after any command, prints its options, and `ratsol --version` prints the version.
+
+## ratsol init
+
+```bash
+ratsol init                      # the working directory
+ratsol init hello --example      # a new directory, with the Owner example in it
+```
+
+Sets a directory up as a RatSOL project. `<dir>` defaults to the working directory and is created if it does not exist. In order, it:
+
+1. **`foundry.toml`**: writes one if there is none, with the pinned settings (`solc_version = "0.8.39"`, `via_ir = true`, `evm_version = "cancun"`), the optimizer on with 200 runs, and `src`, `out` and `libs`, and creates `src/`. If there is one, it adds to `[profile.default]` only the pinned settings that are missing (a `solc` key counts as `solc_version`), and the optimizer on with 200 runs if neither `optimizer` nor `optimizer_runs` is set. Comments and the order of the keys stay as they are.
+2. **`ratsol.toml`**: writes a short one with the source directory, from `foundry.toml`, and the specification directory. Every key has a default; see [Configuration](/docs/reference/configuration).
+3. **`spec/`**: creates it, with an empty `.gitkeep` if it would otherwise be empty, so Git keeps the directory.
+4. With **`--example`**: writes `src/Owner.sol` and `spec/Owner.spec`, the [Owner example](/docs/examples/owner), so `ratsol verify` has something to prove at once. If there is another `Owner.sol`, it stays, and no specification is written for it.
+5. Lists each contract in the source directory that has no specification, with the `ratsol spec new` command that starts one.
+
+It never overwrites a file: one that exists is left as it is and listed as `exists`. It writes only inside the directory, and does not run `git init` or install libraries.
+
+```text
+created  hello/foundry.toml    solc 0.8.39, via IR, EVM cancun, optimizer on (200 runs)
+created  hello/ratsol.toml
+created  hello/src/Owner.sol
+created  hello/spec/Owner.spec
+
+Next: cd hello && ratsol verify
+```
+
+It never changes a setting that is there. One that RatSOL rejects gives a warning:
+
+```text
+warning: foundry.toml sets via_ir = false; ratsol verify needs via_ir = true and gives ERROR until it is changed
+```
+
+It exits with 0 if everything is in place, also with a warning, and with 1 otherwise, for example if `foundry.toml` cannot be read as TOML.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--example` | off | Also write the Owner example's contract and specification |
 
 ## ratsol verify
 
