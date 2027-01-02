@@ -127,7 +127,7 @@ const ALL_DOCS: DocSection[] = [
       {
         slug: "solidity/compiler-settings",
         title: "Compiler settings",
-        description: "The pinned solc version and options, and why they are pinned.",
+        description: "The solc versions and options RatSOL accepts, and why.",
       },
     ],
   },

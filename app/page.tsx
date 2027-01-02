@@ -49,7 +49,7 @@ const BETA = [
       <>
         Integers, addresses, booleans, fixed-size bytes, structs and mappings from <code>address</code> to{" "}
         <code>uint256</code>, with inheritance, events, constructors and invariants. One contract at a time, compiled with{" "}
-        <code>solc</code> 0.8.39 through via-IR.
+        <code>solc</code> 0.8.20 to 0.8.39 through via-IR.
       </>
     ),
   },

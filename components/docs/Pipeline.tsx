@@ -27,7 +27,7 @@ export function Pipeline() {
         <div className="pipeline-box">
           <p className="pipeline-title">The contract</p>
           <p>
-            <code>Contract.sol</code>, compiled once by <code>solc</code> 0.8.39: AST, optimized Yul, storage layout,
+            <code>Contract.sol</code>, compiled once by <code>solc</code>: AST, optimized Yul, storage layout,
             selectors, bytecode, metadata
           </p>
         </div>

@@ -15,11 +15,11 @@ RatSOL turns one question, "does this contract meet this specification?", into a
 | 6–7. Kernel, axiom check and replay of the proof | The kernel is | `UNKNOWN` |
 | 8. Look for a counterexample | The solver is not. The replay is, for a `DISPROVED` result | `UNKNOWN` |
 
-The `ratsol` command decides nothing about what is proved. It finds and checks the pinned `solc`, runs it once, starts the Lean core, and prints the result. Everything from step 1 on happens in Lean.
+The `ratsol` command decides nothing about what is proved. It finds and checks the official `solc`, runs it once, starts the Lean core, and prints the result. Everything from step 1 on happens in Lean.
 
 ## One compilation
 
-RatSOL compiles your source once, with the official `solc` 0.8.39 binary, through standard JSON, via IR, for EVM version `cancun`. That run yields everything later stages need: the AST, the optimized Yul (`irOptimized`), the storage layout, the function selectors, the creation and runtime bytecode, and the metadata.
+RatSOL compiles your source once, with the official binary of the `solc` version your project sets, through standard JSON, via IR, for EVM version `cancun`, or `shanghai` before `solc` 0.8.24. That run yields everything later stages need: the AST, the optimized Yul (`irOptimized`), the storage layout, the function selectors, the creation and runtime bytecode, and the metadata.
 
 All of it comes from one run, so the Yul that is verified and the bytecode whose hashes are reported belong to the same compilation. [Compiler settings](/docs/solidity/compiler-settings) lists the exact options.
 
@@ -37,7 +37,7 @@ The step from that Yul to bytecode is not proved. It is part of the [trusted com
 
 ### Checking the input
 
-`solc` must have reported no errors. The metadata must record `solc` 0.8.39, via IR, for Cancun. The contract must be in the [supported subset](/docs/solidity/supported-subset). The specification must check against the contract's interface. If anything fails, the result is `ERROR` or `UNSUPPORTED` with the reason, and no proof is attempted.
+`solc` must have reported no errors. The metadata must record a supported version of `solc`, via IR, for the EVM version that goes with it. The contract must be in the [supported subset](/docs/solidity/supported-subset). The specification must check against the contract's interface. If anything fails, the result is `ERROR` or `UNSUPPORTED` with the reason, and no proof is attempted.
 
 ### Storage layout and selectors
 
