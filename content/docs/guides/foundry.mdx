@@ -2,17 +2,22 @@ A Foundry project needs no special layout. Put each contract's specification in 
 
 ## Set up an existing project
 
-1. Set the pinned compiler settings in `foundry.toml`:
+1. Run [`ratsol init`](/docs/reference/cli#ratsol-init) at the root of the project:
 
-   ```toml
-   [profile.default]
-   src = "src"
-   solc_version = "0.8.39"
-   evm_version = "cancun"
-   via_ir = true
-   optimizer = true
-   optimizer_runs = 200
+   ```bash
+   ratsol init
    ```
+
+   ```text
+   updated  foundry.toml    added solc_version = "0.8.39", via_ir = true, evm_version = "cancun", optimizer = true, optimizer_runs = 200
+   created  ratsol.toml
+   created  spec/.gitkeep
+
+   Contracts in src/ without a specification:
+     Vault    ratsol spec new Vault
+   ```
+
+   It adds the pinned compiler settings that are missing from `foundry.toml`. `forge build` uses them too, so the bytecode it produces changes with them. A setting you already have is never changed: if RatSOL rejects it, `ratsol init` prints a warning, and you change it yourself.
 
 2. Start a specification for a contract, and fill in its clauses:
 

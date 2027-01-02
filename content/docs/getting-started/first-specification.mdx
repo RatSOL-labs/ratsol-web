@@ -2,21 +2,32 @@ In this tutorial you write a small contract, give it a specification, watch RatS
 
 ## Set up a project
 
-A project is a directory with a `foundry.toml`. Foundry itself is not needed for this tutorial.
+A project is a directory with a `foundry.toml`. Foundry itself is not needed for this tutorial. [`ratsol init`](/docs/reference/cli#ratsol-init) sets one up:
 
 ```bash
-mkdir -p capped/src
+ratsol init capped
 cd capped
 ```
 
-Create `foundry.toml` with the compiler settings RatSOL verifies:
+```text
+created  capped/foundry.toml    solc 0.8.39, via IR, EVM cancun, optimizer on (200 runs)
+created  capped/src/
+created  capped/ratsol.toml
+created  capped/spec/.gitkeep
+
+Next: write a contract in capped/src/, then start its specification: cd capped && ratsol spec new <Contract>
+```
+
+`foundry.toml` has the compiler settings RatSOL verifies:
 
 ```toml
 [profile.default]
 src = "src"
+out = "out"
+libs = ["lib"]
 solc_version = "0.8.39"
-evm_version = "cancun"
 via_ir = true
+evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
 ```
