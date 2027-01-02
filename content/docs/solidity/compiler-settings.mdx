@@ -1,22 +1,24 @@
-RatSOL's results hold for one compiler and a fixed set of options. It pins them, checks them on every run, and records them in every report, because a proof about the code one compiler produced says nothing about the code another would produce.
+A result holds for the code that one version of `solc` produced with one set of options. RatSOL checks them on every run and records them in every report, because a proof about the code one compiler produced says nothing about the code another would produce.
 
 ## The settings
 
 | Setting | Value | Can you change it? |
 |---|---|---|
-| Compiler | The official `solc` 0.8.39 binary | No |
+| Compiler | An official `solc` binary, 0.8.20 to 0.8.39 | Yes, any version in that range |
 | Pipeline | Via IR (`viaIR: true`) | No |
-| EVM version | `cancun` | No |
+| EVM version | `cancun`, or `shanghai` with `solc` 0.8.20 to 0.8.23 | No, it goes with the version of `solc` |
 | Optimizer | Your choice: on or off, any number of runs | Yes, and it is recorded |
 | Output | Standard JSON, one invocation | No |
 
-Any other compiler version, the legacy pipeline or another EVM version gives an `ERROR` result that names the setting. Without a `foundry.toml`, RatSOL compiles with the optimizer on and 200 runs.
+Any other compiler version, the legacy pipeline or another EVM version gives an `ERROR` result that names the setting. Without a `foundry.toml`, RatSOL compiles with `solc` 0.8.39, the optimizer on and 200 runs.
 
-## The compiler: solc 0.8.39
+## The compiler: solc 0.8.20 to 0.8.39
 
-RatSOL accepts only the official `solc` 0.8.39 binary, and checks it two ways before compiling: its SHA-256 must be the one [binaries.soliditylang.org](https://binaries.soliditylang.org) lists for your platform (the macOS universal binary, or Linux x86-64), and `solc --version` must report 0.8.39. A copy built from source, or another release that claims to be 0.8.39, is rejected.
+RatSOL compiles with the version that `solc_version` in `foundry.toml` sets, and with 0.8.39 if it sets none. It must be one exact version, such as `0.8.28`, not a range. Foundry without `solc_version` chooses a version from the `pragma` of your sources, which can be another one than RatSOL's, so set it.
 
-`ratsol setup` downloads this binary into `~/.ratsol/solc/0.8.39/` and checks it. To use another copy of the same official binary, pass `--solc <path>` or set `RATSOL_SOLC`. It is checked in the same way. See [Installation](/docs/getting-started/installation).
+Only the official binary of that version is accepted, and it is checked two ways before compiling: its SHA-256 must be the one [binaries.soliditylang.org](https://binaries.soliditylang.org) lists for your platform (macOS, or Linux x86-64), and `solc --version` must report the same version. A copy built from source, or another release that claims to be this one, is rejected.
+
+`ratsol setup` downloads the binary into `~/.ratsol/solc/<version>/` and checks it. It installs the version of the project you run it in, so run it again after you change `solc_version`. To use another copy of the official binary, pass `--solc <path>` or set `RATSOL_SOLC`. It is checked in the same way. Where `solc_version` is not set, it may be the binary of any supported version, and RatSOL compiles with that one. See [Installation](/docs/getting-started/installation).
 
 The compiler version is in the report:
 
@@ -24,13 +26,26 @@ The compiler version is in the report:
 Compiler  solc 0.8.39+commit.ce47f2c8, via IR, optimizer on (200 runs), EVM version cancun
 ```
 
+### Older versions
+
+- **Apple silicon.** `solc` 0.8.20 to 0.8.23 for macOS are Intel binaries, so they need Rosetta. Later versions do not.
+- **Known bugs.** An older version has more [known bugs](https://docs.soliditylang.org/en/latest/bugs.html). A mistake in how `solc` writes the Yul cannot hide, since RatSOL verifies that Yul. One in the step from Yul to bytecode can: that step is [trusted](/docs/concepts/trusted-computing-base).
+- **Solidity features.** `require` with a custom error needs 0.8.26.
+
 ## Via IR
 
 With the via-IR pipeline, `solc` first lowers Solidity to Yul, optimizes it, and then assembles the optimized Yul (`irOptimized`) into bytecode. RatSOL verifies that optimized Yul. The legacy pipeline produces bytecode without an intermediate Yul program, so there is nothing for RatSOL to verify; it is not supported. See [How RatSOL works](/docs/concepts/how-it-works#why-yul-and-why-iroptimized).
 
-## EVM version: cancun
+## EVM version
 
-`solc` 0.8.39 targets `osaka` by default. RatSOL requires `cancun` because the semantics it proves against model the Cancun rules and opcodes. Compiling for a later EVM version could let `solc` emit opcodes, or rely on rules, that the model does not describe. See [Assumptions and limits](/docs/concepts/assumptions#cancun).
+| `solc_version` | `evm_version` |
+|---|---|
+| `0.8.24` to `0.8.39` | `cancun` |
+| `0.8.20` to `0.8.23` | `shanghai` |
+
+The semantics RatSOL proves against models the Cancun rules and opcodes, so it requires `cancun`, which is not the default of every version: `solc` 0.8.39 targets `osaka`. Versions before 0.8.24 do not know `cancun` and compile for `shanghai`. What Cancun added is not in their code: RatSOL rejects code for `shanghai` that uses a builtin of Cancun. Cancun also changed `selfdestruct`, which RatSOL does not support.
+
+Compiling for a later EVM version could let `solc` emit opcodes, or rely on rules, that the model does not describe. See [Assumptions and limits](/docs/concepts/assumptions#cancun).
 
 ## The optimizer
 
@@ -48,14 +63,14 @@ In a Foundry project, put the same settings in `foundry.toml`, so that the bytec
 [profile.default]
 src = "src"
 solc_version = "0.8.39"
-# Not solc's default (osaka): RatSOL's semantics model the Cancun rules and opcodes.
+# Goes with the version of solc: "shanghai" for 0.8.20 to 0.8.23.
 evm_version = "cancun"
 via_ir = true
 optimizer = true
 optimizer_runs = 200
 ```
 
-RatSOL reads `foundry.toml` for the source directory, the remappings and the optimizer. If `via_ir` or `evm_version` is not set to the pinned value, or `solc_version` is set to another one, the result is `ERROR`, so a mismatch cannot pass unnoticed. See [Foundry projects](/docs/guides/foundry).
+RatSOL reads `foundry.toml` for the source directory, the remappings and the optimizer. If `via_ir` is not `true`, `evm_version` is not the one for the version of `solc`, or `solc_version` is set to an unsupported version, the result is `ERROR`, so a mismatch cannot pass unnoticed. See [Foundry projects](/docs/guides/foundry).
 
 ## Source names and hashes
 
