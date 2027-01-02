@@ -93,7 +93,7 @@ So a vault that pays ether out cannot be verified yet. The [Vault](/docs/example
 
 ## Compiler settings
 
-The subset is the same for every supported compiler: the official `solc` 0.8.20 to 0.8.39, via IR, for the EVM version that goes with it. A project with the legacy pipeline, another version or another EVM version is `ERROR`, not `UNSUPPORTED`. See [Compiler settings](/docs/solidity/compiler-settings).
+The subset is for the official `solc` 0.8.20 to 0.8.39, via IR, for the EVM version that goes with it. With a version before 0.8.25, a contract that copies a `string` or `bytes` in memory, such as one that returns a `string` constant, is `UNKNOWN` although it is in the subset ([why](/docs/solidity/compiler-settings#older-versions)). A project with the legacy pipeline, another version or another EVM version is `ERROR`, not `UNSUPPORTED`. See [Compiler settings](/docs/solidity/compiler-settings).
 
 ## How UNSUPPORTED is reported
 

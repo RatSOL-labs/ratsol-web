@@ -28,9 +28,13 @@ Compiler  solc 0.8.39+commit.ce47f2c8, via IR, optimizer on (200 runs), EVM vers
 
 ### Older versions
 
+Use 0.8.25 or later if you can, and 0.8.26 or later with OpenZeppelin's `mulDiv` or `sqrt`. Older versions are supported with these limits:
+
 - **Apple silicon.** `solc` 0.8.20 to 0.8.23 for macOS are Intel binaries, so they need Rosetta. Later versions do not.
 - **Known bugs.** An older version has more [known bugs](https://docs.soliditylang.org/en/latest/bugs.html). A mistake in how `solc` writes the Yul cannot hide, since RatSOL verifies that Yul. One in the step from Yul to bytecode can: that step is [trusted](/docs/concepts/trusted-computing-base).
 - **Solidity features.** `require` with a custom error needs 0.8.26.
+- **Strings and bytes.** Before 0.8.25, a contract that copies a `string` or `bytes` in memory is `UNKNOWN`, such as one with a function that returns a `string` constant, or with `abi.encodePacked` of a `bytes` value. Those versions write a loop for the copy, and RatSOL does not support loops.
+- **OpenZeppelin's `Math`.** A contract that calls `Math.mulDiv` or `Math.sqrt` is `UNKNOWN` before 0.8.26, since those versions write the two functions in a form the proofs do not cover.
 
 ## Via IR
 
