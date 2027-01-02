@@ -133,7 +133,7 @@ RatSOL reads the profile Foundry would use: `[profile.default]`, merged with the
 
 | Key | How RatSOL uses it |
 |---|---|
-| `src` | Where it looks for contracts, unless `ratsol.toml` sets `project.src` |
+| `src` | Where it looks for contracts, unless `ratsol.toml` sets `project.src`. If it is not set, that is `contracts/` if it exists and `src/` does not, and `src/` otherwise |
 | `remappings`, and `remappings.txt` | Passed to `solc`, so imports resolve as they do for `forge build`. If `forge` is on `PATH`, RatSOL asks it for the remappings it infers from `lib/` |
 | `libs` | Where `solc` may read imported files, as well as the source directory |
 | `solc_version` (or `solc`) | Must be `0.8.39`, if set |
